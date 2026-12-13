@@ -1,0 +1,75 @@
+# Cells delivery roadmap
+
+Updated December 13, 2026. The [product direction](DIRECTION.md) explains
+the agent workflow. The [initial proposal](PLAN.md) records the original
+design. This page separates live evidence from work still to do.
+
+## Running in the private pilot
+
+1. **Compute.** Three Firecracker workers accept leased Cells. The live
+   pilot verified launch, stop, restart, deletion and restored capacity.
+   Keep real KVM checks separate from simulated worker tests.
+2. **Control plane.** One controller schedules work and fences operations
+   through PostgreSQL. The deployment uses pinned mutual TLS, signed
+   releases, Flux, replication, local snapshots and encrypted restore drills.
+3. **Human access.** The public product and documentation sites are separate
+   from the authenticated portal. My work shows the owner's task history.
+   Administration has a separate manager identity and journal. The private
+   controller, worker links and storage have no public application routes.
+
+## In progress
+
+4. **Agent execution.** Placement preview, pinned archives, task submission,
+   queued cancellation, status, events, reports and verified cleanup use the
+   [task protocol](API.md#delegated-tasks). A one-off executor ran a real
+   BusyBox task after the submitter disconnected. A separate supervised
+   executor subsequently passed live authentication, polling and restart
+   on the same volume. The isolated stack also covers termination during a
+   task, denied claims, failed journal writes and owner isolation.
+
+   The [signed executor release](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.1)
+   ran Offline-checks on a disposable, network-disabled BusyBox microVM
+   after the submitter exited. The member and submitter got the same SHA-256
+   and gzip verification report. The controller recorded verified cleanup
+   and zero active allocations. The old task stayed in member history and
+   was inaccessible to the new project grant.
+
+   Next, support longer steps, bounded live logs, cancellation during execution,
+   transfer recovery and multiple approved projects. Test a real repository
+   through T3 Code and publish onboarding instructions. Keep execution and
+   cleanup outcomes independent. A disconnected client must be able to
+   recover the result without launching the task again.
+
+## Remaining work
+
+5. **Networking.** Keep network access disabled by default. Existing private
+   worker links and the opt-in package proxy do not provide a general Cell
+   network. Prove each connection type with allowed and denied tests.
+   - **Host to host.** Establish private encrypted transport between enrolled
+     hosts, verify peers and rotate keys without exposing management ports.
+   - **Cell to Cell.** Scope discovery, DNS and allowed service ports to the
+     project. Test isolation on one host and across two hosts.
+   - **Client to Cell.** Authorize temporary port forwards and previews.
+     Separate untrusted preview origins from the portal and its cookies.
+   - **Agent to Cell.** Provide typed, audited service access bound to the
+     task, lease and generation. Revoke access on cancellation, expiry or
+     deletion. Show administrators active services and their lifetime.
+6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
+   credentials, encryption, digest verification, owner-only downloads,
+   retention and quotas. Test access after expiry and from another account.
+7. **Workspaces.** Add reviewed development images, reusable templates and
+   isolated caches. Verify provenance and rebuilds from pinned inputs.
+8. **My work.** Show current steps, log progress, cancellation and artifact
+   downloads. Verify keyboard access and phone layouts as well as desktop.
+9. **Administration.** Expand project and user policy, quota controls,
+   network visibility and audit tools. Preserve the compact fleet layout.
+10. **Operations.** Complete alert delivery, centralized logging, offsite
+    backups, restore tests and deployment automation. Measure queue delay,
+    execution, cleanup and recovery under load.
+11. **Deferred expansion.** Revisit cloud providers, GPU capacity and hosted
+    service plans once the private workflow is reliable.
+
+For each release, review the affected backend and UI, address findings,
+record the [verification](VERIFICATION.md) evidence and distinguish offline
+tests from live checks. Verify the signed artifacts and running digests,
+then verify the affected workflow and rollback path before moving on.

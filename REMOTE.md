@@ -1,8 +1,8 @@
 # Remote access and artifacts
 
-**Private pilot.** The administrator console is a workstation tool. Keep
-both loopback listeners local. None of the routes below are enabled by
-building the application. Infrastructure provisioning is separate.
+**Private pilot.** Keep both workstation listeners on loopback. A separate
+authenticated portal serves personal and administrative views. Building
+the workstation console alone does not activate these routes.
 
 ## Human access
 
@@ -21,10 +21,10 @@ sessions on logout. Reject proxy-supplied identity and group headers.
 |---|---|---|
 | / | Anyone reaching the service | Sign-in shell without task data |
 | /work | cells-users | Only tasks and reports for the authenticated owner |
-| /admin | No access | Reserved for future work |
+| /admin | Mapped members of both cells-users and cells-admins | Dedicated manager for fleet lifecycle and host admission, without exec |
 
 The registered callback is `https://platform.cells.bitop.dev/auth/callback`.
-Confirm the exact redirect, memberships and ingress policy before activation. Grant no rights by default. Keep `cells-operators`
+Recheck the exact redirect, memberships and ingress policy on each change. Grant no rights by default. Keep `cells-operators`
 unmapped until its allowed operations are agreed. Keep Grafana private
 and separate from application access.
 

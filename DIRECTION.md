@@ -86,7 +86,7 @@ one approved plan per submitter and one executor per dedicated runner.
 
 In the December 13, 2026 private pilot, a separately started executor
 completed a submitted task on a real BusyBox microVM. The controller kept
-the report and verified deletion. This was a one-off run. A persistent
-executor, encrypted object storage, remote administration and a browser
-terminal remain separate work. Verify the mapped Authentik account and
-owner isolation privately before enabling a public route.
+the report and verified deletion. This was a one-off run. The supervised
+executor now runs in Kubernetes and completed a separate offline project. The personal and administrative views
+are live through Authentik with separate controller identities. See the
+[delivery roadmap](ROADMAP.md) for verification status and remaining work.

@@ -9,7 +9,7 @@ The [Fumadocs site](site/README.md) contains the public guides for developers,
 agents and operators. Build and publish from `site/` only. The engineering
 records in the rest of this repository stay private.
 
-See the [product direction and next milestones](DIRECTION.md) for how coding
+See the [delivery roadmap](ROADMAP.md) and [product direction](DIRECTION.md) for how coding
 agents, people following their work and platform admins use the same system.
 
 Think of the controller as the fleet manager, not the hypervisor. A host agent
@@ -44,7 +44,7 @@ controller. The offline lease simulator has its own SQLite database.
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
 | [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement by default, optional pinned jobs, durable task submission and executor |
-| [cells-web](https://github.com/bitop-cells/cells-web) | Loopback admin console and separate personal [task portal](REMOTE.md) |
+| [cells-web](https://github.com/bitop-cells/cells-web) | Loopback console and authenticated [personal and admin portal](REMOTE.md) |
 | cells-docs | Design decisions, contracts and experiments |
 
 ## Try the planner
