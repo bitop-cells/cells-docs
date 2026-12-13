@@ -38,6 +38,11 @@ can include these fields.
 {"name":"check-01","start":true,"class":"nano","ttl":300,"image":"ubuntu","region":"homelab","arch":"amd64"}
 ```
 
+On a mixed fleet the default architecture is `amd64`, including project
+previews. To request an ARM64 Cell set `"arch":"arm64"` and use
+`"network":"none"`. Selecting a pool or pinning a host alone does not
+override the architecture default. The pilot rejects other ARM network modes.
+
 Use the current numeric generation in the body of start, stop and DELETE.
 For exec provide both generation and command (up to 1024 bytes). Check the
 returned exit_code even on HTTP 200. Reconcile uncertain requests against

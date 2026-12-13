@@ -1,6 +1,6 @@
 # Managed compute pilot
 
-One operator Mac, three Linux hosts and a Talos controller with PostgreSQL 18.
+One operator Mac, four Linux hosts and a Talos controller with PostgreSQL 18.
 The [private controller](CONTROL-PLANE.md) uses persistent outbound hybrid
 TLS sessions. The older standalone mode runs the same placement library
 inside cells-ctl and uses SSH. Do not combine writers. Each agent has a
@@ -12,8 +12,7 @@ simulator is not used for real placements.
 Install [the agent](https://github.com/bitop-cells/cells-agent) on each host
 and the [CLI](https://github.com/bitop-cells/cells-cli) locally. Provision
 the private link and enroll the host pins before allowing work. This
-installation uses bitop-coder-03-lan, bitop-coder-02-lan and bitop-coder-01-lan,
-in that order. Never add a host just because it has an SSH alias.
+installation uses three AMD64 coders and one ARM64 Spark. Never add a host just because it has an SSH alias.
 
 ```sh
 cells-ctl hosts | jq
@@ -25,7 +24,7 @@ cells-ctl image list
 With controller mode enabled, plain demo and unnamed create also use the managed
 fleet. The old single-slot limits below only concern standalone SSH mode.
 
-The image is Ubuntu Base 24.04.5 amd64, not a full cloud VM. Preparation checks
+The Ubuntu image uses Ubuntu Base 24.04.5 for the selected architecture. Preparation checks
 the signed Ubuntu SHA256SUMS and pinned archive. The guest unpacks from a
 read-only drive into the Cell's own ext4 disk, then runs commands in a chroot
 inside the VM. No guest systemd. The default has no external network.
@@ -33,6 +32,27 @@ BusyBox uses an ephemeral initramfs and persistent /work. The demo and shell
 prompts issue short independent commands. Use `cells-ctl terminal ID` for a
 real PTY. See [development](DEVELOPMENT.md) for opt-in package egress,
 transfers, exports, custom images and templates. No secrets or untrusted workloads.
+
+## ARM64 placement
+
+Unqualified creates, runs, clones and project previews use AMD64. A host
+pin or pool name alone does not opt in to ARM64. In the admin console
+look under Hosts for `bitop-spark`. Use the CLI or the [API](API.md)
+to select the architecture explicitly.
+
+```sh
+id=$(cells-ctl --json run arm-check --arch arm64 --pool spark --network none --image ubuntu --class micro --ttl 120 | jq -er .id)
+cells-ctl exec "$id" 'uname -m && ls /sys/class/net'
+cells-ctl delete "$id"
+```
+
+Use `--arch arm64` on clones as well. Spark runs network-disabled guests.
+Its two vCPU and 6 GiB limit apply across its VMs. The 48 GiB dedicated
+filesystem had 45 GiB available for guests when empty after formatting
+and the log reserve. The runtime reserves the full space for each disk,
+clone and snapshot before publication. Serial output is capped at 8 MiB
+per boot. If exhausted, exec and clean stop can fail. Inspect state and
+verify deletion before reusing capacity. GPU devices stay outside Cells.
 
 ## Sizing and storage
 
@@ -56,8 +76,7 @@ cells-ctl --host "$owner" snapshot delete baseline
 
 Named create reserves disk and leaves the Cell stopped; run also boots it.
 Lease seconds start at creation (15–86400, default 3600). Stop does not pause
-the deadline. A stopped snapshot is an independent sparse disk copy, not a
-memory checkpoint. It consumes disk budget until explicitly deleted. Clones
+the deadline. A stopped snapshot copies the disk independently and excludes memory. It consumes disk budget until explicitly deleted. Clones
 start stopped on the same host with a new ID and a fresh lease of the original
 duration. No named detachable volumes, cross-host migration or live snapshots.
 
@@ -72,10 +91,10 @@ duration. No named detachable volumes, cross-host migration or live snapshots.
 Use --class or override specific dimensions. Per host the managed budget
 is 2 vCPU, 6144 MiB including 256 MiB overhead per running Cell, and 48 GiB
 logical disks. Explicit CPU and memory ceilings, no planned overcommit.
-Disk accounting is not a filesystem quota. Legacy unnamed demo/create use
+The AMD64 hosts account for logical disk sizes on shared storage. Legacy unnamed demo/create use
 a separate slot, outside this accounting; do not use them to bypass drain.
 
-## Private guest HTTP
+## Private guest HTTP on AMD64
 
 ```sh
 id=$(cells-ctl run web-test --network private --class nano | jq -er .id)
@@ -106,6 +125,6 @@ Use `cells-ctl overview` and `cells-ctl operation REQUEST_ID` to reconcile.
 
 ## Kubernetes boundary
 
-Only the controller and PostgreSQL run on Talos. The private TCP relay
+Talos runs the controller, PostgreSQL, executor and web services. The private TCP relay
 does not terminate TLS. Host services, Firecracker, writable storage and
-lease enforcement stay on the Linux coders. See [control plane](CONTROL-PLANE.md).
+lease enforcement stay on the four Linux workers. See [control plane](CONTROL-PLANE.md).

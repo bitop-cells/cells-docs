@@ -6,9 +6,14 @@ design. This page separates live evidence from work still to do.
 
 ## Running in the private pilot
 
-1. **Compute.** Three Firecracker workers accept leased Cells. The live
-   pilot verified launch, stop, restart, deletion and restored capacity.
-   Keep real KVM checks separate from simulated worker tests.
+1. **Compute.** Four Firecracker workers accept leased Cells. The three
+   AMD64 hosts handle default placements. The [RC8 controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.8)
+   requires explicit ARM64 placement for the [Spark worker](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.8).
+   Local KVM checks on Spark covered Ubuntu and BusyBox, file transfers,
+   clone boot, restart, expiry and cleanup. The controller refused a pinned
+   launch without an architecture and placed an explicit offline Ubuntu
+   guest on Spark. The guest reported aarch64, loopback only and no GPU
+   device. Deletion restored capacity. See [fleet usage](FLEET.md#arm64-placement).
 2. **Control plane.** One controller schedules work and fences operations
    through PostgreSQL. The deployment uses pinned mutual TLS, signed
    releases, Flux, replication, local snapshots and encrypted restore drills.

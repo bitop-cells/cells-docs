@@ -7,9 +7,21 @@ The member can use a routed private network, an existing site VPN or a
 separately approved TCP relay. TLS must pass through without termination.
 There is no public endpoint, discovery or anonymous enrollment service.
 
+## ARM64 prerequisites
+
+Follow the [dedicated worker installation](https://github.com/bitop-cells/cells-agent/blob/main/deploy/arm64/README.md).
+Verify the ARM worker manifest and controller release separately. Use an
+empty store and keep the link disabled until local checks pass. Confirm
+the host-specific gateway allowlist, agent socket isolation, boot hashes,
+disk reservation, clone, expiry and teardown. The launcher permits only
+offline guests. A mixed fleet requires the site map and public worker
+roster to change together. Preserve the existing server identity and
+client pins when adding a worker. Check that a pinned request without an
+architecture fails before resuming the new host.
+
 ## Prepare the identity
 
-1. Prepare a trusted x86-64 Linux KVM host with the matching signed guest
+1. Prepare a trusted x86-64 or ARM64 Linux KVM host with the matching signed guest
    and agent bundle. Validate actual CPU, virtualization support, capacity,
    guest image and storage locally. No automatic container fallback.
 2. As the link user run `bash deploy/enroll.sh key` in cells-agent. Only
