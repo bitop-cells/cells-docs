@@ -1,0 +1,68 @@
+"""Exercise the Fumadocs export and bundled search index without a server."""
+
+import mimetypes
+import os
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+site = "https://docs.cells.bitop.dev"
+root = Path(__file__).resolve().parents[1]
+out = root / "out"
+errors = []
+policy = re.search(
+    r'Content-Security-Policy "([^"]+)"',
+    (root / "nginx/security-headers.conf").read_text(),
+)[1]
+
+
+def serve(route):
+    url = urlsplit(route.request.url)
+    file = (out / (url.path.strip("/") or "index.html")).resolve()
+    if not file.is_file():
+        file = Path(str(file) + ".html")
+    if (
+        url.netloc != "docs.cells.bitop.dev"
+        or out not in file.parents
+        or not file.is_file()
+    ):
+        errors.append(route.request.url)
+        route.abort()
+        return
+    route.fulfill(
+        body=file.read_bytes(),
+        content_type=mimetypes.guess_type(file.name)[0] or "application/json",
+        headers={"Content-Security-Policy": policy},
+    )
+
+
+pages = re.findall(r"<loc>([^<]+)</loc>", (out / "sitemap.xml").read_text())
+assert site + "/docs/quickstart" in pages
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome"))
+    page = browser.new_page()
+    page.set_default_timeout(8000)
+    page.route("**/*", serve)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    for width in [320, 768, 1440]:
+        page.set_viewport_size({"width": width, "height": 920})
+        page.emulate_media(color_scheme="dark" if width == 768 else "light")
+        for url in pages:
+            page.goto(url)
+            page.evaluate("document.fonts.ready")
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            ), (width, url)
+        print(f"PASS {len(pages)} pages at {width}px")
+    page.goto(site + "/docs/quickstart", wait_until="networkidle")
+    page.keyboard.press("ControlOrMeta+k")
+    dialog = page.get_by_role("dialog")
+    dialog.locator("input").first.fill("cleanup")
+    expect(dialog).to_contain_text(re.compile("cleanup", re.I))
+    page.keyboard.press("Escape")
+    expect(dialog).not_to_be_visible()
+    browser.close()
+assert not errors, errors[:5]
+print("PASS offline keyboard search and dismissal")

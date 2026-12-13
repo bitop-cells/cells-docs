@@ -21,3 +21,7 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: ./site/check
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.60.0
+          "$RUNNER_TEMP/browser/bin/python" -B site/scripts/browser.py

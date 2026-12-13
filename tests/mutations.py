@@ -39,6 +39,12 @@ with tempfile.TemporaryDirectory() as td:
                 shutil.copytree(source, dest / name)
             elif source.exists():
                 shutil.copy2(source, dest / name)
+        if project == "docs":
+            # Engineering notes link to the standalone site guides. Copy only
+            # Markdown, never dependencies, generated pages or private settings.
+            (dest / "site").mkdir()
+            for guide in (src / "site").glob("*.md"):
+                shutil.copy2(guide, dest / "site" / guide.name)
         for doc in src.glob("*.md"):
             shutil.copy2(doc, dest / doc.name)
     (base / "cells-web/node_modules").symlink_to(root / "cells-web/node_modules")

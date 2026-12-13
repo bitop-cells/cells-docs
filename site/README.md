@@ -6,6 +6,8 @@ This directory builds the public guides in Fumadocs and Next.js. The home page, 
 
 Use Node.js 22. From this directory, run `./check` for a clean dependency install, type check, production export and checks for local links, anchors, JSON examples and search entries. Run `npm run dev` to edit locally or `npm start` to serve a completed export.
 
+With Chrome and Python Playwright 1.60.0 installed, run `python3 -B scripts/browser.py` after export. The test serves files from disk in an isolated browser, checks every page at three viewport widths and exercises keyboard search.
+
 Edit the navigation in `content/docs/meta.json`, the articles in `content/docs` and the product, portal and documentation URLs in `lib/site.ts`. The home page is `app/page.tsx`. Update the local copies of logos, icons, `app/brand.css` and example screenshots from the Cells assets project when branding changes. Check light and dark themes, a 320px viewport, keyboard search and long code samples.
 
 ## Package
