@@ -47,8 +47,7 @@ design. This page separates live evidence from work still to do.
    output to the agent workflow. My work shows up to 1,024 characters
    of the current script. The isolated stack verified owner isolation,
    repeated steps and sample removal. The signed rollout passed a fresh
-   short BusyBox task after disconnect with verified cleanup. A longer
-   live workload still needs approval.
+   short BusyBox task after disconnect with verified cleanup.
 
    [RC5](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.5)
    lets the original agent explicitly request a stop during execution.
@@ -74,10 +73,18 @@ design. This page separates live evidence from work still to do.
    stopped its own observation script before verification began. The
    controller recorded one stop request and verified cleanup.
 
-   The live grant still covers only Offline-checks. Next, obtain approval
-   for a longer offline project and verify output and interruption on real
-   microVMs. Then test a reviewed application repository and multiple
-   concurrent project grants. Keep execution and cleanup outcomes separate.
+   Under a temporary offline grant, a real BusyBox microVM completed a
+   12-second observation followed by SHA-256 and gzip checks. The agent
+   stopped a real Ubuntu microVM during observation. One stop request
+   was recorded. Verification never ran and no artifact was produced.
+   Both runs exposed matching progress to the owner and submitter. Lists,
+   events and metadata-only responses omitted it. Both Cells had matching
+   launch and deletion receipts, released ownership and cleared live output.
+   After restoring Offline-checks, the owner retained both results and
+   the original agent could no longer read the temporary project's tasks.
+
+   Next, test a reviewed application repository and multiple concurrent
+   project grants. Forced timeout remains verified only in simulation.
 
 ## Remaining work
 
