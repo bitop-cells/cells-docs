@@ -11,8 +11,9 @@ keeps the hypervisor choice out of the Cell request and leaves room for
 containers and other providers later.
 
 **Start here: [managed fleet quickstart and Kubernetes boundary](FLEET.md).**
-Named Cells use a Rust supervisor on each enrolled host. Scheduling runs
-in the operator CLI and is separate from the offline simulator.
+Named Cells use a Rust supervisor on each enrolled host. A [dedicated
+controller](CONTROL-PLANE.md) schedules them over outbound hybrid TLS.
+The legacy Mac scheduler and the offline simulator are separate modes.
 
 **Try the [standalone compute pilot](https://github.com/bitop-cells/cells-cli#standalone-pilot-real-microvm).**
 It boots a Linux microVM on a prepared x86-64 KVM host. The [first release plan](PLAN.md)

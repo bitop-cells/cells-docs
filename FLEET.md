@@ -1,8 +1,9 @@
 # Managed compute pilot
 
 One operator Mac, three Linux hosts. No Kubernetes resources required.
-The controller library runs inside cells-ctl, uses a local placement database,
-and talks through OpenSSH to a Rust agent on each coder. Each agent has a
+The [private controller](CONTROL-PLANE.md) uses persistent outbound hybrid
+TLS sessions. The older standalone mode runs the same placement library
+inside cells-ctl and uses SSH. Do not combine writers. Each agent has a
 private Unix socket, durable records and its own expiry loop. The lifecycle
 simulator is not used for real placements.
 
@@ -20,6 +21,9 @@ cells-ctl demo --image ubuntu          # boot, write, restart, verify, delete
 cells-ctl demo --image ubuntu --shell  # temporary prompt; exit deletes
 cells-ctl image list
 ```
+
+With controller mode enabled, plain demo and unnamed create also use the managed
+fleet. The old single-slot limits below only concern standalone SSH mode.
 
 The image is Ubuntu Base 24.04.5 amd64, not a full cloud VM. Preparation checks
 the signed Ubuntu SHA256SUMS and pinned archive. The guest unpacks from a
@@ -99,10 +103,9 @@ the protocol does not yet fence a stale caller within a generation.
 
 ## Kubernetes boundary (proposed, not deployed)
 
-1. Extract the library into a single authenticated controller API. Replace
-   the local SSH transport with outbound, mutually authenticated host sessions.
-   Require per-host identities, bounded operation IDs, generation fencing,
-   heartbeat freshness and recovery after lost acknowledgements.
+1. The private pilot already uses outbound, mutually authenticated host
+   sessions. Add durable operation IDs, generation fencing and recovery
+   after lost acknowledgements before cluster cutover.
 2. Put the controller Deployment, internal ClusterIP and a backed-up CNPG
    PostgreSQL database on Talos. Use a dedicated namespace, restricted pods,
    deny-by-default networking, scoped OpenBao secrets and a dedicated Flux
