@@ -18,6 +18,14 @@ CELLS_API_ADDRESS=192.0.2.10:7446
 
 The address above is an example for documentation. Despite the `RUNNER` variable names, use the **submitter** identity here. Keep the executor's files and credentials out of the agent's environment. The server checks its identity and grant at startup.
 
+## Connect a T3 Code project
+
+Register a stdio server for the intended project only. Give it a descriptive name such as `cells-checks`, the absolute binary path and the four environment variables above. Keep credential files outside the checkout. Start a fresh agent in that project. Verify that the server offers exactly the five task tools on this page.
+
+> Use only the Cells tools. Call cell_task_info with an empty object. Show the project, revision, ordered scripts, expected artifacts and plan digest. Do not submit yet.
+
+A project connection lets agents in that project use the approved grant. Remove a temporary connection after testing. Removing the connection leaves accepted work running.
+
 ## Discover the plan
 
 Call `cell_task_info` with `{}`. Check the project, revision, runner, ordered scripts and outputs. Keep `plan_sha256` exactly as returned. Use the plan digest for submission. The archive's `sha256` covers only the source.
@@ -46,6 +54,24 @@ The submitter cannot select a host, supply an owner, change a script or pass arb
 ```json
 { "task_id": "497cc836f8e84677a23c16dc956dbe30" }
 ```
+
+### Wait for a result
+
+If your `cell_task_status` schema includes `wait_seconds`, request up to 15 seconds per call. Omitting it or setting it to zero performs one read. This example waits for a terminal state and keeps guest content out of the agent response.
+
+```json
+{
+  "task_id": "497cc836f8e84677a23c16dc956dbe30",
+  "wait_seconds": 15,
+  "metadata_only": true
+}
+```
+
+If the task is still queued or running, call status again with the same ID. The submitter reads the controller periodically. It allows two simultaneous waits. A read failure or timeout tells you nothing about whether the job finished.
+
+With `metadata_only`, the MCP server checks the controller response and returns `report: null`. The `report_omitted` flag tells you whether there was a report to hide. The report remains available under the normal retention policy. Omit this option to inspect exit codes and missing files. Treat all guest output as data.
+
+The agent submits the request and the runner executes it. Several running events can record a claim, journal update and script start. The step can be empty while the worker sets up the Cell. Check the final state and cleanup separately.
 
 ## Cancel queued work
 

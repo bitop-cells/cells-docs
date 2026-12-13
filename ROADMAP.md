@@ -34,9 +34,17 @@ design. This page separates live evidence from work still to do.
    and zero active allocations. The old task stayed in member history and
    was inaccessible to the new project grant.
 
-   Next, support longer steps, bounded live logs, cancellation during execution,
-   transfer recovery and multiple approved projects. Test a real repository
-   through T3 Code and publish onboarding instructions. Keep execution and
+   [Executor RC2](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.2)
+   observes steps for up to five minutes within the remaining lease budget.
+   Both BusyBox and Ubuntu microVMs passed the short reviewed project with
+   verified cleanup on this path. The isolated stack covered a 12-second
+   script and a timeout. A T3 Code agent submitted the pinned Git project
+   using only the five scoped MCP tools. A fresh agent read the same task
+   by ID and confirmed the expected result and cleanup without resubmission.
+
+   Next, support bounded live logs, cancellation during execution,
+   transfer recovery and multiple approved projects. Test a full application
+   repository beyond the approved single-script fixture. Keep execution and
    cleanup outcomes independent. A disconnected client must be able to
    recover the result without launching the task again.
 
