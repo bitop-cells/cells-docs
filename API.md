@@ -71,6 +71,13 @@ the digest and roster at startup. Each agent and service runner appears in
 at most one grant. A member can have several agents. Never reassign a
 principal. Drain outstanding work before changing a runner or plan.
 
+For a second project under the same member, issue a separate submitter
+and runner pair. Give the executor its own pinned bundle and journal
+directory. Register each submitter separately in the MCP client. Verify
+that the member sees both projects and that each agent's history, direct
+lookups and cancellation rights stay within its grant. A cursor from
+another project yields an empty page for the restricted agent.
+
 | Method | /v1 path | Authority and request |
 |---|---|---|
 | GET | /me | Member receives task_owner, submitter task_plan, assigned runner task_worker |

@@ -58,10 +58,26 @@ design. This page separates live evidence from work still to do.
    a running script and verified that the next script never started.
    My work shows the outcome and remains read-only.
 
-   Next, support transfer recovery and multiple approved projects. Test a full application
-   repository beyond the approved single-script fixture. Keep execution and
-   cleanup outcomes independent. A disconnected client must be able to
-   recover the result without launching the task again.
+   [RC6](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.6)
+   recovers a lost response to a confirmed upload with a read-only receipt
+   lookup. A lost artifact response allows one bounded read with a fresh
+   key. The isolated stack dropped two upload replies and one download
+   reply and verified the exact bytes without repeating a write. A separate
+   simulated run transferred 855 chunks with four verified artifacts. The
+   live offline task recorded one upload and one receipt digest, returned
+   the same report to the member and agent and released the Cell.
+   Neither a lost guest acknowledgement nor a crash permits upload replay.
+
+   The isolated stack verified two projects for one owner using separate
+   submitters and runners. The owner could read both histories. Neither
+   agent could read or stop the other project's tasks. The second agent
+   stopped its own observation script before verification began. The
+   controller recorded one stop request and verified cleanup.
+
+   The live grant still covers only Offline-checks. Next, obtain approval
+   for a longer offline project and verify output and interruption on real
+   microVMs. Then test a reviewed application repository and multiple
+   concurrent project grants. Keep execution and cleanup outcomes separate.
 
 ## Remaining work
 

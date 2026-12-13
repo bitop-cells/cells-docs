@@ -81,8 +81,9 @@ separate executor passed an isolated integration test. The submitting
 process exited before execution and recovered the verified result later.
 The test used PostgreSQL and a simulated worker. The [personal portal](REMOTE.md)
 read that result after a signed OIDC login with a temporary provider.
-Two owners and two agents exercised isolation. The current design supports
-one approved plan per submitter and one executor per dedicated runner.
+Two owners and three agents exercised isolation. One owner could see both
+projects while each agent could see only its own tasks. Each submitter
+has one approved plan with a dedicated runner and executor.
 
 In the December 13, 2026 private pilot, a separately started executor
 completed a submitted task on a real BusyBox microVM. The controller kept
