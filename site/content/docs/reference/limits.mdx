@@ -14,7 +14,11 @@ Use `busybox` or `ubuntu` as the image. Tasks require a private host and run wit
 
 ## Time budgets
 
-The `ttl` is a lease of 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. **Each script has a separate ten-second limit.** A 120-second lease still gives a script only ten seconds.
+The `ttl` is a lease of 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. **Scripts have ten seconds by default.** A longer lease alone does not increase that limit.
+
+A dedicated task executor can allow longer steps. The operator sets `CELLS_TASK_STEP_SECONDS` to 11–3,600 seconds on the worker. This applies only to controller-managed tasks with leases of at least 45 seconds. Shorter leases and the local project tool keep the ten-second limit.
+
+The executor must observe completion before the step deadline. It reserves the last 30 seconds of the estimated lease for cleanup. For example, a 120-second lease with 20 seconds spent on setup leaves at most 70 seconds to observe script completion and collect results. Leave room for polling and file transfers. On timeout the executor waits for any outstanding request to finish, skips later steps and artifact reads, and requests deletion. Check cleanup separately.
 
 File transfers use 48 KiB chunks. A full 8 MiB upload needs 171 requests. Keep fixtures small, especially on short leases.
 

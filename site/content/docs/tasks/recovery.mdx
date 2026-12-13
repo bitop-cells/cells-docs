@@ -17,7 +17,7 @@ Ask the operator to check that the approved executor is online, has the same pla
 
 ## The task failed
 
-Read the first nonzero exit code and the end of its log. Check that the chosen image contains the required commands. Dependencies must work offline. A longer lease won't extend a script's ten-second deadline.
+Read the first nonzero exit code and the end of its log. Check that the chosen image contains the required commands. Dependencies must work offline. Check both the [step deadline and lease](/docs/reference/limits). A longer lease alone does not increase the executor’s step limit. If completion was unconfirmed, reconcile the original task and check cleanup before submitting another run.
 
 If all scripts passed, inspect `missing`. Check the artifact name, size and destination. For example, write `../report.txt` from a script running inside `project`. A digest mismatch or interrupted transfer can also prevent collection. [Prepare a new plan](/docs/agents/projects) if you need to change the script.
 
