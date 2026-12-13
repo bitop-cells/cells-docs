@@ -150,3 +150,10 @@ with tempfile.TemporaryDirectory() as td:
         "if self.workspace_dir.is_none()",
         "each_directory_arms_only_its_own_tool",
     )
+    check(
+        "mcp",
+        "src/project/transfer.rs",
+        "(hash(&self.data) == *sha).then_some(true)",
+        "Some(true)",
+        "artifact_must_match_size_and_checksum_across_chunks",
+    )

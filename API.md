@@ -23,13 +23,15 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | POST | /cells | operator, manager, runner |
 | POST | /cells/{id}/start, /cells/{id}/stop | operator, manager, owning runner |
 | POST | /cells/{id}/exec | operator, owning runner |
+| POST | /cells/{id}/put, /cells/{id}/get | operator, owning runner |
 | DELETE | /cells/{id} | operator, manager, owning runner |
 | POST | /hosts/{alias}/drain, /hosts/{alias}/resume | operator, manager |
 
 Each mutation requires a unique Idempotency-Key header of 32 lowercase hex
 digits. Persist it before sending. A reused key is a conflict, not a second
-execution. Use application/json for non-empty bodies; maximum 16 KiB. For
-example:
+execution. Use application/json for non-empty bodies. The limit is 16 KiB
+except for authorized upload requests, which allow 66 KiB. A create request
+can include these fields.
 
 ```json
 {"name":"check-01","start":true,"class":"nano","ttl":300,"image":"ubuntu","region":"homelab","arch":"amd64"}
@@ -45,8 +47,34 @@ For managers, 412 identifies a rejected generation, name or placement
 precondition. A 409 may indicate a duplicate or uncertain outcome.
 For manager operation lookups, 404 means no record was found at read time.
 It does not prove the request was never dispatched.
-The API is not a complete mirror of the operator CLI; binary and PTY commands
-stay on the private framed transport.
+PTY commands stay on the private framed transport.
+
+## Managed guest files
+
+The local controller build advertises `"file_transfer":"chunks-v1"` in
+`GET /v1/me` for runners. This identifies the controller protocol. Workers
+also need the managed guest helper. Use a new request key for every chunk.
+Each transfer checks the active owning runner and the authoritative host
+assignment, or an authenticated operator. Both put and get generate audit
+transitions. The ledger stores metadata only.
+
+Send a positive `generation`, a single non-hidden `name` (1–128 ASCII
+letters, digits, dots, underscores or hyphens) and a byte `offset` starting
+at zero, aligned to 49152 bytes. The maximum file size is 8 MiB.
+
+- `POST /v1/cells/{id}/put` also requires total `size`, full lowercase
+  hex `sha256` and standard base64 `data`. Use 49152 decoded bytes or
+  the exact remaining length. An empty file uses one empty chunk. Check
+  the next `offset` and `complete` flag. The guest checks the final hash
+  and refuses to replace an existing file.
+- `POST /v1/cells/{id}/get` returns `size`, base64 `data` and the full
+  `sha256` on the first chunk. Check the Cell ID, request ID, stable size,
+  exact byte count and digest before accepting a result. The same request
+  key cannot be replayed to recover a missing body.
+
+The [project launcher](https://github.com/bitop-cells/cells-mcp#pinned-project-jobs)
+wraps these calls in a local journal. Its task IDs are local to the prepared
+directory. A controller operation ID identifies only one request.
 
 ## Agent placement preview
 

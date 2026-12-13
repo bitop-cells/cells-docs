@@ -37,16 +37,22 @@ Run the affected repositories directly when testing a single change.
   The console test uses a temporary production build with intercepted HTTP.
   No live controller, worker, browser session or production credentials are needed.
 
+For project transfer changes, also run the [isolated project stack](https://github.com/bitop-cells/cells-web#include-a-pinned-project)
+with `CELLS_TEST_PROJECT=1` and a local PostgreSQL 18 image. The normal
+checks include snapshot packaging, transfer validation and journal tests.
+The separate Docker fixture covers the complete path through MCP, the
+controller, PostgreSQL and the worker link with a simulated supervisor.
+
 ## What each check protects
 
 | Project | Example regression caught |
 | --- | --- |
 | cells-core | A host with exactly enough capacity is incorrectly rejected. Compare admission with checked subtraction across 1,000 ordered cases. |
-| cells-controller | Stopping a Cell leaks CPU. Replay all 64 three-step traces over stop, start, delete and reopen in the SQLite simulator. Test the PostgreSQL quota transaction separately. |
-| cells-agent | The real client changes a request in transit. Verify bytes and the reply against a temporary Unix peer. |
+| cells-controller | Stopping a Cell leaks CPU. Replay all 64 three-step traces over stop, start, delete and reopen in the SQLite simulator. Test PostgreSQL quota, transfer ownership, duplicate keys and release separately. |
+| cells-agent | The real client changes a request in transit. Verify bytes and the reply against a temporary Unix peer. Test a full chunk with a counting reader to catch byte-at-a-time reads. |
 | cells-runtime | A valid 128-byte filename is rejected. Exercise transfer path rules without booting a VM. |
 | cells-cli | An unschedulable plan changes its JSON contract. Inspect stdout, stderr and status from the executable. |
-| cells-mcp | Building a feature silently enables a write tool. Check discovery against each combination of launcher settings. |
+| cells-mcp | Building a feature silently enables a write tool. Check launcher discovery and reject a corrupted final chunk even when its length is correct. |
 | cells-web | A component bypasses session handling. Check TypeScript syntax and run seeded keyboard, input and width variations in the viewer. |
 | cells-docs | A local guide disappears or a JSON example breaks. Check without fetching external sites. |
 

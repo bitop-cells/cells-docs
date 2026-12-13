@@ -73,3 +73,16 @@ owned Cell but cannot list a person's delegated tasks. An operation marked
 - Require the same authorization and audit checks across interfaces.
   No host credentials, unrestricted operator proxy or browser session
   should be necessary for an agent to complete the demo.
+
+## Current application checkpoint
+
+The local MCP project launcher supports a pinned Git snapshot, bounded
+offline shell steps, verified artifacts and status from its private journal.
+The [file API](API.md#managed-guest-files) and launcher were tested with a
+simulated worker and isolated PostgreSQL. A live controller upgrade and
+real microVM validation are separate rollout work. A launcher-local task
+ID cannot provide account-wide history, delegation or cross-device recovery.
+
+Next, give the controller a durable task record and test ownership and
+delegation before connecting My work. See the [remote access and artifact
+plan](REMOTE.md) for the infrastructure boundaries.
