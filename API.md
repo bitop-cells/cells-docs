@@ -15,14 +15,15 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | Method | /v1 path | Access |
 |---|---|---|
 | GET | /me | authenticated account, kind, role and Cell cap |
-| GET | /overview, /hosts, /cells | operator, viewer |
-| GET | /cells/{id}, /cells/{id}/metrics | operator, viewer, owning runner |
-| GET | /operations/{request_id} | operator, viewer, originating runner |
-| GET | /events | operator or viewer; Server-Sent Events |
-| POST | /cells | operator, runner |
-| POST | /cells/{id}/start, /cells/{id}/stop, /cells/{id}/exec | operator, owning runner |
-| DELETE | /cells/{id} | operator, owning runner |
-| POST | /hosts/{alias}/drain, /hosts/{alias}/resume | operator |
+| GET | /overview, /hosts, /cells | operator, manager, viewer |
+| GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
+| GET | /operations/{request_id} | operator, manager, viewer, originating runner |
+| GET | /events | operator, manager or viewer with Server-Sent Events |
+| POST | /cells | operator, manager, runner |
+| POST | /cells/{id}/start, /cells/{id}/stop | operator, manager, owning runner |
+| POST | /cells/{id}/exec | operator, owning runner |
+| DELETE | /cells/{id} | operator, manager, owning runner |
+| POST | /hosts/{alias}/drain, /hosts/{alias}/resume | operator, manager |
 
 Each mutation requires a unique Idempotency-Key header of 32 lowercase hex
 digits. Persist it before sending. A reused key is a conflict, not a second
@@ -39,6 +40,10 @@ returned exit_code even on HTTP 200. Reconcile uncertain requests against
 operation and Cell state before any manual retry. Error responses include
 400 for invalid input, 403 for access denial, 409 for conflicts or rejected
 operations, 429 for quota exhaustion and 503 for unavailable infrastructure.
+For managers, 412 identifies a rejected generation, name or placement
+precondition. A 409 may indicate a duplicate or uncertain outcome.
+For manager operation lookups, 404 means no record was found at read time.
+It does not prove the request was never dispatched.
 The API is not a complete mirror of the operator CLI; binary and PTY commands
 stay on the private framed transport.
 
@@ -51,8 +56,28 @@ and stopped allocations, including uncertain pending creates. Ownership and
 quota reservations are durable and claimed before dispatch. Verified delete
 or complete owning-host inventory refresh releases confirmed allocations.
 A create that loses its reply before confirmation can require manual
-reconciliation. Never free its reservation on timeout. The operator is
+reconciliation. Never free its reservation on timeout. An authenticated
+worker refusal before allocation (name, capacity or admission) can release
+the quota claim. Lost replies and boot failures remain uncertain. The operator is
 unrestricted by account quota but still subject to host admission limits.
+
+A manager is a trusted human with fleet-wide permission to start, stop or
+delete **any** Cell and drain or resume **any** enrolled host. Managers cannot
+execute guest commands. New placements require a site map and private trust.
+They use the normal host resource and lease bounds, including the choice of
+network policy. The 1–8 allocation cap counts the manager's own creates and
+runs, including stopped Cells and uncertain reservations. The cap does not
+restrict which existing Cells a manager can manage.
+
+Provision one distinct identity per person through the offline account roster.
+For example, an entry in the accounts object can be
+`"alice":{"role":"manager","kind":"user","quota":2}`. Never reassign a principal
+to a different person or service. Historical ownership and audit records use
+that identifier. Use the updated issuer and controller together. Old controllers
+will reject the new role. Adding it requires a coordinated identity rollout
+as described in [enrollment](ENROLLMENT.md). The local console checks the
+principal and role against /me, then pairs one tab on the same workstation.
+Only the controller derives the audit actor from the client certificate.
 
 These controls do not turn the single-operator Firecracker pilot into
 a hostile multi-tenant cloud. Provision only trusted operators and services.

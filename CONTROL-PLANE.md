@@ -102,11 +102,17 @@ automatically on new connections. Keep the signer off-cluster and replace
 the calendar and CA before the planned horizon. No public registration,
 automatic CA renewal or rollback to revoked keys.
 
-## Boundary for the next interface
+## Local console boundary
 
-An initial trusted-operator console can consume the same read operations via
-a server-side adapter. Require authenticated sessions and server-side
-authorization; never proxy arbitrary command arrays. Treat host strings and
-guest output as untrusted. Start read-only, show partial inventory and
-uncertain requests distinctly, and require generation and request ID on
-future destructive actions. Multi-tenant delegation is a separate milestone.
+The [console](https://github.com/bitop-cells/cells-web#readme) has separate
+loopback modes. The viewer on 127.0.0.1:7840 has no lifecycle routes.
+Management on 127.0.0.1:7841 requires a named human [manager](API.md),
+an interactive terminal and one paired tab. The server owns the API
+credential. Only the controller decides the actor, role and quota from
+the pinned certificate. The console accepts a fixed set of lifecycle
+requests and provides no shell access.
+
+Keep both modes private to a trusted workstation. Never expose either
+through a tunnel or reverse proxy. Provisioning a manager requires the
+updated controller and a planned issuer and roster rollout. Building the
+console alone grants no additional access.
