@@ -15,8 +15,8 @@ Start with the [first release plan](PLAN.md) for the proposed demo, project boun
 ## Project map
 
 The parent directory is a checkout convention, not a repository. Each sibling
-is versioned separately. The first two have Rust code; the others are design
-boundaries, not running services.
+is versioned separately. The core, CLI and controller have Rust code.
+The rest describe design boundaries, not running services.
 
 | Project | Responsibility |
 | --- | --- |
@@ -35,8 +35,10 @@ From an empty parent folder, with Rust, Cargo and authenticated GitHub CLI:
 
 ```sh
 gh repo clone bitop-cells/cells-core
+gh repo clone bitop-cells/cells-controller
 gh repo clone bitop-cells/cells-cli
 (cd cells-core && cargo test --locked)
+(cd cells-controller && cargo test --locked)
 (cd cells-cli && cargo test --locked)
 cd cells-cli
 cargo run --quiet --locked -- plan ../cells-core/examples/cell.json ../cells-core/examples/fleet.json
@@ -50,7 +52,7 @@ the isolation requirement.
 ## First milestone: one leased Cell
 
 1. **Plan** (implemented locally). Explain placement, including rejection reasons.
-2. **Reserve** (next). Use a simulated host and a fake clock. Give each create
+2. **Reserve** ([local simulator](https://github.com/bitop-cells/cells-cli#try-the-lifecycle-locally)). Use a simulated host and a fake clock. Give each create
    request an idempotency key. Charge capacity exactly once, even on a retry.
 3. **Run**. Bind one allocation to one host and generation. Report readiness
    separately from acceptance. Limit commands to that Cell.
@@ -62,6 +64,8 @@ the isolation requirement.
 Then run one KVM-backed microVM. A container adapter is a later milestone.
 Measure start latency, peak memory, build time, storage growth and clean teardown.
 Forks and checkpoints should be capability-gated, not implied by the Cell API.
+
+Read the [stop, delete and expiry contract](LIFECYCLE.md) before implementing a runtime.
 
 ## Principles
 

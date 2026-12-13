@@ -1,6 +1,6 @@
 # Bitop Cells — first release plan
 
-**Draft for discussion.** Only the offline placement planner exists today. This is a proposed sequence, not a deployment runbook.
+**Draft for discussion.** The offline planner and [local lease simulator](LIFECYCLE.md) work today. No real guest runs yet. This is a proposed sequence, not a deployment runbook.
 
 ## What the first user can do
 
@@ -35,8 +35,8 @@ Operator    → cells-web ──┘         ↑
 | Stage | Build | Proof required before moving on |
 | --- | --- | --- |
 | 0. Plan — working | `cells-core`, `cells-cli` | Synthetic inventory yields a proposed host or explains every rejection. No resources are reserved. |
-| 1. Lease — next | `cells-core`, `cells-controller`, `cells-cli` | With a fake clock and durable local state, two clients race for one slot. Only one wins. Restart the controller and replay the winning request: same Cell ID, same deadline, one reservation. |
-| 2. Supervise | `cells-agent`, `cells-runtime` with a fake backend | Disconnect the controller during a lease. The agent stops the workload at expiry. Reconnect, reconcile and release capacity once. A stale command cannot destroy a newer allocation. |
+| 1. Lease — simulated | `cells-core`, `cells-controller`, `cells-cli` | With a fake clock and durable local state, two clients race for one slot. Only one wins. Restart the controller and replay the winning request: same Cell ID, same deadline, one reservation. |
+| 2. Supervise — next | `cells-agent`, `cells-runtime` with a fake backend | Disconnect the controller during a lease. The agent stops the workload at expiry. Reconnect, reconcile and release capacity once. A stale command cannot destroy a newer allocation. |
 | 3. Execute | One approved Linux pilot host, one reviewed fixture | Boot a KVM-backed Linux microVM, run the test, export a report, destroy the Cell and verify no orphan processes, mounts, network devices or scratch files. |
 | 4. Delegate | `cells-mcp`, `cells-cli` | A coding agent completes the demo without SSH or host credentials. Another principal cannot inspect, run commands in, or stop that Cell. |
 | 5. Operate | `cells-web`, then additional hosts | An operator can explain placement, inspect a lease, drain a host and stop a Cell. No new placement on stale or draining hosts. |
@@ -51,7 +51,7 @@ Proposed operations, not implemented commands:
 | `create` | Authenticate the caller, check quota and reserve atomically. Scope the idempotency key to the principal and project. Same key and different input is a conflict. Return ID, generation, expiry and current state. |
 | `get` / `events` | Return desired and observed state plus a resumable event cursor. Accepted does not mean ready. |
 | `run` / `result` | Submit a task only to a ready Cell. Return an operation ID, exit status, bounded logs and artifact references. A retry must not start another copy. |
-| `renew` / `destroy` | Require authority, ID and generation. Cap extensions by policy. Repeating a completed destroy is harmless. |
+| `renew` / `delete` | Require authority, ID and generation. Cap extensions by policy. Repeating a completed delete is harmless. |
 
 **Failure rule:** expiry revokes access immediately. If a host is unreachable, mark cleanup unconfirmed and hold its capacity until the host proves teardown. Do not start a replacement that could overlap a still-running allocation. Never interpret a missing heartbeat as proof of deletion.
 
@@ -62,6 +62,6 @@ Proposed operations, not implemented commands:
 - **First fixture:** use a small, deterministic integration test with a disposable database and no outbound network. Move to a real repository once resource limits, dependency delivery and cleanup are proven.
 - **Operator approval:** no changes to a live coder until the pilot host, limits and test window are agreed. No public publishing or untrusted workloads in the first pilot.
 
-## First coding session
+## Next coding session
 
-Implement Stage 1 only. Add fixture-backed hosts and an injected clock, a durable reservation transaction, and local create/get/destroy operations. Test concurrent admission, restart and replay, changed input under the same key, expiry, and repeated release. Leave the existing offline `cells plan` usable without a controller.
+Move the simulated object inventory behind a fake host agent. Test independent lease enforcement during a controller outage, teardown interruption and replay. A real provider must not return capacity based on the controller's own metadata alone.
