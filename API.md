@@ -24,13 +24,14 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | POST | /cells/{id}/start, /cells/{id}/stop | operator, manager, owning runner |
 | POST | /cells/{id}/exec | operator, owning runner |
 | POST | /cells/{id}/put, /cells/{id}/get | operator, owning runner |
+| POST | /cells/{id}/put-receipt | original uploader with current access, read-only lookup |
 | DELETE | /cells/{id} | operator, manager, owning runner |
 | POST | /hosts/{alias}/drain, /hosts/{alias}/resume | operator, manager |
 
 Each fleet mutation requires a unique Idempotency-Key header of 32 lowercase hex
 digits. Persist it before sending. A reused key is a conflict, not a second
 execution. Use application/json for non-empty bodies. The limit is 16 KiB
-except for authorized uploads (66 KiB) and task finishes (256 KiB). A create request
+except for authorized uploads and receipt lookups (66 KiB) and task finishes (256 KiB). A create request
 can include these fields.
 
 ```json
@@ -168,10 +169,25 @@ at zero, aligned to 49152 bytes. The maximum file size is 8 MiB.
   the exact remaining length. An empty file uses one empty chunk. Check
   the next `offset` and `complete` flag. The guest checks the final hash
   and refuses to replace an existing file.
+- If an upload reply is lost, send the same body and original key to
+  `POST /v1/cells/{id}/put-receipt` once. This read-only lookup never
+  forwards a command or creates another operation. It returns the confirmed
+  `id`, `request_id`, next `offset` and `complete` flag only for the original
+  actor and current assignment. The controller checks a SHA-256 digest over
+  the key and canonical upload command including generation and bytes. It
+  stores the digest with a successful operation, without retaining the
+  payload. A receipt describes the original write. It does not establish
+  that the file still exists or the generation is still running.
+  Absent, in-flight, unconfirmed, mismatched and pre-upgrade receipts
+  return 403, as does loss of access. On any lookup failure, stop the
+  transfer. Never repeat a write. Leave the nullable `put_digest` column in
+  place when rolling back after draining active work.
 - `POST /v1/cells/{id}/get` returns `size`, base64 `data` and the full
   `sha256` on the first chunk. Check the Cell ID, request ID, stable size,
   exact byte count and digest before accepting a result. The same request
-  key cannot be replayed to recover a missing body.
+  key cannot be replayed to recover a missing body. A lost reply permits
+  one new read of that offset with a fresh key. Verify the whole file
+  before making it available.
 
 The [project launcher](https://github.com/bitop-cells/cells-mcp#pinned-project-jobs)
 wraps these calls in a local journal. Its task IDs are local to the prepared
