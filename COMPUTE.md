@@ -1,6 +1,6 @@
 # Compute contract: microVMs first
 
-**Decision:** the first executable Cell is a KVM-backed Linux microVM. Firecracker is the first implementation, not a public API dependency. Containers come later. Ratios and budgets below are proposed pilot policy, not measurements or guarantees.
+**Decision:** the first executable Cell is a KVM-backed Linux microVM. Firecracker is the first implementation, not a public API dependency. Containers come later. The [managed pilot](FLEET.md) implements named Cells, real host admission and cold copies. Ratios and budgets below describe the longer-term policy, not guarantees.
 
 `cells-ctl plan` only compares a request with synthetic inventory. Separately,
 `cells-ctl demo` runs a fixed 1-vCPU, 512 MiB, 256 MiB disk microVM on a

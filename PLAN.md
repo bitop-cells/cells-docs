@@ -1,6 +1,6 @@
 # Bitop Cells — first release plan
 
-**Draft for discussion.** The offline planner and [local lease simulator](LIFECYCLE.md) work today. A separate [Firecracker pilot](https://github.com/bitop-cells/cells-runtime) boots a real Linux guest. It does not yet enforce controller leases. This is a proposed sequence, not a deployment runbook.
+**Target design.** For the current single-operator implementation and its limits see [managed compute](FLEET.md). The offline planner and [local lease simulator](LIFECYCLE.md) work today. A separate [Firecracker pilot](https://github.com/bitop-cells/cells-runtime) boots a real Linux guest. It does not yet enforce controller leases. This is a proposed sequence, not a deployment runbook.
 
 ## What the first user can do
 

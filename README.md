@@ -10,6 +10,10 @@ will run Linux microVMs on KVM first. The [compute contract](COMPUTE.md)
 keeps the hypervisor choice out of the Cell request and leaves room for
 containers and other providers later.
 
+**Start here: [managed fleet quickstart and Kubernetes boundary](FLEET.md).**
+Named Cells use a Rust supervisor on each enrolled host. Scheduling runs
+in the operator CLI and is separate from the offline simulator.
+
 **Try the [standalone compute pilot](https://github.com/bitop-cells/cells-cli#standalone-pilot-real-microvm).**
 It boots a Linux microVM on a prepared x86-64 KVM host. The [first release plan](PLAN.md)
 tracks the separate work to integrate the controller and agent.
@@ -17,13 +21,13 @@ tracks the separate work to integrate the controller and agent.
 ## Project map
 
 The parent directory is a checkout convention, not a repository. Each sibling
-is versioned separately. The core, CLI, runtime and controller have Rust code.
+is versioned separately. The core, CLI, agent, runtime and controller have Rust code.
 The runtime pilot and controller simulator are not yet connected.
 
 | Project | Responsibility |
 | --- | --- |
 | [cells-core](https://github.com/bitop-cells/cells-core) | Cell specification, validation, pure placement decisions |
-| [cells-cli](https://github.com/bitop-cells/cells-cli) | Scriptable `cells` client, JSON input and output |
+| [cells-cli](https://github.com/bitop-cells/cells-cli) | Scriptable `cells-ctl` client, JSON input and output |
 | [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
