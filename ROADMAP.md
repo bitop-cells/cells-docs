@@ -83,8 +83,17 @@ design. This page separates live evidence from work still to do.
    After restoring Offline-checks, the owner retained both results and
    the original agent could no longer read the temporary project's tasks.
 
-   Next, test a reviewed application repository and multiple concurrent
-   project grants. Forced timeout remains verified only in simulation.
+   The [RC7 planner](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.7)
+   ran once on RC6 in a network-disabled Ubuntu microVM. Two independent
+   Linux builds produced identical bytes. Both signatures and the downloaded
+   release matched the archive used in the 17 isolated checks. The guest ran
+   the prebuilt CLI against fictional hosts, verified the placement and
+   rejected oversized and malformed requests. All 12 source chunks had
+   receipts. The 357-byte plan matched the committed fixture exactly.
+   Deletion, quota release, restoration of Offline-checks and owner-only
+   access to the temporary result were verified.
+
+   Multiple concurrent grants and forced timeout still need live tests.
 
 ## Remaining work
 
