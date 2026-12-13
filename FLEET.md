@@ -1,6 +1,6 @@
 # Managed compute pilot
 
-One operator Mac, three Linux hosts. No Kubernetes resources required.
+One operator Mac, three Linux hosts and a Talos controller with PostgreSQL 18.
 The [private controller](CONTROL-PLANE.md) uses persistent outbound hybrid
 TLS sessions. The older standalone mode runs the same placement library
 inside cells-ctl and uses SSH. Do not combine writers. Each agent has a
@@ -10,8 +10,8 @@ simulator is not used for real placements.
 ## Quickstart
 
 Install [the agent](https://github.com/bitop-cells/cells-agent) on each host
-and the [CLI](https://github.com/bitop-cells/cells-cli) locally. Set
-`~/.config/bitop-cells/fleet` to one verified SSH alias per line. This
+and the [CLI](https://github.com/bitop-cells/cells-cli) locally. Provision
+the private link and enroll the host pins before allowing work. This
 installation uses bitop-coder-03-lan, bitop-coder-02-lan and bitop-coder-01-lan,
 in that order. Never add a host just because it has an SSH alias.
 
@@ -93,24 +93,17 @@ to a chosen guest port, not an arbitrary proxy.
 Use `cells-ctl host drain ALIAS` to reject managed starts and placements;
 existing workloads are not evicted. Use `cells-ctl host resume ALIAS` after
 maintenance. The controller ranks live eligible hosts by available CPU, RAM
-and disk, breaking ties by configured order. A local lock serializes placement;
+and disk, breaking ties by configured order. A PostgreSQL advisory lock serializes placement;
 this is not a distributed scheduler. An unavailable host is not a candidate.
 On uncertain dispatch or cleanup, inspect `cells-ctl list` (or pin --host
 for one reachable host); do not force replacement. A boot failure may leave
 a stopped allocation. Never remove placement records to claim capacity.
-Generation is informational today; the ID is checked on every operation but
-the protocol does not yet fence a stale caller within a generation.
+Append @GENERATION to the immutable ID to reject stale commands after a
+restart, e.g. `cells-ctl stop "$id@1"`. Bare IDs do not check generation.
+Use `cells-ctl overview` and `cells-ctl operation REQUEST_ID` to reconcile.
 
-## Kubernetes boundary (proposed, not deployed)
+## Kubernetes boundary
 
-1. The private pilot already uses outbound, mutually authenticated host
-   sessions. Add durable operation IDs, generation fencing and recovery
-   after lost acknowledgements before cluster cutover.
-2. Put the controller Deployment, internal ClusterIP and a backed-up CNPG
-   PostgreSQL database on Talos. Use a dedicated namespace, restricted pods,
-   deny-by-default networking, scoped OpenBao secrets and a dedicated Flux
-   child. No host SSH keys, KVM devices, privileged pods or host mounts.
-3. Keep systemd agents, Firecracker, guest disks and TAPs on Linux hosts.
-   Test partitions, controller restarts, database recovery and capacity
-   reconciliation before switching authority. A controller outage must never
-   extend a lease. Do not run two independent writers during cutover.
+Only the controller and PostgreSQL run on Talos. The private TCP relay
+does not terminate TLS. Host services, Firecracker, writable storage and
+lease enforcement stay on the Linux coders. See [control plane](CONTROL-PLANE.md).

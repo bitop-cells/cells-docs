@@ -1,83 +1,110 @@
-# Controller pilot: private, outbound, hybrid TLS
+# Private controller: Talos and PostgreSQL
 
-The controller is a separate Rust service on coder-02, **not yet on Kubernetes**.
-A service on each coder opens a persistent connection to the controller over
-the existing Tailscale (WireGuard) network. The Mac opens one authenticated
-connection per request. Neither needs an inbound port on a worker. The controller
-listens only on its tailnet IP, not on the LAN or public Internet.
+One Rust controller runs in a restricted Talos pod. The operator makes a
+new connection per request. Each enrolled Linux host connects out and stays
+connected. The private relay forwards TCP without terminating TLS. The -lan
+suffixes are enrolled labels, not SSH hops. No pod SSH credentials, KVM
+device, host mounts, public ingress or privileged controller.
 
-```text
-cells-ctl ── mTLS ──► cells-controller ── SQLite placement ledger
-                             ▲
-              outbound mTLS  │  (one per host)
-                         cells-link ── Unix socket ── cells-agent ── Firecracker
-```
+    cells-ctl  ─┐
+                ├─ private relay ─ controller ─ PostgreSQL 18
+    cells-link ─┘                    (one writer)
+        │
+    Unix socket ─ cells-agent ─ Firecracker, TAP, local disks and timers
 
-The host identifiers still end in -lan for compatibility. They are certificate
-registry labels, not SSH destinations in controller mode. No SSH key, home
-directory or KVM device is mounted into the controller. The unprivileged
-connector relays only bounded requests to the local agent. The local agent
-remains responsible for admission, the authoritative expiry time, disk cleanup
-and service ownership. The controller serializes placement and persists
-intent before dispatch. Lost replies are not automatically replayed. Check
-inventory before retrying. There is no multi-tenant boundary or distributed
-exactly-once protocol yet.
+The old systemd controller is disabled. Never launch it as a failover while
+the cluster controller can issue commands. The relay and the selected Talos
+node are single points of failure. Losing either interrupts management,
+not already-running VMs or their deadlines.
 
-## Cryptography, version 1
+## Operator interface
 
-- Dedicated CA. TLS 1.3 only, ALPN bitop-cells/1. Full handshake with
-  **X25519MLKEM768** required, not merely preferred. Both sides reject
-  classical-only negotiation. No 0-RTT or TLS tickets. Heartbeat every five
-  idle seconds; periodically reconnect to reauthenticate.
-- Hybrid X25519 and ML-KEM-768 (FIPS 203) protects session key establishment
-  against passive recording for later decryption, assuming the security of
-  at least one component and the TLS integration. We use the library's
-  implementation, never our own combiner. This is not a FIPS certification.
-- The server certificate must validate for controller.cells.internal and
-  match the exact pinned leaf. Client roles and host identity come from exact
-  leaf pins after mutual CA validation, not from peer-supplied names. Hosts
-  cannot issue operator commands. The operator has full fleet control.
-- Ed25519 signatures are **classical**. Certificate authentication, software
-  supply chain, disk contents and backups are not made quantum-safe by this
-  exchange. Tailscale provides reachability and defense in depth, not the
-  post-quantum guarantee. A compromised endpoint still sees plaintext.
-- Next: inventory every key, test parallel classical and ML-DSA (FIPS 204)
-  authentication with supported interoperable protocols, add bounded dual-pin
-  rollover and revocation, signed artifacts, key rotation drills and protected
-  backup encryption. Never silently drop to a weaker policy for older nodes.
-
-## Operating the pilot
+Run these with a provisioned operator identity, not a general-purpose web client.
 
 ```sh
-cells-ctl hosts | jq '.[] | {host, transport, accepting, cells}'
+cells-ctl overview | jq
+cells-ctl hosts | jq '.[] | {host, site, accepting, available, transport}'
+cells-ctl events 0
 cells-ctl demo --image ubuntu
+```
+
+The Mac uses ~/.config/bitop-cells/link/{enabled,v2,endpoint,ca.der,cert.der,key.der,server.der}.
+The enabled marker selects the controller with no automatic SSH fallback.
+The v2 marker adds a random 128-bit request key for mutations. For unattended
+calls persist a fresh lowercase 32-hex ID **before** sending the command:
+
+```sh
+# Use a unique name and persist the request ID in your job record.
+cells-ctl request "$request_id" run "$name" --ttl 300 --pool coders --arch amd64
+cells-ctl operation "$request_id"
 cells-ctl list
 ```
 
-The Mac uses ~/.config/bitop-cells/link/{enabled,endpoint,ca.der,cert.der,key.der,server.der}.
-The marker selects controller mode. A controller failure does **not** fall back
-to SSH. Without this marker the old transport is available for separate
-standalone deployments. Never switch modes or use two writers against the
-same fleet during provisioning or uncertain cleanup. To migrate, drain the
-old writer, reconcile every agent and verify no active allocations before
-enabling a new writer.
+Region, zone, pool, architecture and trust are exact operator-declared host
+attributes. They filter create/run before capacity ranking, including when
+using --host. They are not hardware attestation, proof of residency, or a
+multi-tenant access policy. Use only trusted hosts. A remote site needs an
+authenticated private route and its own approved pins and inventory entry.
+Do not expose the relay publicly.
 
-On Linux check bitop-cells-controller.service on the controller host and
-bitop-cells-link.service and bitop-cells-agent.service on each host. The
-controller needs its own persistent /var/lib/bitop-cells-controller directory
-and credential files under /etc/bitop-cells. Agents keep their own identities
-under ~/.config/bitop-cells/link. Do not print or copy private keys. The Mac
-holds an owner-only pilot CA; use an offline signer or dedicated issuer before
-wider enrollment. Leaf lifetime is 90 days; renewal is currently manual.
-Replace compromised pins and restart the controller to terminate old sessions.
-A new host must be admitted to the private network and pre-enrolled with
-a verified public key. No token enrollment, public relay or dynamic discovery.
+## Reading state and recovering requests
 
-## Kubernetes target
+- Overview v2 includes authority, hosts, cells, inventory_error, recent
+  operations and last_seq. When inventory is incomplete, cells is null, not
+  an empty fleet. Host-specific list is useful for diagnosis, not proof
+  that other hosts have no allocations. Observations are not atomic.
+- `events AFTER_SEQ` returns up to 100 operation records in ascending
+  sequence order. Sequences may have gaps. The records change in place,
+  not an append-only feed of transitions. Refresh outstanding IDs via
+  `operation ID`; do not rely on the cursor alone for concurrent commits.
+- The ledger records intent before dispatch and keeps metadata only, not
+  commands, credentials, guest output or request bodies. Duplicate IDs are
+  rejected even if the arguments differ. An ok result acknowledges the
+  operation, not necessarily a successful guest exit. Check exit_code.
+- A dispatched or unconfirmed record may indicate a rejected command, a lost
+  reply, or partial completion. Do not retry with a new ID until reconciled.
+  Check placement and poll the owning host. A refresh from a complete host
+  inventory reconciles reservations; disappearance from a disconnected host
+  is not deletion. This is not distributed exactly-once execution.
+- Use ID@generation for conditional operations such as stop and delete.
+  Bare IDs remain compatible and are **not fenced**. Starting a stopped
+  Cell increments its generation, not its expiry. The host checks bounds
+  under its local lifecycle lock. Named snapshots survive Cell deletion.
+- The controller uses a database session lock for writer exclusion and a
+  separate placement lock. It checks its writer connection on operator
+  requests and exits on detected loss. One replica, Recreate deployment.
+  No fallback database or cross-cluster leader election. An in-flight
+  dispatch remains uncertain across a transport or database failure.
 
-First validate non-public reachability through a dedicated tailnet endpoint
-with end-to-end TLS passthrough. Move only the controller, then migrate
-SQLite to backed-up PostgreSQL before scaling. Use restricted pods without
-host networking, KVM, SSH secrets or privileged access. Keep one writer and
-test recovery and certificate rotation before cutover. Keep all hypervisors
-and local lease enforcement off-cluster.
+## Cryptography and enrollment
+
+The framed control protocol requires TLS 1.3, ALPN bitop-cells/1, mutual
+CA validation, exact leaf pins and X25519MLKEM768 as the only key agreement.
+No sessions resumed, no early data. Clients require controller.cells.internal.
+The controller derives roles from certificate pins, not names in JSON.
+The operator can manage the entire fleet. Never put this key in a browser.
+The controller also requires hybrid TLS and verifies the CNPG CA and service
+name on its database connections. This does not describe all replication,
+Kubernetes, storage or other network traffic.
+
+Ed25519 certificate authentication remains classical. Release manifests
+require **both** Ed25519 and ML-DSA-65 signatures over the platform, source
+revisions, binary hashes and image digest. Verify before installation against
+separately pinned public keys. This is not automatic admission enforcement,
+a FIPS certification or quantum protection for plaintext disks. Logical
+backup drills use hybrid age encryption and isolated PostgreSQL restore.
+
+For offline enrollment, renewal and revocation see the controller deploy
+tools. A prepared pin set has no effect until deployed. Plan a maintenance
+window before the 90-day leaves expire, keep the signer off-cluster and
+reauthenticate every connection after pin changes. No unattended renewal
+or public registration endpoint. Do not roll back to a revoked key.
+
+## Boundary for the next interface
+
+An initial trusted-operator console can consume the same read operations via
+a server-side adapter. Require authenticated sessions and server-side
+authorization; never proxy arbitrary command arrays. Treat host strings and
+guest output as untrusted. Start read-only, show partial inventory and
+uncertain requests distinctly, and require generation and request ID on
+future destructive actions. Multi-tenant delegation is a separate milestone.

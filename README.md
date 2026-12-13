@@ -6,13 +6,14 @@ The agent can finish its task without receiving host credentials or managing a
 VM's internals. Operators can see what is running, why, and for whom.
 
 Think of the controller as the fleet manager, not the hypervisor. A host agent
-will run Linux microVMs on KVM first. The [compute contract](COMPUTE.md)
+runs Linux microVMs on KVM. The [compute contract](COMPUTE.md)
 keeps the hypervisor choice out of the Cell request and leaves room for
 containers and other providers later.
 
 **Start here: [managed fleet quickstart and Kubernetes boundary](FLEET.md).**
 Named Cells use a Rust supervisor on each enrolled host. A [dedicated
-controller](CONTROL-PLANE.md) schedules them over outbound hybrid TLS.
+controller](CONTROL-PLANE.md) on Talos schedules them over outbound hybrid
+TLS and records assignments and operations in PostgreSQL 18.
 The legacy Mac scheduler and the offline simulator are separate modes.
 
 **Try the [standalone compute pilot](https://github.com/bitop-cells/cells-cli#standalone-pilot-real-microvm).**
