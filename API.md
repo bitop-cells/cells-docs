@@ -76,9 +76,10 @@ principal. Drain outstanding work before changing a runner or plan.
 | GET | /tasks, /tasks/before/{cursor} | Member or submitter, up to 100 records, newest submissions first |
 | GET | /tasks/{id} | Same scope, including the most recent 32 events and any retained report |
 | POST | /tasks | Submitter supplies task_id, plan_sha256 and resources |
-| POST | /tasks/{id}/cancel | Same submitter, queued tasks only, empty object |
+| POST | /tasks/{id}/cancel | Same submitter. Send `{}` for queued work or `{"allow_running":true}` to include running work |
 | POST | /tasks/claim | Assigned service runner supplies plan_sha256 and receives a claim or null |
 | POST | /tasks/{id}/journal | Claim holder supplies claim_id, run and delete operation keys before launch |
+| POST | /tasks/{id}/checkpoint | Cooperative executor supplies claim_id to read the stop flag |
 | POST | /tasks/{id}/progress | Claim holder supplies claim_id, an approved step name and an optional output sample |
 | POST | /tasks/{id}/finish | Claim holder supplies claim_id and a verified report or null |
 
@@ -97,6 +98,24 @@ launch. The controller checks run and deletion receipts against the runner's
 operation records before accepting a successful launch or verified cleanup.
 Execution and cleanup are separate outcomes. A failed test can have verified
 cleanup. A lost result stays unconfirmed and cannot cause a second dispatch.
+
+Only the submitting service with the original active grant can request a
+stop. A controller advertising `cooperative_cancel` to the worker accepts
+`cooperative: true` on claim. Existing workers keep queued-only semantics.
+Cancellation before the journal commits prevents launch and records
+`cancelled` with `not_needed`. After journal commit the request records
+one event with `cancel_request: true`. The task stays running with
+`cancel_requested: true`. Repeating the request adds no event.
+
+The executor checks between operations, including transfers and script
+probes. Reads are throttled and best effort. An operation can complete
+before the stop takes effect. The executor preserves partial results, skips
+further work and deletes the Cell. Only a report with `cancelled: true`,
+a recorded request and verified run and delete operations can confirm
+cancellation after launch. Missing evidence leaves the outcome unconfirmed.
+A normal completion keeps its actual result even if a request arrived late.
+Use the task state and cleanup together. Drain active claims before rolling
+back the controller or worker.
 
 Every 30 seconds the controller processes bounded batches. Expired queued
 work becomes cancelled. A claim past its lease plus 180 seconds becomes

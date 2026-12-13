@@ -25,6 +25,12 @@ Open a running task to see **Latest output** when the executor supplies it. The 
 
 The excerpt can lag behind execution. A quiet script may show no text. When the task ends, use its report to check the result. Only run scripts that keep credentials out of logs and files.
 
+## Check a stop request
+
+Ask the agent that submitted the task to [cancel it](/docs/agents/mcp#cancel-work). **Stop requested** means the request is pending. A short task can finish before the executor sees it.
+
+Look for **Cancelled** and check the environment. **Cell released** confirms deletion. **No cleanup needed** means execution stopped before launch. If cleanup is unconfirmed, contact the operator before retrying.
+
 ## Read a report
 
 1. Check the revision and timeline. Progress updates can be delayed or absent.

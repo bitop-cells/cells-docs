@@ -75,6 +75,19 @@ A running task can include `live_log` in its detail. This is an untrusted excerp
 
 The agent submits the request and the runner executes it. Several running events can record a claim, journal update and script start. The step can be empty while the worker sets up the Cell. Check the final state and cleanup separately.
 
-## Cancel queued work
+## Cancel work
 
-Call `cancel_cell_task` with the same single-field input while the task is queued. Only the original submitter can cancel. If an executor claimed the task first, check its status. Closing the MCP connection won't stop a running task.
+Only the agent that submitted a task can cancel it. Call `cancel_cell_task` with just the saved `task_id` to cancel only if the task is still queued. If the executor claimed it first, the command returns a conflict.
+
+To request a stop even if execution has started, use the same task ID and opt in explicitly.
+
+```json
+{
+  "task_id": "497cc836f8e84677a23c16dc956dbe30",
+  "allow_running": true
+}
+```
+
+A response with `state: "running"` and `cancel_requested: true` means the executor still needs to stop. The current operation can finish before the next checkpoint. Closing the MCP connection has no effect on the task.
+
+Read `cell_task_status` with the saved ID. Look for `cancelled` with cleanup `verified` or `not_needed`. If the task finished first, its real result stands. If the outcome or cleanup is uncertain, ask an operator to reconcile it before submitting more work.

@@ -15,6 +15,7 @@ An executor claims one task at a time. The state changes to `running` before a C
 
 The executor unpacks the source and runs the approved scripts in order. A nonzero or unknown exit code stops the remaining scripts. The executor still tries to collect the declared files after a script fails.
 
+- **Cancelled** means the controller blocked launch or verified that the executor stopped work and deleted the Cell. A [stop request](/docs/agents/mcp#cancel-work) can arrive too late. Check the final state before acting.
 - **Succeeded** means every expected step exited with zero and all declared results were collected.
 - **Failed** can mean a script exited with a nonzero code or an artifact could not be collected. Check the missing file reasons even if the steps passed.
 - **Unconfirmed** means the controller lacks a conclusive result. For example, the executor may have lost contact before it could deliver a report. A late matching report from the original executor can resolve a timed-out claim.
