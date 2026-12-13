@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>My work · Cells concept</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: var(--foreground, light-dark(#192437, #edf1fb));
+        --quiet: color-mix(
+          in srgb,
+          var(--muted-foreground, light-dark(#56647a, #a7b2c9)) 78%,
+          var(--ink)
+        );
+        --line: var(--border, light-dark(#dce1eb, #333d50));
+        --paper: var(--card, light-dark(#fff, #19202e));
+        --blue: light-dark(
+          color-mix(in srgb, var(--info, light-dark(#215dce, #83baff)) 71%, black),
+          color-mix(in srgb, var(--info, light-dark(#215dce, #83baff)) 80%, white)
+        );
+        --amber: light-dark(
+          color-mix(in srgb, var(--warning, light-dark(#975100, #ffc267)) 56%, black),
+          color-mix(in srgb, var(--warning, light-dark(#975100, #ffc267)) 80%, white)
+        );
+        --green: light-dark(
+          color-mix(in srgb, var(--success, light-dark(#107657, #69dbad)) 58%, black),
+          color-mix(in srgb, var(--success, light-dark(#107657, #69dbad)) 80%, white)
+        );
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font: 14px/1.5 var(--font-sans, system-ui, sans-serif);
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 740px;
+        margin: auto;
+        container-type: inline-size;
+      }
+      header,
+      nav,
+      .row,
+      .state,
+      .brand,
+      .sample {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        gap: 8px;
+        font-size: 18px;
+        font-weight: 660;
+        letter-spacing: -0.6px;
+      }
+      .sample {
+        gap: 12px;
+        color: var(--quiet);
+        font-size: 12px;
+      }
+      .avatar {
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        width: 31px;
+        height: 31px;
+        background: color-mix(in srgb, var(--blue) 13%, transparent);
+        color: var(--blue);
+        font-weight: 650;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(27px, 5cqw, 34px);
+        letter-spacing: -0.045em;
+        line-height: 1.25;
+        margin: 30px 0 5px;
+        font-weight: 640;
+      }
+      .intro {
+        font-size: 15px;
+        color: var(--quiet);
+        text-wrap: pretty;
+      }
+      nav {
+        margin: 21px 0 14px;
+        gap: 22px;
+        border-bottom: 1px solid var(--line);
+      }
+      button {
+        font: inherit;
+        color: var(--quiet);
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        padding: 9px 0;
+        cursor: pointer;
+        font-weight: 550;
+      }
+      button[aria-pressed="true"] {
+        color: var(--ink);
+        border-color: var(--blue);
+      }
+      button:hover {
+        color: var(--ink);
+      }
+      button span {
+        margin-left: 4px;
+        font-size: 12px;
+        color: var(--quiet);
+        font-variant-numeric: tabular-nums;
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      details {
+        --tone: var(--blue);
+        border: 1px solid var(--line);
+        background: var(--paper);
+        border-radius: var(--radius, 14px);
+        margin: 0 0 11px;
+        overflow: clip;
+      }
+      details[data-group="review"] {
+        --tone: var(--amber);
+      }
+      details[data-group="done"] {
+        --tone: var(--green);
+      }
+      summary {
+        display: block;
+        cursor: pointer;
+        padding: 17px 18px;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary:hover {
+        background: color-mix(in srgb, var(--tone) 4%, transparent);
+      }
+      summary:focus-visible {
+        outline-offset: -3px;
+      }
+      .row {
+        gap: 13px;
+      }
+      .glyph {
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 11%, transparent);
+        border-radius: 12px;
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .glyph svg,
+      .arrow {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .arrow {
+        width: 16px;
+        height: 16px;
+        color: var(--quiet);
+        flex: none;
+        transform: rotate(-90deg);
+      }
+      details[open] .arrow {
+        transform: none;
+      }
+      .title {
+        flex: 1;
+        font-size: 16px;
+        font-weight: 620;
+        line-height: 1.35;
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        display: block;
+        font-size: 12px;
+        color: var(--quiet);
+        font-weight: 450;
+        letter-spacing: 0;
+        margin-top: 4px;
+      }
+      .state {
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--tone);
+      }
+      .state:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        background: currentColor;
+        border-radius: 50%;
+      }
+      .body {
+        padding: 0 18px 18px 73px;
+      }
+      .body p {
+        text-wrap: pretty;
+      }
+      details details {
+        background: transparent;
+        margin: 12px 0 0;
+        border: 0;
+        border-radius: 0;
+      }
+      details details summary {
+        font-size: 13px;
+        font-weight: 580;
+        color: var(--blue);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 1px;
+      }
+      details details summary:after {
+        content: "+";
+      }
+      details details[open] summary:after {
+        content: "−";
+      }
+      .result {
+        font-size: 13px;
+        color: var(--quiet);
+        border-left: 2px solid var(--line);
+        padding: 0 12px;
+        margin-top: 9px;
+        overflow-wrap: anywhere;
+      }
+      .result strong {
+        color: var(--ink);
+      }
+      footer {
+        color: var(--quiet);
+        font-size: 12px;
+        padding: 7px 0 16px;
+      }
+      [hidden] {
+        display: none;
+      }
+      @container (max-width:540px) {
+        nav {
+          justify-content: space-between;
+          gap: 4px;
+          font-size: 13px;
+        }
+        button span {
+          display: none;
+        }
+        .row {
+          display: grid;
+          grid-template-columns: 34px 1fr 16px;
+          gap: 5px 10px;
+        }
+        .glyph {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          grid-row: 1/3;
+          align-self: start;
+        }
+        .title {
+          font-size: 15px;
+          grid-area: 2/2/3/4;
+        }
+        .arrow {
+          grid-area: 1/3;
+        }
+        .state {
+          grid-area: 1/2;
+        }
+        summary {
+          padding: 15px 13px;
+        }
+        .body {
+          padding: 0 13px 14px;
+          font-size: 13px;
+        }
+        h1 {
+          margin-top: 21px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg width="27" height="27" viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="#4684ff" d="M18 17 35 26 18 35 1 26Z" />
+            <path fill="#78adff" stroke="#0e152b" stroke-width="1.7" d="M18 9 35 18 18 27 1 18Z" />
+            <path
+              fill="#b3dcff"
+              stroke="#0e152b"
+              stroke-width="1.7"
+              d="M18 1 35 10 18 19 1 10Z"
+            /></svg
+          >Cells
+        </div>
+        <div class="sample">Sample data <span class="avatar" aria-label="Demo user">NC</span></div>
+      </header>
+      <h1>My work</h1>
+      <p class="intro">One test needs your attention. Your Linux build is still running.</p>
+      <nav aria-label="Filter your work">
+        <button data-filter="all" aria-pressed="true">All <span>3</span></button>
+        <button data-filter="review" aria-pressed="false">Needs you <span>1</span></button>
+        <button data-filter="active" aria-pressed="false">Running <span>1</span></button>
+        <button data-filter="done" aria-pressed="false">Finished <span>1</span></button>
+      </nav>
+      <section aria-label="Agent tasks">
+        <details data-group="review" open>
+          <summary>
+            <span class="row">
+              <span class="glyph"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8" /></svg
+              ></span>
+              <span class="title"
+                >Gateway integration tests<span class="meta"
+                  >gateway · Codex · 2 min ago</span
+                ></span
+              >
+              <span class="state">Needs you</span>
+              <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </span>
+          </summary>
+          <div class="body">
+            <p>47 of 48 tests passed. The retry test created two orders for a single payment.</p>
+            <details>
+              <summary>Test report</summary>
+              <div class="result">
+                <strong>Duplicate order after retry</strong><br />Expected one order. Received two
+                after the client retried a timed-out request. Check whether the retry reused the
+                original request ID.<br /><br />Revision 8ad42fe · Cell released · Report retained
+                for 7 days
+              </div>
+            </details>
+          </div>
+        </details>
+        <details data-group="active">
+          <summary>
+            <span class="row">
+              <span class="glyph"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 3 9 5v9l-9 5-9-5V8Zm0 10 9-5m-9 5L3 8m9 5v9M7.5 5.5l9 5" /></svg
+              ></span>
+              <span class="title"
+                >Build the Linux release<span class="meta"
+                  >desktop · Build agent · Started 6 min ago</span
+                ></span
+              >
+              <span class="state">Running</span>
+              <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </span>
+          </summary>
+          <div class="body">
+            <p>Dependencies installed. The agent is compiling the desktop app for Linux.</p>
+            <details>
+              <summary>Run details</summary>
+              <div class="result">
+                Revision 372af14 · 24 min left on the Cell lease<br />Last update 12 seconds ago.
+                Packaging will start after compilation.
+              </div>
+            </details>
+          </div>
+        </details>
+        <details data-group="done">
+          <summary>
+            <span class="row">
+              <span class="glyph"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 3H5v18h14V8l-5-5v5h5M9 14l2 2 4-4" /></svg
+              ></span>
+              <span class="title"
+                >Check documentation links<span class="meta">docs · Codex · 32 min ago</span></span
+              >
+              <span class="state">Finished</span>
+              <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </span>
+          </summary>
+          <div class="body">
+            <p>All 126 internal links resolved. No changes needed.</p>
+            <details>
+              <summary>Check results</summary>
+              <div class="result">
+                34 pages checked · 0 missing pages · 0 broken anchors<br />Revision 31cbb9e · Cell
+                released
+              </div>
+            </details>
+          </div>
+        </details>
+      </section>
+      <footer>Read-only concept · Only your tasks appear here.</footer>
+    </main>
+    <script>
+      if (location.protocol === "file:") document.body.style.margin = "0 16px";
+      const filters = document.querySelectorAll("button[data-filter]");
+      const tasks = document.querySelectorAll("details[data-group]");
+      for (const button of filters) {
+        button.addEventListener("click", () => {
+          for (const tab of filters) tab.setAttribute("aria-pressed", String(tab === button));
+          for (const task of tasks) {
+            task.hidden =
+              button.dataset.filter !== "all" && task.dataset.group !== button.dataset.filter;
+            if (!task.hidden && button.dataset.filter !== "all") task.open = true;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

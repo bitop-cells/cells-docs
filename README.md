@@ -5,6 +5,9 @@ an isolated environment with a resource budget, an owner and an expiration time.
 The agent can finish its task without receiving host credentials or managing a
 VM's internals. Operators can see what is running, why, and for whom.
 
+See the [product direction and next milestones](DIRECTION.md) for how coding
+agents, people following their work and platform admins use the same system.
+
 Think of the controller as the fleet manager, not the hypervisor. A host agent
 runs Linux microVMs on KVM. The [compute contract](COMPUTE.md)
 keeps the hypervisor choice out of the Cell request and leaves room for
@@ -18,8 +21,8 @@ TLS and records assignments and operations in PostgreSQL 18.
 The legacy Mac scheduler and the offline simulator are separate modes.
 
 **Try the [standalone compute pilot](https://github.com/bitop-cells/cells-cli#standalone-pilot-real-microvm).**
-It boots a Linux microVM on a prepared x86-64 KVM host. The [first release plan](PLAN.md)
-tracks the separate work to integrate the controller and agent.
+It boots a Linux microVM on a prepared x86-64 KVM host. The [original release
+plan](PLAN.md) records the early design and demo.
 
 ## Project map
 
@@ -34,8 +37,8 @@ The runtime pilot and controller simulator are not yet connected.
 | [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
-| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Typed operations for AI clients, using the controller API |
-| [cells-web](https://github.com/bitop-cells/cells-web) | Operator console for fleet, Cells, capacity and approvals |
+| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Planned typed operations for coding agents, using the controller API |
+| [cells-web](https://github.com/bitop-cells/cells-web) | Platform admin console for inventory, capacity and lifecycle management |
 | cells-docs | Design decisions, contracts and experiments |
 
 ## Try the planner

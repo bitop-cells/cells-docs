@@ -1,0 +1,75 @@
+# Cells product direction
+
+The primary user of the Cells API is a coding agent. A person should be
+able to ask their agent to run a task and come back for the result without
+opening a console. A Cell is the leased environment for that task. A task
+can have several steps, and its outcome can outlive the Cell.
+
+## One task, three perspectives
+
+Consider a developer asking an agent to run gateway integration tests on
+a specific revision and return a report.
+
+- **The agent** checks whether the request fits policy, obtains a bounded
+  lease, runs the tests, collects the report and confirms cleanup. It can
+  disconnect and resume by task ID. Each step uses a typed operation.
+- **The developer** opens **My work** to see what needs attention, what is
+  running and what finished. A failed test links to the relevant result.
+  An unavailable worker shows when the task was last verified. They should
+  never have to interpret CPU reservations to understand test progress.
+- **The platform admin** uses the existing compact console to inspect the
+  fleet, trace requests, manage leases and control host admission. Keep the
+  inventory tree, resource tabs, capacity views and task history here.
+
+## Personal view
+
+Start with a read-only, mobile-friendly list grouped around the person's
+work. Use plain language, a short summary and optional details. Show the
+project, agent, latest verified step, time and result when available. Put
+Cell IDs, lease details and diagnostic references behind a disclosure.
+Keep reports available only for their authorized retention period.
+
+The [interactive concept](design/my-work.html) uses illustrative records
+and no network requests. It can be opened locally in a browser. It does
+not grant access or describe a deployed service.
+
+## Build order
+
+1. **Validate the admin pilot.** Coordinate the signed controller and
+   named manager rollout, then exercise an approved disposable Cell.
+   Verify denial paths, audit attribution and recovery. Keep the viewer
+   read-only and preserve existing workloads.
+2. **Prove the agent workflow.** Start with placement preview through
+   MCP. Add scoped execution of one reviewed test fixture, a durable
+   task ID, status, a bounded report and cleanup. Check that reconnecting
+   cannot duplicate execution or extend the lease. Reuse controller
+   operations for CLI, MCP and web clients.
+3. **Connect My work.** Expose an owner-scoped task list and details from
+   the controller. Test isolation with two owners and their agents before
+   connecting the personal view. Ship a readable task summary before
+   adding user actions. Keep a browser terminal optional for debugging.
+4. **Expand access and operations.** Add richer workspace tools, fleet
+   operations and shared sign-in as separate capabilities. Keep private
+   controller and worker listeners behind the authenticated service.
+
+## What the controller must know
+
+Today the [private API](API.md) records the acting principal and allocation
+ownership. Its fleet viewer has broad visibility. A runner can look up an
+owned Cell but cannot list a person's delegated tasks. An operation marked
+`ok` can still contain a failing test exit code.
+
+- Bind the authenticated **owner**, the delegated **agent identity** and
+  the allowed scope and expiry in the controller. Record those identities
+  with a stable task ID. Correlate it with individual request IDs, Cell ID
+  and generation. Never trust an owner supplied by a browser or agent.
+- Authorize list, detail, updates and artifact reads separately on the
+  server. A person must never receive another person's tasks, even by
+  directly requesting a known ID. Never send fleet inventory to a personal
+  client for filtering. A shared service identity alone cannot prove ownership.
+- Track task outcome, lease state and cleanup independently. A test failure
+  can have a valid report and successful cleanup. An unreachable host leaves
+  cleanup unconfirmed. An interrupted request must be reconciled before retry.
+- Require the same authorization and audit checks across interfaces.
+  No host credentials, unrestricted operator proxy or browser session
+  should be necessary for an agent to complete the demo.
