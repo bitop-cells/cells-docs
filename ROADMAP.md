@@ -14,6 +14,12 @@ design. This page separates live evidence from work still to do.
    launch without an architecture and placed an explicit offline Ubuntu
    guest on Spark. The guest reported aarch64, loopback only and no GPU
    device. Deletion restored capacity. See [fleet usage](FLEET.md#arm64-placement).
+   [RC9](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.9)
+   raised the Spark pool to 8 vCPU and 24 GiB with the same 48 GiB store.
+   Concurrent BusyBox and Ubuntu guests consumed 4 vCPU and 6.5 GiB
+   including overhead. Both reported only loopback and released their
+   disks and units. The admin host page shows Linux hardware readings
+   separately from the Cells allocation.
 2. **Control plane.** One controller schedules work and fences operations
    through PostgreSQL. The deployment uses pinned mutual TLS, signed
    releases, Flux, replication, local snapshots and encrypted restore drills.
@@ -122,8 +128,11 @@ design. This page separates live evidence from work still to do.
 5. **Networking.** Keep network access disabled by default. Existing private
    worker links and the opt-in package proxy do not provide a general Cell
    network. Prove each connection type with allowed and denied tests.
-   - **Host to host.** Establish private encrypted transport between enrolled
-     hosts, verify peers and rotate keys without exposing management ports.
+   - **Host to host.** Private encrypted probes passed in both directions
+     between AMD64 workers 01 and 02. Both peers agreed on node identity
+     and unexpired keys before and after. [Loopback tests](VERIFICATION.md#worker-transport)
+     verified rotation of distinct worker keys against controller pins.
+     Live rotation and application traffic remain separate checks.
    - **Cell to Cell.** Scope discovery, DNS and allowed service ports to the
      project. Test isolation on one host and across two hosts.
    - **Client to Cell.** Authorize temporary port forwards and previews.

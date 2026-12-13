@@ -7,6 +7,25 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Worker transport
+
+The ordinary documentation check includes [offline peer cases](tests/test_worker_links.py).
+The full cells-core check uses OpenSSL and a disposable CA on loopback.
+It tests fresh mutual TLS handshakes with distinct worker keys before,
+during and after the pin overlap. Activating a new certificate requires
+the matching private key. This exercises core transport primitives only.
+
+For an approved homelab check, use the operator Mac with the release CLI,
+pinned SSH aliases and existing Tailscale access. Run
+`python3 -B cells-docs/tests/worker_links.py --live` from the workspace.
+The [probe](tests/worker_links.py) checks the two enrolled AMD64 workers
+01 and 02, compares both views of current node identities, expiry and
+addresses, then requires TSMP replies both ways and unchanged snapshots.
+Record the source commit and UTC output. A mismatch requires investigation.
+No keys, listeners, ACLs or guest routes change. This confirms encrypted
+host reachability only. A relayed path also qualifies. The check cannot
+establish that an application port is open or that guests can connect.
+
 ## Local loop
 
 Run these from the directory containing the eight separate checkouts.

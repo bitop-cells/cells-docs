@@ -47,7 +47,11 @@ cells-ctl delete "$id"
 ```
 
 Use `--arch arm64` on clones as well. Spark runs network-disabled guests.
-Its two vCPU and 6 GiB limit apply across its VMs. The 48 GiB dedicated
+The optional signed Spark profile allows 8 vCPU and 24 GiB across its VMs.
+The host hardware row reports online CPUs, Linux usable RAM and primary
+NVMe capacity. Only the Cells allocation is schedulable. Admission reserves
+16 GiB plus the running VM commitments against available host memory.
+The 48 GiB dedicated
 filesystem had 45 GiB available for guests when empty after formatting
 and the log reserve. The runtime reserves the full space for each disk,
 clone and snapshot before publication. Serial output is capped at 8 MiB
@@ -88,7 +92,7 @@ duration. No named detachable volumes, cross-host migration or live snapshots.
 | medium | 2 | 4096 | 20 |
 | large | 2 | 5120 | 32 |
 
-Use --class or override specific dimensions. Per host the managed budget
+Use --class or override specific dimensions. The default managed budget
 is 2 vCPU, 6144 MiB including 256 MiB overhead per running Cell, and 48 GiB
 logical disks. Explicit CPU and memory ceilings, no planned overcommit.
 The AMD64 hosts account for logical disk sizes on shared storage. Legacy unnamed demo/create use

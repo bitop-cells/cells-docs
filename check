@@ -118,5 +118,6 @@ if __name__ == "__main__":
     )
     scope = parser.parse_args().scope
     docs()
+    subprocess.run(["python3", "-B", str(ROOT / "tests/test_worker_links.py")], check=True)
     if scope != "docs":
         check_all("full" if scope == "all" else "fast")
