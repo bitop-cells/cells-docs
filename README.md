@@ -37,7 +37,7 @@ The runtime pilot and controller simulator are not yet connected.
 | [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
-| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Planned typed operations for coding agents, using the controller API |
+| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement preview for coding agents through the controller API |
 | [cells-web](https://github.com/bitop-cells/cells-web) | Platform admin console for inventory, capacity and lifecycle management |
 | cells-docs | Design decisions, contracts and experiments |
 

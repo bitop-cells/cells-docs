@@ -19,6 +19,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
 | GET | /operations/{request_id} | operator, manager, viewer, originating runner |
 | GET | /events | operator, manager or viewer with Server-Sent Events |
+| POST | /placements/preview | runner, advisory read |
 | POST | /cells | operator, manager, runner |
 | POST | /cells/{id}/start, /cells/{id}/stop | operator, manager, owning runner |
 | POST | /cells/{id}/exec | operator, owning runner |
@@ -46,6 +47,42 @@ For manager operation lookups, 404 means no record was found at read time.
 It does not prove the request was never dispatched.
 The API is not a complete mirror of the operator CLI; binary and PTY commands
 stay on the private framed transport.
+
+## Agent placement preview
+
+`POST /v1/placements/preview` accepts only a size class, image and lease in
+seconds. Omit the Idempotency-Key header. The tool takes no name, network,
+identity, site, host or inventory. It uses network none and private sites.
+The local [MCP server](https://github.com/bitop-cells/cells-mcp) additionally
+requires a named service runner.
+
+```json
+{"class":"nano","image":"ubuntu","ttl":300}
+```
+
+Use busybox or ubuntu (24.04). The input accepts predefined classes and
+15–86400 seconds so callers can distinguish invalid requests from valid
+specifications beyond runner policy. Runner policy permits nano or micro
+and up to 3600 seconds. An out-of-policy request returns a structured
+decision such as `{"decision":"blocked","reasons":["runner_policy"]}`.
+
+- `fits` means at least one observed private host can accept the request.
+  The reasons list is empty. No capacity, quota or name is reserved.
+- `blocked` can report `runner_policy`, `quota_exceeded`, `no_private_site`,
+  `not_accepting`, `unsupported_isolation`, `insufficient_cpu`,
+  `insufficient_memory` or `insufficient_scratch`.
+- `unknown` includes `inventory_unavailable` if a busy, disconnected or
+  malformed worker could change a negative decision. A healthy fit on a
+  different worker is still sufficient.
+- HTTP 503 indicates a busy preview or unavailable ledger. No host names,
+  worker errors or other principals' allocations are returned.
+
+The controller does not record a lifecycle operation for this advisory
+read. Workers perform their normal lease cleanup during inspection. A busy
+worker can be skipped. A stalled inspection can cause the link to reconnect.
+Admission rechecks policy and capacity. Configure CELLS_SITES before
+upgrading. Runner creates now require a private site map even when a caller
+omits trust. Previously an unconfigured controller could skip this check.
 
 ## Roles and quotas
 
