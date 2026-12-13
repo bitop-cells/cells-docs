@@ -50,8 +50,15 @@ design. This page separates live evidence from work still to do.
    short BusyBox task after disconnect with verified cleanup. A longer
    live workload still needs approval.
 
-   Next, support cancellation during execution,
-   transfer recovery and multiple approved projects. Test a full application
+   [RC5](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.5)
+   lets the original agent explicitly request a stop during execution.
+   The live check stopped a journaled run before its first script. Both
+   the owner and submitter saw cancellation and verified deletion. All
+   three hosts resumed with no allocations. The isolated stack interrupted
+   a running script and verified that the next script never started.
+   My work shows the outcome and remains read-only.
+
+   Next, support transfer recovery and multiple approved projects. Test a full application
    repository beyond the approved single-script fixture. Keep execution and
    cleanup outcomes independent. A disconnected client must be able to
    recover the result without launching the task again.
