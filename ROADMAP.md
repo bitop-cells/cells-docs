@@ -22,8 +22,6 @@ design. This page separates live evidence from work still to do.
    Administration has a separate manager identity and journal. The private
    controller, worker links and storage have no public application routes.
 
-## In progress
-
 4. **Agent execution.** Placement preview, pinned archives, task submission,
    queued cancellation, status, events, reports and verified cleanup use the
    [task protocol](API.md#delegated-tasks). A one-off executor ran a real
@@ -98,7 +96,26 @@ design. This page separates live evidence from work still to do.
    Deletion, quota release, restoration of Offline-checks and owner-only
    access to the temporary result were verified.
 
-   Multiple concurrent grants and forced timeout still need live tests.
+   Two live projects for the same owner ran concurrently on separate
+   network-disabled BusyBox microVMs. The permanent Kubernetes executor
+   ran Offline-checks. A temporary signed Mac executor ran Offline-timeout
+   with a separate submitter, journal and quota of one. From the later
+   successful launch receipt to the earlier delete request, the Cells
+   overlapped for 2.06 seconds. Both submitters saw their own results.
+   Cross-project reads were denied, including a read during the active
+   observation. After the runs, cross-project cancel requests returned 404.
+   Only the isolated stack tested cross-project cancellation during a run.
+
+   Offline-checks passed. The temporary executor reached its 11-second
+   deadline during a 12-second observation. It retained the initial log,
+   skipped the verification step and collected no artifact. The result
+   was `unconfirmed` because the script returned no exit code to the
+   executor. Both tasks had verified deletion and released ownership.
+   The temporary executor stopped with no pending claim. Restoring the
+   original policy denied fresh connections from both temporary identities.
+   The owner retained both results, and the permanent submitter could
+   still read only its own project. The temporary credentials and cluster
+   configuration were removed.
 
 ## Remaining work
 
