@@ -27,10 +27,10 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | DELETE | /cells/{id} | operator, manager, owning runner |
 | POST | /hosts/{alias}/drain, /hosts/{alias}/resume | operator, manager |
 
-Each mutation requires a unique Idempotency-Key header of 32 lowercase hex
+Each fleet mutation requires a unique Idempotency-Key header of 32 lowercase hex
 digits. Persist it before sending. A reused key is a conflict, not a second
 execution. Use application/json for non-empty bodies. The limit is 16 KiB
-except for authorized upload requests, which allow 66 KiB. A create request
+except for authorized uploads (66 KiB) and task finishes (256 KiB). A create request
 can include these fields.
 
 ```json
@@ -48,6 +48,70 @@ precondition. A 409 may indicate a duplicate or uncertain outcome.
 For manager operation lookups, 404 means no record was found at read time.
 It does not prove the request was never dispatched.
 PTY commands stay on the private framed transport.
+
+## Delegated tasks
+
+This contract is available in the local PostgreSQL build. The pilot uses a
+trusted executor with its own service runner credential and a pinned project
+directory. Each human owner has a distinct `member` certificate (kind
+`user`, quota 0). Each agent has a separate `submitter` certificate (kind
+`service`, quota 0). Neither can access fleet endpoints, events, operations
+or arbitrary execution. A member can read their history after a grant ends.
+An agent needs an active grant and sees only tasks for its owner and plan.
+
+Set `CELLS_TASK_GRANTS` on the controller to the path of a private JSON
+array. Each entry contains `owner` (member principal), `agent` (submitter
+principal), `expires_at` (Unix seconds) and `plan`. Use the
+[executor's task-plan command](https://github.com/bitop-cells/cells-mcp#controller-managed-tasks)
+and add a stable `project` label to its output. Keep its pinned `revision`,
+`sha256`, `runner`, ordered `steps`, `artifacts` and `plan_sha256` intact.
+Approve the source and result names out of band. The controller validates
+the digest and roster at startup. Each agent and service runner appears in
+at most one grant. A member can have several agents. Never reassign a
+principal. Drain outstanding work before changing a runner or plan.
+
+| Method | /v1 path | Authority and request |
+|---|---|---|
+| GET | /me | Member receives task_owner, submitter task_plan, assigned runner task_worker |
+| GET | /tasks, /tasks/before/{cursor} | Member or submitter, up to 100 records, newest submissions first |
+| GET | /tasks/{id} | Same scope, including the most recent 32 events and any retained report |
+| POST | /tasks | Submitter supplies task_id, plan_sha256 and resources |
+| POST | /tasks/{id}/cancel | Same submitter, queued tasks only, empty object |
+| POST | /tasks/claim | Assigned service runner supplies plan_sha256 and receives a claim or null |
+| POST | /tasks/{id}/journal | Claim holder supplies claim_id, run and delete operation keys before launch |
+| POST | /tasks/{id}/progress | Claim holder supplies claim_id and an approved step name |
+| POST | /tasks/{id}/finish | Claim holder supplies claim_id and a verified report or null |
+
+Generate a 32-character lowercase hex task ID and save it before submission.
+Use the task ID as the Idempotency-Key for submission and cancellation only.
+An identical submission returns the existing task. Changing the resources
+or grant under the same ID cannot launch another Cell. The resources object
+contains `class`, `image` and `ttl` with the runner limits below. Read the
+next page using the returned `next_before` ID. Each page and detail request
+rechecks ownership. A foreign or absent detail ID returns 404. The portal
+checks the controller's certificate-derived `task_owner` on every read.
+
+The queue holds up to eight queued or running tasks per runner. One claim
+can run at a time. The executor must receive journal acknowledgement before
+launch. The controller checks run and deletion receipts against the runner's
+operation records before accepting a successful launch or verified cleanup.
+Execution and cleanup are separate outcomes. A failed test can have verified
+cleanup. A lost result stays unconfirmed and cannot cause a second dispatch.
+
+Every 30 seconds the controller processes bounded batches. Expired queued
+work becomes cancelled. A claim past its lease plus 180 seconds becomes
+unconfirmed. Its original worker can still finish that claim. A pending
+ownership reservation for an unconfirmed cleanup blocks new claims by that
+runner. Restore the executor journal and reconcile operation keys before
+reusing the slot. A timeout alone never frees an allocation.
+
+Task details include `events` with state, step, cleanup and Unix time `at`.
+Reports include up to eight log tails, four declared results, hashes and
+inline text up to 4 KiB per file. After seven days the read path hides the
+report immediately and sets `report_expired`. Maintenance clears stored
+report bodies. Task IDs, identity, metadata, event history and replay hashes
+persist. Plan capacity and archival before high-volume use. The executor's
+private files and database backups need separate retention policies.
 
 ## Managed guest files
 

@@ -76,13 +76,16 @@ owned Cell but cannot list a person's delegated tasks. An operation marked
 
 ## Current application checkpoint
 
-The local MCP project launcher supports a pinned Git snapshot, bounded
-offline shell steps, verified artifacts and status from its private journal.
-The [file API](API.md#managed-guest-files) and launcher were tested with a
-simulated worker and isolated PostgreSQL. A live controller upgrade and
-real microVM validation are separate rollout work. A launcher-local task
-ID cannot provide account-wide history, delegation or cross-device recovery.
+The [controller task protocol](API.md#delegated-tasks), MCP submitter and
+separate executor passed an isolated integration test. The submitting
+process exited before execution and recovered the verified result later.
+The test used PostgreSQL and a simulated worker. The [personal portal](REMOTE.md)
+read that result after a signed OIDC login with a temporary provider.
+Two owners and two agents exercised isolation. The current design supports
+one approved plan per submitter and one executor per dedicated runner.
 
-Next, give the controller a durable task record and test ownership and
-delegation before connecting My work. See the [remote access and artifact
-plan](REMOTE.md) for the infrastructure boundaries.
+The next gates are a coordinated controller and identity upgrade, testing
+a disposable project on real microVMs, and a private portal rehearsal
+with Authentik. Public routing needs separate approval and successful
+private verification. Encrypted object storage, remote administration and
+a browser terminal remain separate work.

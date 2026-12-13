@@ -39,8 +39,8 @@ controller. The offline lease simulator has its own SQLite database.
 | [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
-| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement by default, with optional one-use probe and workspace builds |
-| [cells-web](https://github.com/bitop-cells/cells-web) | Platform admin console for inventory, capacity and lifecycle management |
+| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement by default, optional pinned jobs, durable task submission and executor |
+| [cells-web](https://github.com/bitop-cells/cells-web) | Loopback admin console and separate personal [task portal](REMOTE.md) |
 | cells-docs | Design decisions, contracts and experiments |
 
 ## Try the planner

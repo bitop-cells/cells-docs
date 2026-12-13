@@ -43,6 +43,11 @@ checks include snapshot packaging, transfer validation and journal tests.
 The separate Docker fixture covers the complete path through MCP, the
 controller, PostgreSQL and the worker link with a simulated supervisor.
 
+For task and portal changes also run the [disconnected submission and login fixture](https://github.com/bitop-cells/cells-web#verify-durable-tasks-and-personal-login).
+It uses two owners, two agents, a temporary signed HTTPS provider and
+an isolated controller. The normal suite tests report expiry, deterministic
+pagination, rejected delivery, damaged journals and mobile layouts.
+
 ## What each check protects
 
 | Project | Example regression caught |
