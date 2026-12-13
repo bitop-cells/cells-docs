@@ -1,8 +1,11 @@
 # Compute contract: microVMs first
 
-**Decision:** the first executable Cell is a KVM-backed Linux microVM. Firecracker is the first candidate, not a public API dependency. Containers come later. Ratios and budgets below are proposed pilot policy, not measurements or guarantees.
+**Decision:** the first executable Cell is a KVM-backed Linux microVM. Firecracker is the first implementation, not a public API dependency. Containers come later. Ratios and budgets below are proposed pilot policy, not measurements or guarantees.
 
-Today `cells plan` only compares a request with a synthetic host inventory. It neither boots a guest nor enforces limits. No host policy has been changed.
+`cells-ctl plan` only compares a request with synthetic inventory. Separately,
+`cells-ctl demo` runs a fixed 1-vCPU, 512 MiB, 256 MiB disk microVM on a
+prepared Linux host. It does not yet implement the configurable budgets below.
+See [runtime research](RUNTIME-NOTES.md) for the next steps.
 
 ## What does an agent get?
 

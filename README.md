@@ -10,13 +10,15 @@ will run Linux microVMs on KVM first. The [compute contract](COMPUTE.md)
 keeps the hypervisor choice out of the Cell request and leaves room for
 containers and other providers later.
 
-Start with the [first release plan](PLAN.md) for the proposed demo, project boundaries, build order and acceptance tests.
+**Try the [standalone compute pilot](https://github.com/bitop-cells/cells-cli#standalone-pilot-real-microvm).**
+It boots a Linux microVM on a prepared x86-64 KVM host. The [first release plan](PLAN.md)
+tracks the separate work to integrate the controller and agent.
 
 ## Project map
 
 The parent directory is a checkout convention, not a repository. Each sibling
-is versioned separately. The core, CLI and controller have Rust code.
-The rest describe design boundaries, not running services.
+is versioned separately. The core, CLI, runtime and controller have Rust code.
+The runtime pilot and controller simulator are not yet connected.
 
 | Project | Responsibility |
 | --- | --- |
@@ -36,6 +38,7 @@ From an empty parent folder, with Rust, Cargo and authenticated GitHub CLI:
 ```sh
 gh repo clone bitop-cells/cells-core
 gh repo clone bitop-cells/cells-controller
+gh repo clone bitop-cells/cells-runtime
 gh repo clone bitop-cells/cells-cli
 (cd cells-core && cargo test --locked)
 (cd cells-controller && cargo test --locked)
@@ -61,7 +64,8 @@ the isolation requirement.
 5. **Prove it**. Start a Cell, disconnect the client, restart the controller,
    and show that a retry neither duplicates the Cell nor extends its lease.
 
-Then run one KVM-backed microVM. A container adapter is a later milestone.
+A standalone KVM pilot is available independently of those integration steps.
+A container adapter is a later milestone.
 Measure start latency, peak memory, build time, storage growth and clean teardown.
 Forks and checkpoints should be capability-gated, not implied by the Cell API.
 

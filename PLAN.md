@@ -1,6 +1,6 @@
 # Bitop Cells — first release plan
 
-**Draft for discussion.** The offline planner and [local lease simulator](LIFECYCLE.md) work today. No real guest runs yet. This is a proposed sequence, not a deployment runbook.
+**Draft for discussion.** The offline planner and [local lease simulator](LIFECYCLE.md) work today. A separate [Firecracker pilot](https://github.com/bitop-cells/cells-runtime) boots a real Linux guest. It does not yet enforce controller leases. This is a proposed sequence, not a deployment runbook.
 
 ## What the first user can do
 
@@ -58,7 +58,7 @@ Proposed operations, not implemented commands:
 ## Pilot decisions
 
 - **Proposed starting stack:** Rust, Tokio, Axum and SQLite for a single-controller prototype. Keep the database behind the controller. Revisit PostgreSQL before running multiple controller replicas.
-- **Runtime experiment:** use a KVM-backed microVM first. Evaluate Firecracker as the first VMM candidate; container execution is outside the first release. Measure cold start, peak memory, test duration, disk writes, time to reclaim and impact on an interactive session. Start with one concurrent Cell. Hardware support is not proof of usable performance.
+- **Runtime experiment:** the standalone pilot uses Firecracker on KVM; container execution is outside the first release. Measure cold start, peak memory, test duration, disk writes, time to reclaim and impact on an interactive session. Start with one concurrent Cell. Hardware support is not proof of usable performance.
 - **First fixture:** use a small, deterministic integration test with a disposable database and no outbound network. Move to a real repository once resource limits, dependency delivery and cleanup are proven.
 - **Operator approval:** no changes to a live coder until the pilot host, limits and test window are agreed. No public publishing or untrusted workloads in the first pilot.
 

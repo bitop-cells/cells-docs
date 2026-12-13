@@ -43,6 +43,14 @@ Before enabling a real provider, interrupt deletion at every step, restart
 both sides, and check actual processes, interfaces, mounts, files and open
 file descriptors. A lost heartbeat alone must never free capacity.
 
+The [standalone runtime](https://github.com/bitop-cells/cells-runtime) has a
+separate real-host smoke test. It checks a private ext4 disk across restart,
+deletion of the running guest, disappearance of the process, systemd unit,
+cgroup and slot, and rejection of the wrong ID. This version uses one slot,
+a full random ID and a local lock, not controller generations. Only /work
+persists; the root is an initramfs. The per-boot safety stop is **not**
+automatic lease cleanup. Explicit delete or the demo's cleanup is required.
+
 ## Related product
 
 [Boat's CLI](https://docs.boat.dev/cli-reference) distinguishes resumable
