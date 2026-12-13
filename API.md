@@ -79,7 +79,7 @@ principal. Drain outstanding work before changing a runner or plan.
 | POST | /tasks/{id}/cancel | Same submitter, queued tasks only, empty object |
 | POST | /tasks/claim | Assigned service runner supplies plan_sha256 and receives a claim or null |
 | POST | /tasks/{id}/journal | Claim holder supplies claim_id, run and delete operation keys before launch |
-| POST | /tasks/{id}/progress | Claim holder supplies claim_id and an approved step name |
+| POST | /tasks/{id}/progress | Claim holder supplies claim_id, an approved step name and an optional output sample |
 | POST | /tasks/{id}/finish | Claim holder supplies claim_id and a verified report or null |
 
 Generate a 32-character lowercase hex task ID and save it before submission.
@@ -104,6 +104,24 @@ unconfirmed. Its original worker can still finish that claim. A pending
 ownership reservation for an unconfirmed cleanup blocks new claims by that
 runner. Restore the executor journal and reconcile operation keys before
 reusing the slot. A timeout alone never frees an allocation.
+
+With a current grant, a running task's detail may include `live_log`, the
+latest script output excerpt. Treat it as untrusted guest data. List
+responses, event history and metadata-only MCP responses exclude the text.
+A progress update may include `sample` with the zero-based script `index`,
+unsigned 32-bit `probe` number and `log` (at most 1,024 Unicode scalars,
+no NUL). Use probe zero to announce a step with an empty log. The controller
+checks the script at that index and accepts only increasing (index, probe)
+pairs on the journaled claim. A later probe can recover a lost announcement.
+Only a step transition adds an event. Older workers can send just the step
+on claims without samples.
+
+The controller withholds live output after grant expiry or the claim deadline.
+An existing claim can report step transitions until its deadline and submit
+its final report separately. A terminal state clears the task's sample in
+PostgreSQL. Replicas, WAL, database snapshots and backups can retain older
+versions. Keep secrets out of project output and disable SQL parameter
+logging on the controller database.
 
 Task details include `events` with state, step, cleanup and Unix time `at`.
 Reports include up to eight log tails, four declared results, hashes and
