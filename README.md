@@ -1,0 +1,76 @@
+# Bitop Cells
+
+A virtualization control plane for coding agents. An agent requests a **Cell**:
+an isolated environment with a resource budget, an owner and an expiration time.
+The agent can finish its task without receiving host credentials or managing a
+VM's internals. Operators can see what is running, why, and for whom.
+
+Think of the controller as the fleet manager, not the hypervisor. A host agent
+will run Linux microVMs on KVM first. The [compute contract](COMPUTE.md)
+keeps the hypervisor choice out of the Cell request and leaves room for
+containers and other providers later.
+
+Start with the [first release plan](PLAN.md) for the proposed demo, project boundaries, build order and acceptance tests.
+
+## Project map
+
+The parent directory is a checkout convention, not a repository. Each sibling
+is versioned separately. The first two have Rust code; the others are design
+boundaries, not running services.
+
+| Project | Responsibility |
+| --- | --- |
+| [cells-core](https://github.com/bitop-cells/cells-core) | Cell specification, validation, pure placement decisions |
+| [cells-cli](https://github.com/bitop-cells/cells-cli) | Scriptable `cells` client, JSON input and output |
+| [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
+| [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
+| [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
+| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Typed operations for AI clients, using the controller API |
+| [cells-web](https://github.com/bitop-cells/cells-web) | Operator console for fleet, Cells, capacity and approvals |
+| cells-docs | Design decisions, contracts and experiments |
+
+## Try the planner
+
+From an empty parent folder, with Rust, Cargo and authenticated GitHub CLI:
+
+```sh
+gh repo clone bitop-cells/cells-core
+gh repo clone bitop-cells/cells-cli
+(cd cells-core && cargo test --locked)
+(cd cells-cli && cargo test --locked)
+cd cells-cli
+cargo run --quiet --locked -- plan ../cells-core/examples/cell.json ../cells-core/examples/fleet.json
+```
+
+The fixture requests a two-hour microVM. Only coder-02 fits. The inventory is
+synthetic; the planner never inspects or changes real machines. Try increasing
+`memory_mib` to 8192: the container-only host has enough RAM but cannot satisfy
+the isolation requirement.
+
+## First milestone: one leased Cell
+
+1. **Plan** (implemented locally). Explain placement, including rejection reasons.
+2. **Reserve** (next). Use a simulated host and a fake clock. Give each create
+   request an idempotency key. Charge capacity exactly once, even on a retry.
+3. **Run**. Bind one allocation to one host and generation. Report readiness
+   separately from acceptance. Limit commands to that Cell.
+4. **Expire**. Revoke access, release disposable storage and capacity, and verify
+   cleanup. Never expire persistent volumes as a side effect of compute deletion.
+5. **Prove it**. Start a Cell, disconnect the client, restart the controller,
+   and show that a retry neither duplicates the Cell nor extends its lease.
+
+Then run one KVM-backed microVM. A container adapter is a later milestone.
+Measure start latency, peak memory, build time, storage growth and clean teardown.
+Forks and checkpoints should be capability-gated, not implied by the Cell API.
+
+## Principles
+
+- The CLI, MCP and UI must share the same operations and authorization checks.
+- Distinguish the human/organization paying for a Cell from the agent acting for them.
+- A plan is advisory. Recheck identity, quotas, isolation and capacity at admission.
+- Preserve headroom for the host's interactive coding sessions. Never treat all
+  free memory or CPU as allocatable.
+- Agents receive scoped, short-lived access. No host shell, host Docker socket
+  or inherited operator credentials. Deny network access unless policy permits it.
+- Report desired state, observed state, expiry, and actionable error codes.
+  Destructive operations must name an immutable resource ID and generation.
