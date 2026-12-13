@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Verify this documentation alone, or the complete sibling checkout."""
+
+import argparse
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parent
+# Direct product dependencies, including target-specific and optional edges.
+EDGES = {
+    "core": set(),
+    "runtime": {"core"},
+    "controller": {"core"},
+    "agent": {"core", "runtime"},
+    "cli": {"core", "controller", "runtime"},
+    "mcp": {"core"},
+    "web": {"core"},
+}
+
+
+def docs():
+    for path in sorted(ROOT.rglob("*.md")):
+        text = path.read_text()
+        for block in re.findall(r"^```json\n(.*?)^```", text, re.MULTILINE | re.DOTALL):
+            try:
+                json.loads(block)
+            except ValueError as error:
+                raise SystemExit(
+                    f"{path.name}: invalid JSON example: {error}"
+                ) from error
+        for link in re.findall(r"\]\(([^)\s]+)\)", text):
+            ref = urlsplit(link)
+            if ref.scheme or not ref.path:
+                continue
+            target = (path.parent / unquote(ref.path)).resolve()
+            if ROOT not in target.parents or not target.is_file():
+                raise SystemExit(f"{path.name}: broken local link {link}")
+    print("PASS cells-docs: local links and JSON examples", flush=True)
+
+
+def architecture():
+    for project, expected in EDGES.items():
+        repo = ROOT.parent / ("cells-" + project)
+        if not (repo / "check").is_file():
+            raise SystemExit(f"Missing checkout or check entry point: {repo}")
+        data = subprocess.check_output(
+            [
+                "cargo",
+                "metadata",
+                "--format-version",
+                "1",
+                "--no-deps",
+                "--locked",
+                "--offline",
+            ],
+            cwd=repo,
+        )
+        (package,) = json.loads(data)["packages"]
+        deps = {
+            d["name"]: d.get("path")
+            for d in package["dependencies"]
+            if d.get("path") or d["name"].startswith("cells-")
+        }
+        allowed = {
+            "cells-" + dep: str(ROOT.parent / ("cells-" + dep)) for dep in expected
+        }
+        if deps != allowed:
+            raise SystemExit(
+                f"{repo.name}: expected sibling dependencies {allowed}, got {deps}"
+            )
+        workflow = (repo / ".github/workflows/verify.yml").read_text()
+        pinned = set(
+            re.findall(
+                r"repository: bitop-cells/(cells-[a-z]+)\s+ref: [0-9a-f]{40}\b",
+                workflow,
+            )
+        )
+        if pinned != set(allowed):
+            raise SystemExit(
+                f"{repo.name}: pin the same sibling sources in CI: {sorted(allowed)}"
+            )
+    print("PASS sibling dependencies and CI pins", flush=True)
+
+
+def check_all(mode):
+    architecture()
+    for name in EDGES:
+        repo = ROOT.parent / ("cells-" + name)
+        start = time.monotonic()
+        print(f"Checking {repo.name}", flush=True)
+        result = subprocess.run(["./check", mode], check=False, cwd=repo)
+        if result.returncode:
+            raise SystemExit(
+                f"FAIL {repo.name}. Reproduce with cd {repo} && ./check {mode}"
+            )
+        print(f"PASS {repo.name} in {time.monotonic() - start:.1f}s", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "scope", choices=["docs", "fast", "all"], default="docs", nargs="?"
+    )
+    scope = parser.parse_args().scope
+    docs()
+    if scope != "docs":
+        check_all("full" if scope == "all" else "fast")

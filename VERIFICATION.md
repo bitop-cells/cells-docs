@@ -1,0 +1,80 @@
+# Verifying Cells changes
+
+Start with the behavior someone should observe. Reproduce a failure locally,
+make the smallest change that fixes it, then run the same check again.
+The [discussion of verification](https://www.youtube.com/watch?v=7_kbBlaCQ9k&t=1944s)
+and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
+inform this approach. Put repeated corrections into shared types, lint checks
+or executable examples. Keep the short project guides for context that needs judgment.
+
+## Local loop
+
+Run these from the directory containing the eight separate checkouts.
+
+```sh
+./cells-mcp/check fast       # example for a single code repository
+./cells-mcp/check            # include Clippy and all feature combinations
+./cells-docs/check           # local documentation links and JSON examples
+./cells-docs/check fast      # dependency boundaries and fast checks in every repo
+./cells-docs/check all       # full local suite, including PostgreSQL and Chromium
+python3 cells-docs/tests/mutations.py
+```
+
+The workspace commands check direct Cargo dependencies, including Linux-only
+ones, against the allowed project graph and sibling checkout pins. They report
+times per repository and stop at the first error with a reproduction command.
+Run the affected repositories directly when testing a single change.
+
+- Use Rust 1.98.1 with rustfmt, Clippy, a C toolchain and CMake. Cargo uses
+  committed lockfiles. Use `CARGO_NET_OFFLINE=true` after caching dependencies.
+  Linux x86-64 exercises the actual worker and runtime compilation paths.
+- In cells-web use Node 22.23.0 and `npm ci --ignore-scripts`. Install
+  `playwright==1.60.0` and `cryptography==50.0.1` in a Python environment and
+  run `python3 -m playwright install chromium` for the full suite.
+- Put PostgreSQL's `initdb` and `pg_ctl` on PATH. The controller
+  also checks pg_config or an installed Nix PostgreSQL 17. Run as an ordinary user.
+  The database test creates its own cluster on a private Unix socket.
+  The console test uses a temporary production build with intercepted HTTP.
+  No live controller, worker, browser session or production credentials are needed.
+
+## What each check protects
+
+| Project | Example regression caught |
+| --- | --- |
+| cells-core | A host with exactly enough capacity is incorrectly rejected. Compare admission with checked subtraction across 1,000 ordered cases. |
+| cells-controller | Stopping a Cell leaks CPU. Replay all 64 three-step traces over stop, start, delete and reopen in the SQLite simulator. Test the PostgreSQL quota transaction separately. |
+| cells-agent | The real client changes a request in transit. Verify bytes and the reply against a temporary Unix peer. |
+| cells-runtime | A valid 128-byte filename is rejected. Exercise transfer path rules without booting a VM. |
+| cells-cli | An unschedulable plan changes its JSON contract. Inspect stdout, stderr and status from the executable. |
+| cells-mcp | Building a feature silently enables a write tool. Check discovery against each combination of launcher settings. |
+| cells-web | A component bypasses session handling. Check TypeScript syntax and run seeded keyboard, input and width variations in the viewer. |
+| cells-docs | A local guide disappears or a JSON example breaks. Check without fetching external sites. |
+
+The optional mutation suite makes temporary source copies and requires a
+passing baseline followed by a specific failure for each seeded defect.
+It never edits the original checkouts. Run it after warming the caches.
+When a refactor moves a mutation site, update the example to test the same
+behavior. These finite cases cover selected invariants. They cannot establish
+all possible production outcomes.
+
+## Hosted checks
+
+Each repository's Verify workflow runs its local entry point on Ubuntu.
+The six repositories with private siblings need a GitHub Actions secret
+named `CELLS_READ_TOKEN` with read-only contents access to their pinned
+siblings. The union is cells-core, cells-controller and cells-runtime.
+Limit availability to trusted repositories and branches. Checkout disables
+credential persistence. Never use a fleet credential or a developer's
+general-purpose token. The core and documentation workflows stand alone.
+When a change requires new sibling code, publish that dependency first,
+then update the consumer's pinned revision and test both together.
+
+## Evaluating agent guidance
+
+For a proposed instruction, choose a concrete past mistake and a nearby
+valid change. Compare fresh runs with and without the instruction on the
+same revision, model, inputs and time budget. Record check outcomes,
+unneeded edits, elapsed time and any human intervention. Remove a rule
+that adds cost without improving results. Use the seeded defects above to
+evaluate checks themselves. Human review still owns product intent, UX,
+authorization changes and rollout decisions.

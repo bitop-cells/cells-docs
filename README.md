@@ -24,11 +24,13 @@ The legacy Mac scheduler and the offline simulator are separate modes.
 It boots a Linux microVM on a prepared x86-64 KVM host. The [original release
 plan](PLAN.md) records the early design and demo.
 
+For development, start with the [verification guide](VERIFICATION.md).
+Run `./check all` here to exercise all eight sibling repositories.
+
 ## Project map
 
-The parent directory is a checkout convention, not a repository. Each sibling
-is versioned separately. The core, CLI, agent, runtime and controller have Rust code.
-The runtime pilot and controller simulator are not yet connected.
+Each sibling has independent Git history. The managed runtime uses the private
+controller. The offline lease simulator has its own SQLite database.
 
 | Project | Responsibility |
 | --- | --- |
@@ -37,7 +39,7 @@ The runtime pilot and controller simulator are not yet connected.
 | [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
-| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement preview for coding agents through the controller API |
+| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement by default, with optional one-use probe and workspace builds |
 | [cells-web](https://github.com/bitop-cells/cells-web) | Platform admin console for inventory, capacity and lifecycle management |
 | cells-docs | Design decisions, contracts and experiments |
 
