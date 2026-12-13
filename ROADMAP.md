@@ -42,7 +42,15 @@ design. This page separates live evidence from work still to do.
    using only the five scoped MCP tools. A fresh agent read the same task
    by ID and confirmed the expected result and cleanup without resubmission.
 
-   Next, support bounded live logs, cancellation during execution,
+   [RC4](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.4)
+   adds bounded status waits, metadata-only reads and temporary running
+   output to the agent workflow. My work shows up to 1,024 characters
+   of the current script. The isolated stack verified owner isolation,
+   repeated steps and sample removal. The signed rollout passed a fresh
+   short BusyBox task after disconnect with verified cleanup. A longer
+   live workload still needs approval.
+
+   Next, support cancellation during execution,
    transfer recovery and multiple approved projects. Test a full application
    repository beyond the approved single-script fixture. Keep execution and
    cleanup outcomes independent. A disconnected client must be able to
@@ -67,7 +75,7 @@ design. This page separates live evidence from work still to do.
    retention and quotas. Test access after expiry and from another account.
 7. **Workspaces.** Add reviewed development images, reusable templates and
    isolated caches. Verify provenance and rebuilds from pinned inputs.
-8. **My work.** Show current steps, log progress, cancellation and artifact
+8. **My work.** Add cancellation and artifact
    downloads. Verify keyboard access and phone layouts as well as desktop.
 9. **Administration.** Expand project and user policy, quota controls,
    network visibility and audit tools. Preserve the compact fleet layout.
