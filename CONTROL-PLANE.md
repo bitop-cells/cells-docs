@@ -78,6 +78,8 @@ Do not expose the relay publicly.
 
 ## Cryptography and enrollment
 
+The operator transport, outbound-only host gateway and [REST API](API.md)
+use separate listeners. The host ingress cannot dispatch operator commands.
 The framed control protocol requires TLS 1.3, ALPN bitop-cells/1, mutual
 CA validation, exact leaf pins and X25519MLKEM768 as the only key agreement.
 No sessions resumed, no early data. Clients require controller.cells.internal.
@@ -94,11 +96,11 @@ separately pinned public keys. This is not automatic admission enforcement,
 a FIPS certification or quantum protection for plaintext disks. Logical
 backup drills use hybrid age encryption and isolated PostgreSQL restore.
 
-For offline enrollment, renewal and revocation see the controller deploy
-tools. A prepared pin set has no effect until deployed. Plan a maintenance
-window before the 90-day leaves expire, keep the signer off-cluster and
-reauthenticate every connection after pin changes. No unattended renewal
-or public registration endpoint. Do not roll back to a revoked key.
+For [enrollment and renewal](ENROLLMENT.md), the offline issuer prepares
+a finite calendar of overlapping, pre-signed leaves. Peers activate them
+automatically on new connections. Keep the signer off-cluster and replace
+the calendar and CA before the planned horizon. No public registration,
+automatic CA renewal or rollback to revoked keys.
 
 ## Boundary for the next interface
 

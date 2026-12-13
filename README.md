@@ -10,7 +10,8 @@ runs Linux microVMs on KVM. The [compute contract](COMPUTE.md)
 keeps the hypervisor choice out of the Cell request and leaves room for
 containers and other providers later.
 
-**Start here: [managed fleet quickstart and Kubernetes boundary](FLEET.md).**
+**Start here: [managed fleet](FLEET.md), [terminals, files and packages](DEVELOPMENT.md),
+[private API](API.md), [enrollment](ENROLLMENT.md).**
 Named Cells use a Rust supervisor on each enrolled host. A [dedicated
 controller](CONTROL-PLANE.md) on Talos schedules them over outbound hybrid
 TLS and records assignments and operations in PostgreSQL 18.

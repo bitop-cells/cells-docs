@@ -28,9 +28,11 @@ fleet. The old single-slot limits below only concern standalone SSH mode.
 The image is Ubuntu Base 24.04.5 amd64, not a full cloud VM. Preparation checks
 the signed Ubuntu SHA256SUMS and pinned archive. The guest unpacks from a
 read-only drive into the Cell's own ext4 disk, then runs commands in a chroot
-inside the VM. No guest systemd, package downloads, or external network.
-BusyBox uses an ephemeral initramfs and persistent /work. Both prompts issue
-separate short shell commands, not a PTY. No secrets or untrusted workloads.
+inside the VM. No guest systemd. The default has no external network.
+BusyBox uses an ephemeral initramfs and persistent /work. The demo and shell
+prompts issue short independent commands. Use `cells-ctl terminal ID` for a
+real PTY. See [development](DEVELOPMENT.md) for opt-in package egress,
+transfers, exports, custom images and templates. No secrets or untrusted workloads.
 
 ## Sizing and storage
 
