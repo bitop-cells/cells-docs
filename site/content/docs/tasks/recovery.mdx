@@ -1,0 +1,32 @@
+---
+title: Troubleshooting
+description: Recover after a disconnect, diagnose a failed check and avoid launching duplicate work.
+---
+
+**Keep the original task ID.** Losing a reply tells you nothing about whether the controller accepted the task. A new ID requests fresh work.
+
+## The agent disconnected
+
+1. Reconnect the [submitter](/docs/agents/mcp) with the original identity. Call `cell_task_status` with the saved ID, or open [My work](/docs/my-work).
+2. If you lost the ID, use `list_cell_tasks` and compare the project, revision and submission time. Continue through older pages if needed.
+3. If no record appears, check the account and grant with your operator. An absent record and an inaccessible record can look the same. Resolve the original request before submitting another one.
+
+## A task stays queued
+
+Ask the operator to check that the approved executor is online, has the same plan digest and can reach the controller. Each runner takes one claim at a time. Earlier work or a previous uncertain deletion can block the next claim. To withdraw queued work, use `cancel_cell_task` and check the state again.
+
+## The task failed
+
+Read the first nonzero exit code and the end of its log. Check that the chosen image contains the required commands. Dependencies must work offline. A longer lease won't extend a script's ten-second deadline.
+
+If all scripts passed, inspect `missing`. Check the artifact name, size and destination. For example, write `../report.txt` from a script running inside `project`. A digest mismatch or interrupted transfer can also prevent collection. [Prepare a new plan](/docs/agents/projects) if you need to change the script.
+
+## The result or cleanup is unconfirmed
+
+Pause additional runs. Give the operator the task ID, revision, last known step and time. Keep credentials and private reports out of support messages.
+
+The operator should preserve the original executor directory and match the recorded launch and delete keys against the controller's operation ledger. Verify the exact Cell ID, generation, deletion evidence and quota reservation. A claim can become unconfirmed after the lease plus 180 seconds. The controller won't dispatch it a second time. A timeout by itself cannot prove cleanup.
+
+## The report expired
+
+After seven days, status can return `report_expired`. Ask the operator whether a retained copy exists on the executor. Re-running a project produces a different task and cannot recover the original report.

@@ -15,6 +15,7 @@ Run these from the directory containing the eight separate checkouts.
 ./cells-mcp/check fast       # example for a single code repository
 ./cells-mcp/check            # include Clippy and all feature combinations
 ./cells-docs/check           # local documentation links and JSON examples
+./cells-docs/site/check      # separate Fumadocs export, search and links with Node 22
 ./cells-docs/check fast      # dependency boundaries and fast checks in every repo
 ./cells-docs/check all       # full local suite, including PostgreSQL and Chromium
 python3 cells-docs/tests/mutations.py

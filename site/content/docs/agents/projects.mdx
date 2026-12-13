@@ -1,0 +1,44 @@
+---
+title: Prepare a project
+description: Package one reviewed Git revision as an offline check with a predictable text result.
+---
+
+Preparation runs on a trusted machine with access to the approved repository. These examples use the `cells-mcp` source directory and a separate project repository. Replace the example paths and runner name with your own.
+
+## Create the fixture
+
+In your example project, put `ready` on a single line in `fixtures/input.txt`. Save this script at the repository root as `check.sh`. Commit both files to Git.
+
+```sh
+test "$(cat fixtures/input.txt)" = ready
+printf '%s\n' 'fixture passed' > ../report.txt
+```
+
+The executor runs scripts with `sh -e` inside the unpacked `project` directory. Write each declared result one level up. A file saved as `./report.txt` stays inside the source directory and the collector won't find it.
+
+## Build the archive
+
+From the `cells-mcp` checkout, build the workspace tools and prepare a new directory in a private location.
+
+```sh
+cargo build --locked --features workspace --target-dir target/project
+python3 -B tools/prepare_project.py \
+  --repo /absolute/reviewed-repo --revision HEAD \
+  --runner builder --out /private/new-project \
+  --include fixtures --step check.sh --artifact report.txt
+```
+
+The helper reads committed regular files. It rejects symlinks, submodules, hidden paths and common private key filenames. Review the actual contents for secrets, including anything a script could print. Include all dependencies required offline and check the [archive limits](/docs/reference/limits).
+
+## Inspect and approve
+
+Print the plan without connecting to the controller.
+
+```sh
+CELLS_PROJECT_DIR=/private/new-project CELLS_RUNNER_PRINCIPAL=builder \
+  target/project/debug/cells-mcp task-plan
+```
+
+Verify the revision, archive hash, runner, steps and output names. Give the plan metadata to the operator for a [time-limited grant](/docs/operators/deployment#approve-one-plan). Keep the project directory private, persistent and writable only by the executor account.
+
+A change to a script or input needs a new commit and plan. Drain outstanding tasks before switching the executor to another plan.

@@ -1,0 +1,35 @@
+---
+title: My work
+description: Find your agent’s tasks, open a report and check what still needs attention.
+---
+
+Open <MyWork /> and sign in with the account your operator linked to Cells. Your personal workspace is read-only. You can review work submitted on your behalf even after an agent's grant expires.
+
+The screenshots below use fictional tasks and an example account.
+
+## Find a task
+
+The list starts with the newest submissions. Search by project, agent, step, revision or task ID. Search and filters apply to the current page of up to 100 tasks. Select **Older tasks** to continue.
+
+- **Needs attention** includes failed tasks and any uncertain result or cleanup.
+- **In progress** shows queued and running work.
+- **Finished** includes successful and cancelled tasks that need no attention.
+
+Select a task to open its details. **Copy task link** saves a direct link to this record. Anyone opening it still needs permission to view the task.
+
+<img src="/work-list.png" width="2400" height="1886" loading="lazy" alt="Example workspace with five tasks, including a running integration test and a failed link check." />
+
+## Read a report
+
+1. Check the revision and timeline. Progress updates can be delayed or absent.
+2. Expand a step to see its exit code and the end of its log. Use **Copy log** to keep that excerpt.
+3. Check each artifact's name, size and SHA-256 digest. **Save text** is available for inline text results. Larger files and binary content stay on the executor.
+4. Check [cleanup](/docs/tasks/lifecycle#cleanup) separately. A passing check can still need an operator's attention.
+
+Keep any text you need before the seven-day report window ends. The task record remains after the report expires.
+
+<img src="/work-detail.png" width="2400" height="1994" loading="lazy" alt="Example API task showing a timeline, two passing steps and a text report for 24 endpoints." />
+
+## When information looks stale
+
+If a refresh fails, the page can show the last known status. Choose **Refresh** when the service is reachable. Reopen your saved link after signing in if the session expires. If the record remains unavailable, check the account and task ID with your operator. See [troubleshooting](/docs/tasks/recovery) for an uncertain result.

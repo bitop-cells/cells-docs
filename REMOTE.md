@@ -1,26 +1,29 @@
 # Remote access and artifacts
 
-**Verified locally with a temporary issuer.** The administrator console is a workstation tool. Keep
+**Private pilot.** The administrator console is a workstation tool. Keep
 both loopback listeners local. None of the routes below are enabled by
 building the application. Infrastructure provisioning is separate.
 
 ## Human access
 
-Pangolin would route `cells.bitop.dev` to a separate Rust web service.
+The dedicated Rust portal uses `platform.cells.bitop.dev`. Reserve
+`cells.bitop.dev` for the product site and `docs.cells.bitop.dev` for
+the [public guides](site/README.md). Neither static site receives a portal
+session or proxies requests to the controller.
 The [personal portal](https://github.com/bitop-cells/cells-web/blob/main/PORTAL.md)
 implements OIDC for Authentik with a signed `cells-users` group and an
-explicit subject-to-member mapping. Production identity and routing are pending. Use one redirect flow with a registered HTTPS
+explicit subject-to-member mapping. Use one redirect flow with a registered HTTPS
 callback, state, nonce, PKCE and issuer and audience checks. Keep sessions
 server-side, protect mutations against cross-site requests and invalidate
 sessions on logout. Reject proxy-supplied identity and group headers.
 
-| Proposed path | Intended audience | Server-side scope |
+| Portal path | Intended audience | Server-side scope |
 |---|---|---|
 | / | Anyone reaching the service | Sign-in shell without task data |
 | /work | cells-users | Only tasks and reports for the authenticated owner |
 | /admin | No access | Reserved for future work |
 
-The proposed callback is `https://cells.bitop.dev/auth/callback`.
+The registered callback is `https://platform.cells.bitop.dev/auth/callback`.
 Confirm the exact redirect, memberships and ingress policy before activation. Grant no rights by default. Keep `cells-operators`
 unmapped until its allowed operations are agreed. Keep Grafana private
 and separate from application access.
@@ -34,7 +37,7 @@ terminal transport and MCP private.
 
 ## Reports
 
-The local [task service](API.md#delegated-tasks) stores bounded reports
+The [task service](API.md#delegated-tasks) stores bounded reports
 in PostgreSQL for seven days. The browser can copy a log tail or save inline
 text. Larger files stay in the private executor directory. Define independent
 retention for that directory, database backups and exported files.

@@ -1,0 +1,33 @@
+---
+title: Task lifecycle
+description: Track a submission from the queue through execution and cleanup.
+---
+
+A task ID follows the work across chat sessions. A Cell ID identifies the temporary machine used for one run. Your agent saves the task ID before it submits anything, so you can look up work even if the controller's reply never reaches the chat.
+
+## Queue and claim
+
+The controller checks the agent's grant, the plan digest and the requested resources. It stores accepted work as `queued`. Only the submitting agent can cancel queued work. A task still in the queue when its grant expires becomes `cancelled`.
+
+An executor claims one task at a time. The state changes to `running` before a Cell starts. The executor records the launch and delete request IDs locally and waits for the controller to acknowledge them before launch. A missing acknowledgement prevents launch.
+
+## Steps and results
+
+The executor unpacks the source and runs the approved scripts in order. A nonzero or unknown exit code stops the remaining scripts. The executor still tries to collect the declared files after a script fails.
+
+- **Succeeded** means every expected step exited with zero and all declared results were collected.
+- **Failed** can mean a script exited with a nonzero code or an artifact could not be collected. Check the missing file reasons even if the steps passed.
+- **Unconfirmed** means the controller lacks a conclusive result. For example, the executor may have lost contact before it could deliver a report. A late matching report from the original executor can resolve a timed-out claim.
+
+## Cleanup
+
+Execution and cleanup answer different questions. If a test exits with code 1 and the executor proves deletion, the task is `failed` with `verified` cleanup.
+
+- `pending` means the cleanup decision is outstanding.
+- `verified` means the controller checked the deletion evidence against the runner's operation record.
+- `not_needed` applies when no Cell needs deleting, such as cancellation in the queue.
+- `unconfirmed` means deletion has not been established. Follow the [recovery steps](/docs/tasks/recovery) before retrying.
+
+## History
+
+Task details contain the most recent 32 events in chronological order. The controller hides report contents seven days after completion. The task ID, state, timestamps and timeline remain available to the owner. The executor's local files have a separate retention policy.

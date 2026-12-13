@@ -1,0 +1,32 @@
+---
+title: Resource limits
+description: Size a controller-managed task and check its archive, runtime and reporting limits.
+---
+
+## Machine sizes
+
+| Class | vCPU | Memory | Scratch disk |
+| --- | --- | --- | --- |
+| `nano` | 1 | 512 MiB | 1 GiB |
+| `micro` | 1 | 1,024 MiB | 4 GiB |
+
+Use `busybox` or `ubuntu` as the image. Tasks require a private host and run with networking disabled. Bring the commands, dependencies and test data that your image lacks.
+
+## Time budgets
+
+The `ttl` is a lease of 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. **Each script has a separate ten-second limit.** A 120-second lease still gives a script only ten seconds.
+
+File transfers use 48 KiB chunks. A full 8 MiB upload needs 171 requests. Keep fixtures small, especially on short leases.
+
+## Project and output
+
+- Include up to 4,096 regular files, 32 MiB of source before compression and an 8 MiB compressed archive. Use plain ASCII names compatible with USTAR.
+- Choose one to eight root-level `.sh` scripts. Each script name can contain up to 100 characters. Each step returns the last 1,024 bytes of its log as text.
+- Declare one to four distinct artifact basenames, each up to 128 characters. Names must start with a letter or digit. The remaining characters can include letters, digits, dots, underscores and hyphens. Avoid `project` and `source.tar.gz`. Names must be unique ignoring case.
+- Each collected file can be up to 8 MiB. UTF-8 text without NUL bytes up to 4,096 bytes appears inline. Larger and binary files stay on the executor.
+
+## Queue and history
+
+One runner supports up to eight tasks in the queue and in progress combined. Only one claim runs at a time. Task lists contain up to 100 submissions per page. Details include up to 32 recent events and a report retained for seven days after completion.
+
+See [task lifecycle](/docs/tasks/lifecycle) for the state transitions and [troubleshooting](/docs/tasks/recovery) for uncertain outcomes.

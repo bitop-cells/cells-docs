@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "---Get started---",
+    "index", "quickstart", "my-work",
+    "---Agents---",
+    "agents/mcp", "agents/projects",
+    "---Tasks---",
+    "tasks/lifecycle", "tasks/recovery",
+    "---Operators---",
+    "operators/deployment", "operators/identity",
+    "---Reference---",
+    "reference/limits"
+  ]
+}

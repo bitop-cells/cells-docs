@@ -1,0 +1,26 @@
+---
+title: How Cells works
+description: A Cell is a disposable microVM. A task is the record of what your agent asked it to do.
+---
+
+Imagine asking your coding agent to check a change and bring back a test report. With Bitop Cells, you can close the chat, return to the task later and see both the test result and whether Cells removed the environment.
+
+## From a request to a result
+
+1. **An operator prepares a project.** They choose a Git revision, include the files needed offline and approve an ordered set of scripts and expected outputs. A digest identifies this exact plan.
+2. **Your agent submits a task.** It checks the plan and chooses a machine size, image and lease. The controller records the request under a task ID that your agent saves.
+3. **An executor runs the plan.** It claims the task, launches a Cell on a private host, transfers the project and runs the scripts. It collects the declared files and requests deletion of the Cell.
+4. **You review the evidence.** Your agent can read the result by task ID. Your personal workspace shows the event timeline, log excerpts, result files and cleanup status.
+
+This guide covers controller-managed tasks. The controller keeps their history independently of your agent session. An executor must stay available to run the work.
+
+## Choose your next step
+
+- **I have an agent and an approved project.** [Run your first task](/docs/quickstart).
+- **I want to see what happened.** [Find a task in My work](/docs/my-work).
+- **I connect coding agents.** [Configure the MCP submitter](/docs/agents/mcp).
+- **I manage the service.** [Review the private deployment](/docs/operators/deployment) and [identity model](/docs/operators/identity).
+
+## What fits in a Cell?
+
+Try a short, offline test that writes a small report. Each script has a ten-second limit. Include fixtures and dependencies in the project. If your check needs to fetch packages or run a long compilation, review the [execution limits](/docs/reference/limits) before preparing it.

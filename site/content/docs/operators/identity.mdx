@@ -1,0 +1,25 @@
+---
+title: Identity and access
+description: Bind an Authentik account to one member and give an agent narrowly scoped task access.
+---
+
+The personal portal uses OpenID Connect for browser sign-in. The controller identifies its clients through mutual TLS. Keep each person's portal credential separate from both agent and executor credentials.
+
+## Map a member
+
+1. Register a confidential Authentik client. Set the exact HTTPS portal origin plus `/auth/callback` as its redirect URI. Use the authorization code flow, S256 PKCE, client secret basic authentication and RS256 signatures.
+2. Return a stable `sub` and a signed `groups` array in the ID token for `openid profile`. Grant `cells-users` to members. Membership in an operator or administrator group alone does not grant personal access.
+3. Map that subject explicitly to a unique controller principal of kind `user`, role `member` and quota zero. Use a dedicated certificate and trusted controller pins for each member. Keep credentials and client secrets outside the web distribution.
+4. Verify the user sees their own history. Try a saved task link under a second test account and confirm the report stays private.
+
+A member owns historical reports even after a grant expires. Never reassign a member principal to a different person. An agent needs an active [grant](/docs/operators/deployment#approve-one-plan) to see work scoped to its owner and plan.
+
+## Route the portal
+
+Preserve the external Host through an approved HTTPS terminator. Protect the private hop, limit login requests and keep callback query strings out of logs. The portal uses a single replica with in-memory sessions. Its `/healthz` endpoint reports process health. The `/readyz` check verifies identity discovery freshness and probes one upstream account. Verify other mappings independently.
+
+## Sign out and revoke access
+
+Sign-in requests expire after five minutes. Sessions last until the ID token expires or 30 minutes pass, whichever comes first. Signing out ends the portal session. Authentik may still have a separate single sign-on session.
+
+Group changes take effect on the next sign-in. For immediate revocation, remove the mapping and restart the portal, or revoke that member's dedicated controller identity. A restart ends all portal sessions.

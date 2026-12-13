@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import time
@@ -22,8 +23,18 @@ EDGES = {
 }
 
 
+def engineering_markdown():
+    # The standalone Fumadocs app validates its own links and build output.
+    for directory, folders, files in os.walk(ROOT):
+        if Path(directory) == ROOT:
+            folders[:] = [d for d in folders if d not in (".git", "site")]
+        for name in files:
+            if name.endswith(".md"):
+                yield Path(directory) / name
+
+
 def docs():
-    for path in sorted(ROOT.rglob("*.md")):
+    for path in sorted(engineering_markdown()):
         text = path.read_text()
         for block in re.findall(r"^```json\n(.*?)^```", text, re.MULTILINE | re.DOTALL):
             try:

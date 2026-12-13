@@ -1,0 +1,52 @@
+---
+title: MCP tools
+description: Connect a coding agent to the Cells submitter over standard input and output.
+---
+
+The Model Context Protocol (MCP) lets your agent call five tools for one approved plan. A separate executor holds the project files and the runner credential.
+
+## Configure the launcher
+
+Use the workspace-enabled `cells-mcp` binary as the command for a local stdio server with no arguments. An operator must provision a service submitter and its private credential directory. Set the following values in the launcher's environment, substituting your provisioned paths, name and private controller address.
+
+```sh
+CELLS_TASK_MODE=submit
+CELLS_RUNNER_DIR=/private/api-agent
+CELLS_RUNNER_PRINCIPAL=agent
+CELLS_API_ADDRESS=192.0.2.10:7446
+```
+
+The address above is an example for documentation. Despite the `RUNNER` variable names, use the **submitter** identity here. Keep the executor's files and credentials out of the agent's environment. The server checks its identity and grant at startup.
+
+## Discover the plan
+
+Call `cell_task_info` with `{}`. Check the project, revision, runner, ordered scripts and outputs. Keep `plan_sha256` exactly as returned. Use the plan digest for submission. The archive's `sha256` covers only the source.
+
+## Submit a task
+
+Call `submit_cell_task` with a fresh task ID, the approved digest and [resources](/docs/reference/limits). The following values are illustrative. Replace both the task ID and digest before use.
+
+```json
+{
+  "task_id": "497cc836f8e84677a23c16dc956dbe30",
+  "plan_sha256": "11f01d29e385bc3a45441ab28c07c44c27443554376f6d99dcf8fb8dafe14670",
+  "resources": { "class": "nano", "image": "busybox", "ttl": 120 }
+}
+```
+
+Save the request before sending it. Generate the ID from 16 random bytes encoded as lowercase hex. An identical submission returns the existing task. Reusing that ID with a different plan or resource request cannot launch another Cell.
+
+The submitter cannot select a host, supply an owner, change a script or pass arbitrary shell commands. Placement preview is a separate runner mode.
+
+## Read history and status
+
+- `list_cell_tasks` takes `{}` for the first page. If the response contains `next_before`, pass its value as `before` on the next call. Newest submissions appear first.
+- `cell_task_status` takes a task ID and returns the current [state](/docs/tasks/lifecycle), recent events and any retained report. After reconnecting, use the original ID.
+
+```json
+{ "task_id": "497cc836f8e84677a23c16dc956dbe30" }
+```
+
+## Cancel queued work
+
+Call `cancel_cell_task` with the same single-field input while the task is queued. Only the original submitter can cancel. If an executor claimed the task first, check its status. Closing the MCP connection won't stop a running task.

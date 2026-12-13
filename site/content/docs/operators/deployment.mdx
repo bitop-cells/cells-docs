@@ -1,0 +1,39 @@
+---
+title: Private deployment
+description: Connect the controller, executor, compute hosts and personal portal for a small trusted deployment.
+---
+
+Keep the control plane on a private network. The personal portal is the browser entry point for members. The documentation site is a separate static application and never needs controller credentials.
+
+## Assign responsibilities
+
+- **Controller and PostgreSQL** hold grants, task state, ownership and operation records. Configure a private placement inventory, authenticated worker links and distinct client identities.
+- **Compute hosts** run the worker agent and managed microVM images. Check that each selected host supports the managed file helper. The controller advertising `chunks-v1` confirms its API capability only.
+- **Executor** runs independently of the coding agent. It needs the reviewed archive, a persistent private journal and a dedicated service runner. Protect the journal across restarts.
+- **Submitter** connects a single coding agent to an approved plan through [MCP](/docs/agents/mcp).
+- **Portal** signs members in and requests their task history over private mutual TLS. Keep the controller API, worker gateway, database, storage and workstation console off public routes.
+
+## Approve one plan
+
+[Prepare the archive and print its plan](/docs/agents/projects). Review the scripts and artifact names. Add a stable `project` label to the printed metadata. Keep the revision, source hash, runner, steps, artifacts and plan digest intact.
+
+Set `CELLS_TASK_GRANTS` to the path of a private JSON array on the controller. Each entry associates a member principal (`owner`), a service submitter (`agent`), an expiration in Unix seconds (`expires_at`) and the reviewed `plan`. The controller validates the roster and plan on startup. Each agent and runner can belong to one grant. A member can have several agents.
+
+## Start the executor
+
+Use the workspace build, a runner with `task_worker` and `chunks-v1`, and the approved project directory with permissions `0700`. Set `CELLS_API_ADDRESS` in the service environment to the private controller socket address. Leave `CELLS_TASK_MODE` unset.
+
+```sh
+CELLS_PROJECT_DIR=/private/new-project \
+CELLS_RUNNER_DIR=/private/api-builder \
+CELLS_RUNNER_PRINCIPAL=builder \
+  target/project/debug/cells-mcp task-worker
+```
+
+Run the executor under supervision. It locks the project directory, claims one task at a time and records operation IDs before launch. Restore its original storage after interruption. Avoid replacing the executor with an empty directory when cleanup is uncertain.
+
+## Check a private rollout
+
+Use a disposable [fixture](/docs/agents/projects). Check that the approved submitter can run it, a second account cannot read it and the original owner can verify both output and deletion. Test [sign-in and session isolation](/docs/operators/identity) privately before enabling browser traffic.
+
+Back up PostgreSQL and protect executor files separately. Practice restoring the ledger and matching the original request IDs before enabling additional workloads.

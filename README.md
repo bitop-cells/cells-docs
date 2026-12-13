@@ -5,6 +5,10 @@ an isolated environment with a resource budget, an owner and an expiration time.
 The agent can finish its task without receiving host credentials or managing a
 VM's internals. Operators can see what is running, why, and for whom.
 
+The [Fumadocs site](site/README.md) contains the public guides for developers,
+agents and operators. Build and publish from `site/` only. The engineering
+records in the rest of this repository stay private.
+
 See the [product direction and next milestones](DIRECTION.md) for how coding
 agents, people following their work and platform admins use the same system.
 

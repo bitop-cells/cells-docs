@@ -1,0 +1,8 @@
+/* Shared Bitop Cells site colors. Keep this file identical in both consumers. */
+:root {
+  --cells-ink: #0d1838;
+  --cells-surface: #f8faff;
+  --cells-accent: #2455e6;
+  --cells-line: #dbe2f0;
+  --cells-muted: #52617d;
+}

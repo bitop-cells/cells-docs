@@ -84,8 +84,9 @@ read that result after a signed OIDC login with a temporary provider.
 Two owners and two agents exercised isolation. The current design supports
 one approved plan per submitter and one executor per dedicated runner.
 
-The next gates are a coordinated controller and identity upgrade, testing
-a disposable project on real microVMs, and a private portal rehearsal
-with Authentik. Public routing needs separate approval and successful
-private verification. Encrypted object storage, remote administration and
-a browser terminal remain separate work.
+In the December 13, 2026 private pilot, a separately started executor
+completed a submitted task on a real BusyBox microVM. The controller kept
+the report and verified deletion. This was a one-off run. A persistent
+executor, encrypted object storage, remote administration and a browser
+terminal remain separate work. Verify the mapped Authentik account and
+owner isolation privately before enabling a public route.
