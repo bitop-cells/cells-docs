@@ -142,8 +142,13 @@ design. This page separates live evidence from work still to do.
      returned NXDOMAIN. All four Cells, temporary units and credentials
      were removed. Controller-issued service grants, lifecycle integration
      and administrator visibility remain open.
-   - **Client to Cell.** Authorize temporary port forwards and previews.
-     Separate untrusted preview origins from the portal and its cookies.
+   - **Client to Cell.** The [RC11 Mac CLI](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.11)
+     served a one-use loopback text preview from one private AMD64 Cell.
+     A wrong token, foreign Host, Origin and cookie were refused. The
+     controller recorded one successful fetch. The listener closed and
+     the Cell was deleted. The [trial](VERIFICATION.md#local-operator-preview)
+     used an HTTP client. Browser compatibility, scoped port forwards and
+     interactive previews on separate origins remain open.
    - **Agent to Cell.** Provide typed, audited service access bound to the
      task, lease and generation. Revoke access on cancellation, expiry or
      deletion. Show administrators active services and their lifetime.
