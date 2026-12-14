@@ -24,6 +24,20 @@ The pilot still has 24 tools. The optional terminal is gated while the
 team verifies the Firecracker transport and guest kernel. A browser
 terminal for people is a separate Human access milestone.
 
+### Container Cells
+
+The planned [container provider](COMPUTE.md#container-cell-parity) will
+use the same Cell ID, API, CLI, MCP tools and workspace as a microVM.
+Users will choose the isolation type at launch. Existing requests will
+continue to select microVMs. A container-only worker cannot satisfy a
+microVM request. The planner already models both types. Live workers
+advertise microVMs only.
+
+Start with disposable, offline container Cells. Run the same lifecycle,
+resource accounting, reconnect, terminal and cleanup tests against both
+providers before enabling container placement. Verify network policy and
+revocation separately before allowing connected workloads.
+
 ### Member project streams RC34
 
 RC34 is deployed. Members can check one total for each project under

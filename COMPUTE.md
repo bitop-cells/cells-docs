@@ -48,6 +48,61 @@ The minimum provider contract is `describe`, `quote`, `prepare`, `start`, `inspe
 
 For a later container provider, CPU is a time quota, not a guest CPU topology; memory is a cgroup limit, not guest RAM. Return the effective limits in the plan. Do not reinterpret a microVM request as permission to run in a shared kernel. Additional compute types may need new resource units; version the contract rather than forcing every device into a CPU multiplier.
 
+## Container Cell parity
+
+The proposed launch and preview field is `isolation`. Omitting it
+preserves `microvm`. An explicit `container` request needs approval
+for that isolation type and an enrolled worker with a verified OCI
+provider. Return the selected isolation and effective limits on preview,
+create, status and reconnect. A failed placement must never switch
+isolation. The field is a design proposal. Current launch tools do not
+accept it.
+
+A container shares the host kernel. Keep its writable layer and scratch
+space private to the allocation. Start with an unprivileged runtime,
+pinned image digests, a restricted system call profile, resource and
+process limits, no host mounts or runtime socket, and networking off.
+Bind the provider and immutable allocation identity to every generation.
+Refuse any worker that cannot enforce a requested limit. Run these checks
+in the same disposable suite as the microVM provider.
+
+| Area | Required result for either provider |
+| --- | --- |
+| Placement | Preview predicts the selected worker's cost. Reject an unsupported type or exhausted shared pool without creating an allocation. |
+| Ownership | The same runner and member rules apply to IDs, inventory, events and quota. A second runner cannot attach. |
+| Interactive tools | Commands, processes, file transfer, sync and PTY sessions work through the existing interfaces. A fresh client recovers by Cell ID. |
+| Lifecycle | Stop preserves the allocation. Start advances generation. Old requests fail. Expiry and deletion remove processes, mounts, writable storage and any network attachments. Release quota only on proof of removal. |
+| Recovery | Restart the worker and controller during creation and deletion. Reconcile by allocation ID without double charging or losing cleanup work. |
+| Networking | Verify offline behavior first. Advertise internet, project DNS, private streams and previews only after the corresponding denial, expiry and withdrawal scenarios pass. |
+
+The pure planner models both types today. The managed launch request,
+controller placement filter and worker implementation still require
+changes. Existing Docker-based test fixtures simulate parts of a Cell
+and do not provide this backend.
+
+### Networking across providers
+
+Keep one project namespace and one policy engine. An agent should use
+the same project tools, directed TCP grants, private names, deadlines
+and withdrawal calls for any provider pair. Reuse the authenticated
+worker links, cross-worker relay, receipt history and stream counts.
+An unavailable observation must stay unknown. Report each relayed
+stream once when the two sides agree.
+
+Firecracker uses guest vsock sockets. A container adapter should attach
+a private network namespace to the worker proxy and bind its identity
+to the allocation and generation. The workload must never select its
+own identity or receive a host network, a runtime socket or a published
+port. Keep egress behind the same approval and destination checks.
+A provider that cannot enforce a requested network mode must refuse it.
+
+Test container to container and both directions between a container
+and a microVM, on one worker and across workers. Verify permitted DNS,
+repeated connections, TCP half-close, denial of reverse paths and wrong
+ports, and prompt shutdown on withdrawal, expiry, restart and worker
+disconnect. Confirm cached addresses and stale generations cannot
+restore a grant. Repeat the proxy and loopback preview checks separately.
+
 ## Tests before a live rollout
 
 - Refuse a microVM on a container-only host even if it has spare capacity.
