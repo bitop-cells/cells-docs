@@ -102,7 +102,7 @@ For a larger input, bring the file in with [chunked transfers](/docs/agents/comp
 These limits apply only to [project connections](/docs/agents/compute#connect-project-members), a scoped pilot for a separately approved dedicated runner.
 
 - Ubuntu 24.04 on a private AMD64 host. Every member is launched with `network` set to `project`, which excludes public HTTPS access.
-- All members of the project run on the same worker. The agent cannot choose the worker. Connections across workers are not available.
+- All members of the project run on the same worker by default. The agent cannot choose the worker. Members on different workers connect only under the [two-worker opt-in](#two-worker-projects).
 - Each allowance lasts 5 to 300 seconds. Every member's lease must outlast it. There is no automatic renewal.
 - One allowance per project at a time. It holds 1 to 32 unique directed rules between distinct members.
 - Each rule names one TCP port from 1,024 to 65,535, excluding 3128.
@@ -110,6 +110,18 @@ These limits apply only to [project connections](/docs/agents/compute#connect-pr
 - Each connection can send up to 32 MiB and receive up to 128 MiB. Both limits include the two-byte header on each frame. It closes after 45 seconds without traffic.
 - A source Cell can hold 10 connections at once and a worker 16. A busy worker can refuse a connection.
 - No external access, inbound ports or UDP beyond the guest's loopback resolver.
+
+### Two-worker projects
+
+These limits apply from RC29 when an operator has opted one dedicated runner in to [two-worker links](/docs/agents/compute#connect-members-on-two-workers). The limits above still apply unless a line here is tighter.
+
+- Exactly two members, each on a different approved worker.
+- Exactly one directed TCP rule per allowance.
+- Three connections open at once on the link.
+- One two-worker allowance active on the controller at a time.
+- The controller ends TLS on each leg and can read the traffic. Use application TLS for sensitive data.
+- Losing either worker's control link closes the connections. A new allowance is needed afterwards.
+- Both workers confirm a withdrawal before the project accepts membership changes early. Otherwise wait for the expiry and the five-second margin.
 
 ## Queue and history
 

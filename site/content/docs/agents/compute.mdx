@@ -1,6 +1,6 @@
 ---
 title: On-demand agent compute
-description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or same-worker project connections on separately approved runners.
+description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or project connections on separately approved runners.
 ---
 
 Start with [your first Cell](/docs/first-cell) for a guided launch, or use this page as a tool reference. Your local agent launches one leased machine, runs shell commands in it across several tool calls and deletes it when finished. No project plan, digest or task ID is involved.
@@ -291,7 +291,7 @@ An isolated Cell has loopback only. Request `isolated` explicitly when you need 
 
 The [one-use service request](/docs/networking) belongs to approved task plans only. It does not apply to on-demand Cells.
 
-A runner can receive one of two separate network approvals. [Public HTTPS access](#public-https-access) reaches public hosts on port 443. [Project connections](#connect-project-members) let members of one project reach each other on the same worker for a few minutes at a time. A runner cannot hold both.
+A runner can receive one of two separate network approvals. [Public HTTPS access](#public-https-access) reaches public hosts on port 443. [Project connections](#connect-project-members) let members of one project reach each other on the same worker for a few minutes at a time. An operator can also opt a runner in to [two-worker links](#connect-members-on-two-workers). A runner cannot hold both approvals.
 
 ## Public HTTPS access
 
@@ -371,7 +371,7 @@ To withdraw access for a runner, remove the approval and restart the controller.
 
 ## Connect project members
 
-> **Scoped pilot.** Use the matching RC27 worker and guest for private connections. An operator must approve them separately for one dedicated compute runner. They are not enabled on the standing pilot runner. Ask your operator before relying on them.
+> **Scoped pilot.** Use a project-capable worker and a compatible guest. An operator must approve them separately for one dedicated compute runner. They are not enabled on the standing pilot runner. A project stays on one worker by default. Linking members on two workers is a [separate RC29 opt-in](#connect-members-on-two-workers). Ask your operator before relying on either.
 
 With this approval, one member of a [project](#group-cells-by-project) can open TCP connections to another member for up to 300 seconds. For example, an `api` Cell can query PostgreSQL in a `db` Cell. The agent requests temporary rules with `connect_project`. Multiple connections can use the rules until access ends. Nothing stays open by default.
 
@@ -381,7 +381,7 @@ With this approval, one member of a [project](#group-cells-by-project) can open 
 2. Use Ubuntu on AMD64. Other images and architectures are refused.
 3. Group the Cells with `set_project`, for example `api` and `db` in a project called `store`.
 
-The controller places project Cells on an eligible worker and keeps consecutive launches on the same worker while it has capacity. The agent cannot choose the worker. Members on different workers cannot be connected, and `connect_project` is refused for them. Connections across workers are future work.
+The controller places project Cells on an eligible worker and keeps consecutive launches on the same worker while it has capacity. The agent cannot choose the worker. By default `connect_project` is refused when the members run on different workers. A runner with the [two-worker opt-in](#connect-members-on-two-workers) can connect two such members under tighter limits.
 
 ### Open a connection
 
@@ -422,6 +422,28 @@ psql -h db.store.cells.internal -p 5432 -U app -d shop -At -c 'SELECT count(*) F
 
 The destination service must accept connections on `127.0.0.1` inside its own Cell. Use `check_port` in the destination Cell before connecting from the source. A DNS answer confirms that the rule is visible. The application might still be starting. Keep database credentials in the guests. The machine running your agent, such as your Mac, gets no route, port or credential for either Cell.
 
+### Connect members on two workers
+
+> **Opt-in from RC29.** An operator must enable this for one dedicated runner on the controller and on both workers. Every other runner keeps the one-worker rule. Ask your operator whether it applies to your runner.
+
+The tool calls stay the same. Launch both members with `"network": "project"`, group them with `set_project` and call `connect_project` with the input shown above. The controller reads each member's current worker when it handles the request. Placement still prefers one worker, so two members usually share one and use the same-worker path.
+
+When the two members run on different approved workers, these rules apply.
+
+- The project has exactly two members and the request carries exactly one directed rule, such as `api` to `db` on port 5432.
+- Up to three connections can be open at once. Wait for one to close before opening a fourth.
+- One two-worker allowance can be active on the controller at a time.
+- The duration, port range, byte limits and idle timeout match a same-worker allowance.
+- No public port, route or address is added. The machine running your agent still gets no path to either Cell.
+
+The controller relays the traffic between the two workers. It ends TLS on each worker's leg and can read the application bytes in between. Use TLS inside your application for anything sensitive, and verify the server certificate in the client. A same-worker allowance keeps its traffic on that worker.
+
+A two-worker allowance depends on both workers holding their control link to the controller. If either link drops, open connections close and the allowance carries no more traffic. A restored link brings nothing back. Call `disconnect_project` with a fresh `request_id`, wait out the five-second margin and request a new allowance.
+
+Both workers confirm a withdrawal. If a `disconnect_project` reply is missing, send another with a fresh `request_id` or wait for the expiry and the five-second margin. Check `list_project_connections` before editing membership.
+
+A refusal reports a conflict and asks you to confirm that the members share a worker. On a runner without the opt-in, that requirement still holds.
+
 ### When access ends
 
 Access ends at the earliest of these moments.
@@ -429,8 +451,9 @@ Access ends at the earliest of these moments.
 - `expires_at` passes. There is no automatic renewal.
 - The agent calls `disconnect_project` with a fresh `request_id`, the project name and its revision. A confirmed reply has `expires_at` set to 0 and an empty rule list.
 - A member stops, restarts, is deleted or reaches the end of its lease.
+- For a two-worker allowance, either worker loses its control link to the controller.
 
-Open connections close when access ends.
+Open connections close when access ends. No permission stays behind for a later request.
 
 If an operator removes network approval, new allowances are refused. A runner that still owns the project can call `disconnect_project` to close existing access. Removing approval alone does not close an open connection. Status, stop and delete remain available. Starting a project Cell, running commands and transferring files require current approval.
 
@@ -440,9 +463,13 @@ If a `connect_project` or `disconnect_project` reply is lost or uncertain, never
 
 ### What has been tested
 
-Two Ubuntu VMs on one worker completed four consecutive connections to a test service. A client closed its write side and still received the complete HTTP response. The reverse DNS lookup and a different port were denied. Both explicit withdrawal and automatic expiry ended an open stream and blocked the old name and address while the service stayed healthy. The operator then removed the temporary approval.
+**Live VMs on one worker.** Two Ubuntu VMs on one worker completed four consecutive connections to a test service. A client closed its write side and still received the complete HTTP response. The reverse DNS lookup and a different port were denied. Both explicit withdrawal and automatic expiry ended an open stream and blocked the old name and address while the service stayed healthy. The operator then removed the temporary approval.
 
-An isolated acceptance test ran a three-service application, a web frontend calling an API that queried a private, disposable PostgreSQL database. Every name lookup, connection and withdrawal went through the worker's actual relay code. The test simulated the VM endpoints on one machine and used no live VMs, deployment or credentials. It shows the relay's behavior and gives no access to the feature on your runner.
+**Live VMs on two workers.** In the RC29 trial, two Ubuntu Cells on separate workers used one temporary rule. Four consecutive connections succeeded. The server also returned a complete HTTP response after the client finished writing. Reverse DNS and a different port were denied. Withdrawal and expiry each ended an open stream and blocked both the name and the previous address while the service stayed up. Both Cells were deleted and the temporary permission was removed.
+
+**Isolated test on one machine.** An isolated acceptance test ran a three-service application, a web frontend calling an API that queried a private, disposable PostgreSQL database. Every name lookup, connection and withdrawal went through the worker's actual relay code. The test simulated the VM endpoints on one machine and used no live VMs, deployment or credentials. It shows the relay's behavior and gives no access to the feature on your runner.
+
+**Isolated tests of the two-worker path.** For RC29, a disposable stack paired two worker links through a real controller. One suite repeated three streams through the real worker connectors, then verified withdrawal and the loss of a control link. Another ran the controller, the MCP launcher and both links together and moved 40 kB in each direction. Both workers acknowledged the close and no assignment or hold remained. These tests used disposable identities and simulated the VMs and their supervisors. They cover no live VMs or deployed services.
 
 ## Limits to remember
 
@@ -452,5 +479,6 @@ An isolated acceptance test ran a three-service application, a web frontend call
 - Disconnecting leaves the Cell running until deletion or expiry.
 - Public HTTPS access needs an approved runner, a valid worker policy and Ubuntu on AMD64. It reaches only public IPv4 addresses on port 443.
 - Project connections need a separately approved runner and members on one worker. Each allowance lasts 5 to 300 seconds with no automatic renewal.
+- A two-worker link needs a further operator opt-in. It covers two members, one rule and three connections at once, and the controller can read its traffic.
 
 For approved, repeatable checks with reports that outlive the chat, use [controller-managed tasks](/docs/agents/mcp) instead.

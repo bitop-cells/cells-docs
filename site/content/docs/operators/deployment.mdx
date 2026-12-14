@@ -78,6 +78,36 @@ Use a dedicated runner with a linked member and enough quota for the whole group
 4. In a disposable project, [open a single directed rule](/docs/agents/compute#connect-project-members). Check repeated requests, a denied reverse lookup and the wrong port. Hold a connection open during withdrawal and verify that both DNS and the old address stop working while the destination service stays healthy.
 5. Verify automatic expiry separately. Delete the test Cells, check disk and unit removal, retire the project and confirm quota release. Remove any temporary approval and worker setting.
 
+### Enable two-worker project connections
+
+By default every project connection stays on one worker. From RC29 you can let one dedicated runner connect two members that run on two approved workers. The controller relays that traffic and can read it, so tell the people using the runner to encrypt sensitive data with TLS inside their applications.
+
+Check these prerequisites first.
+
+- Both workers passed the [same-worker upgrade](#upgrade-a-private-project-worker) and its checks.
+- The controller, both supervisors, both worker links and the guest bundle come from the same verified RC29 release.
+- The runner is dedicated, linked to a member and already holds the `project` approval with quota for both members.
+- No project Cells or open grants remain from an earlier release.
+
+Then roll out in this order.
+
+1. Drain both workers and install the matching supervisor, worker link and guest image on each. Keep the worker profile disabled during the install.
+2. Deploy the controller with the existing roster. Leave the two-worker setting unset and confirm that same-worker connections still pass.
+3. Enable the worker profile on both workers and verify that each reports project capacity under its own enrolled identity.
+4. Set `CELLS_RELAY_RUNNER` on the controller to the label of the one dedicated runner and restart it. The setting accepts a single runner. No new public port or host selection appears.
+5. In a disposable project, place one member on each worker. Placement prefers one worker, so arrange capacity for the split and confirm where each member landed. Open one directed rule and check repeated requests, three connections at once, a refused second rule and a denied reverse lookup.
+6. Hold a connection open during `disconnect_project` and confirm that both workers acknowledged the close. Repeat with an interrupted control link on one worker and verify that the stream ends and a reconnect restores nothing.
+7. Delete the test Cells, check disk and unit removal on both workers, retire the project and confirm quota release.
+
+To withdraw the opt-in, close access before changing software.
+
+1. Have the runner call `disconnect_project` and confirm that `list_project_connections` is empty. For an urgent cutoff, stop a member or disable the profile on either worker.
+2. Delete both project Cells and confirm cleanup on each worker.
+3. Unset `CELLS_RELAY_RUNNER` and restart the controller. This turns off the data path on the existing worker gateway and returns every runner to the one-worker rule.
+4. Disable the worker profile wherever project networking is no longer wanted and remove the runner's `project` approval if it was temporary. Only then restore an older supervisor, link or controller.
+
+Removing the runner's approval alone leaves an open grant in place until its cutoff or expiry.
+
 ## Approve one plan
 
 [Prepare the archive and print its plan](/docs/agents/projects). Review the scripts and artifact names. Add a stable `project` label to the printed metadata. Keep the revision, source hash, runner, steps, artifacts and plan digest intact.
@@ -155,6 +185,6 @@ Open **Administration** to see which hosts accept launches, what capacity is ava
 ## Roll back a release
 
 1. Pause new launches and submissions. Preserve the current journals, roster and ledger. Drain affected workloads and confirm cleanup before switching to a release that cannot manage them.
-2. Disconnect project rules and release project and internet Cells before downgrading the clients, workers or controller. Check actual usage and outstanding requests in [fleet management](/docs/operators/management).
+2. Disconnect project rules and release project and internet Cells before downgrading the clients, workers or controller. For a two-worker opt-in, follow the [withdrawal order](#enable-two-worker-project-connections) on both workers. Check actual usage and outstanding requests in [fleet management](/docs/operators/management).
 3. If removing workspace support, withdraw its gateway route first and restore the previous portal. Revert the launcher before the controller. Restore a compatible roster and grant file before starting older binaries. Older versions can reject unknown fields at startup.
 4. Restore verified image digests and the corresponding worker and guest versions. Preserve ledger history. Check host admission, personal access, a denied cross-account read and a disposable Cell lifecycle before resuming normal use.

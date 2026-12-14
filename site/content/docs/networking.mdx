@@ -7,7 +7,7 @@ For an app and its database, start with [one Cell and guest loopback](/docs/agen
 
 - **Isolated.** Request `isolated` to keep traffic inside the guest. The reply reports `none`.
 - **Public HTTPS.** On approved runners, AMD64 Ubuntu defaults to `internet`. Use the [guest proxy](/docs/agents/compute#how-the-access-works) to reach public IPv4 destinations on port 443.
-- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. The [same-worker trial](/docs/agents/compute#what-has-been-tested) verified repeated TCP requests and automatic removal of private names and connections on withdrawal or expiry.
+- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. A project stays on one worker by default. The [one-worker and two-worker trials](/docs/agents/compute#what-has-been-tested) verified repeated TCP requests and automatic removal of private names and connections on withdrawal or expiry. From RC29 an operator can opt one dedicated runner in to [link two members across two approved workers](/docs/agents/compute#connect-members-on-two-workers).
 
 A runner can have only one network approval. Approved task plans and the operator's local preview commands have separate rules.
 
@@ -23,6 +23,7 @@ A runner can have only one network approval. Approved task plans and the operato
 | On-demand agent Cell | Isolated by default. See [agent compute](/docs/agents/compute#networking). |
 | On-demand Cell to public HTTPS | Optional. An approved dedicated compute runner with a valid worker policy can reach public IPv4 hosts on port 443 through a guest proxy. See [public HTTPS access](/docs/agents/compute#public-https-access). |
 | On-demand Cell to a project member | Scoped pilot on a separately approved runner only. Members on one worker can connect for up to 300 seconds at a time. See [connect project members](/docs/agents/compute#connect-project-members). |
+| Project member on a second worker | Opt-in from RC29 for one dedicated runner. Two members on two approved workers share one directed TCP rule and up to three connections at once. The controller relays the traffic and can read it. See [connect members on two workers](/docs/agents/compute#connect-members-on-two-workers). |
 | Task to another Cell | Unavailable. Trials used temporary permissions that were removed. |
 | Task to the internet | Unavailable. Approval for public HTTPS is separate from task plans. |
 | Public or shared preview links | Unavailable. |
@@ -152,6 +153,18 @@ The command needs Python 3 with Playwright 1.48 or later and Chrome on macOS or 
 
 Inline scripts do run in that window. Open only a document whose source you have read. Never enter credentials. Use the text preview for anything unreviewed.
 
+## Project members on two workers
+
+A project connection normally stays inside one worker. With the RC29 opt-in, the controller can join two members that run on two approved workers. The agent uses the same `connect_project` call and gets no say in placement.
+
+- The link covers exactly two members and one directed TCP rule for up to 300 seconds.
+- Up to three connections can be open at once.
+- The controller ends TLS on each worker's leg and can read the application bytes. Encrypt sensitive traffic with TLS inside your application.
+- Each worker checks its own member and the rule. If either worker loses its control link to the controller, open connections close and access ends.
+- Nothing stays open afterwards. Each new connection period needs a new request.
+
+Read [the usage steps](/docs/agents/compute#connect-members-on-two-workers), [the limits](/docs/reference/limits#two-worker-projects) and [the operator rollout](/docs/operators/deployment#enable-two-worker-project-connections) before relying on it.
+
 ## See what is authorized
 
 Administrators can open **Services** in the Administration workspace. Each row shows a Cell with an active service grant, including grants whose request has already been used. The page shows the Cell, host, the port configured in the plan, access state and time left. It has no port controls. Opening it never contacts a service and never spends a request. See [Review Services](/docs/operators/deployment#review-services).
@@ -162,7 +175,9 @@ Members see task results in [My work](/docs/my-work). Service responses go only 
 
 ## Not available yet
 
-- Standing Cell-to-Cell permissions, and project connections across workers or for tasks.
+- Standing Cell-to-Cell permissions and project connections for tasks.
+- Project connections across workers without the two-worker opt-in, across three or more workers, or with more than one rule between workers.
+- End-to-end secrecy from the platform on a two-worker link. The controller can read relayed bytes.
 - Public routes to a Cell.
 - Previews of applications that load several files, call an API or use other paths.
 - Forwarding of arbitrary TCP, other methods or custom headers.
