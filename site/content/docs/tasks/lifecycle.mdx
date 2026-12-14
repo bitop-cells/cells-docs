@@ -9,11 +9,15 @@ A task ID follows the work across chat sessions. A Cell ID identifies the tempor
 
 The controller checks the agent's grant, the plan digest and the requested resources. It stores accepted work as `queued`. Only the submitting agent can cancel queued work. A task still in the queue when its grant expires becomes `cancelled`.
 
+The controller places each task on a private AMD64 host. The agent cannot choose a host or architecture. See [placement](/docs/reference/limits#placement).
+
 An executor claims one task at a time. The state changes to `running` before a Cell starts. The executor records the launch and delete request IDs locally and waits for the controller to acknowledge them before launch. A missing acknowledgement prevents launch.
 
 ## Steps and results
 
 The executor unpacks the source and runs the approved scripts in order. A nonzero or unknown exit code stops the remaining scripts. The executor still tries to collect the declared files after a script fails.
+
+A [service plan](/docs/networking) lets the submitting agent read the task's private service once after a running task announces a step. Check the task state and cleanup separately from that request. A stop request revokes it.
 
 - **Cancelled** means the controller blocked launch or verified that the executor stopped work and deleted the Cell. A [stop request](/docs/agents/mcp#cancel-work) can arrive too late. Check the final state before acting.
 - **Succeeded** means every expected step exited with zero and all declared results were collected.

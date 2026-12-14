@@ -139,7 +139,7 @@ permissions and disposable Cells. Their test routes have been removed.
 | Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
 | Client to Cell | One-use, text-only loopback preview verified. |
 | Agent to Cell | One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
-| Automatic service registration and removal | Pending. Service permissions already disappear from inventory on stop or expiry. |
+| Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. Automatic peer DNS registration remains open. |
 | Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. Traffic monitoring remains open. |
 | Interactive application previews | Pending. |
 | Scoped port forwarding | Pending. |

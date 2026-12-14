@@ -5,7 +5,7 @@
     "---Agents---",
     "agents/mcp", "agents/projects",
     "---Tasks---",
-    "tasks/lifecycle", "tasks/recovery",
+    "tasks/lifecycle", "tasks/recovery", "networking",
     "---Operators---",
     "operators/deployment", "operators/identity",
     "---Reference---",

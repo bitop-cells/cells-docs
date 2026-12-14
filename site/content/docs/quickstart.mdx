@@ -30,3 +30,5 @@ Open <MyWork /> and look up the task ID, or ask your agent directly.
 For the [example check](/docs/agents/projects), expect `succeeded`, a zero exit code for `check.sh`, a `report.txt` containing `fixture passed` and `verified` cleanup.
 
 If a task stays queued, fails or returns `unconfirmed`, use the [recovery guide](/docs/tasks/recovery). A second task ID could run the same check twice.
+
+This example runs offline. If your check needs to read a server inside the Cell, see [private networking](/docs/networking).

@@ -19,6 +19,38 @@ Keep the control plane on a private network. The personal portal is the browser 
 
 Set `CELLS_TASK_GRANTS` to the path of a private JSON array on the controller. Each entry associates a member principal (`owner`), a service submitter (`agent`), an expiration in Unix seconds (`expires_at`) and the reviewed `plan`. The controller validates the roster and plan on startup. Each agent and runner can belong to one grant. A member can have several agents.
 
+A grant is the whole scope of an agent's access.
+
+- The agent sees and submits only tasks for its owner and its one plan. It cannot read another project of the same owner.
+- A second project for the same member needs its own submitter, runner and executor directory.
+- After `expires_at` the agent loses access, queued tasks are cancelled and live output is withheld. A task already claimed can still finish and report.
+- The member keeps read access to past tasks.
+
+Approve a [service port](/docs/agents/projects#declare-a-service-port) only as a separate plan with its own grant and a short expiry. Remove that grant when the work ends.
+
+## Verify signed packages
+
+Each release package has a manifest with two detached signatures, Ed25519 and ML-DSA-65. The manifest binds the package digest to the source revisions it was built from. This covers the controller and portal images, the executor image, the desktop `cells-mcp` client and the operator CLI.
+
+1. Obtain both public keys through a separate trusted channel and pin them.
+2. Verify the manifest against the pinned keys and the revisions you reviewed.
+3. Compare the digest in the manifest with the bytes you will run. For an image, extract the binary and check it as well.
+4. After rollout, confirm that the running digest matches the manifest.
+
+For the macOS arm64 client, put only the downloaded executable in a fresh staging directory as `cells-mcp`. Run the verifier from a trusted `cells-mcp` checkout.
+
+```sh
+python3 -B deploy/executor_release.py --mac-arm64 --stage "$STAGE" \
+  --mcp "$MCP_COMMIT" --core "$CORE_COMMIT" --release "$MANIFEST" \
+  --verify-with "$PINNED_PUBLIC_KEYS"
+```
+
+A valid signature identifies the package. It does not authorize a task or prove what ran inside a Cell. Keep signing material out of every build context.
+
+## Place work
+
+Default placements use private AMD64 hosts. Keep ARM64 hosts in their own pool and request them explicitly by architecture. ARM64 Cells run with networking disabled, and the controller rejects other network modes for them. Task plans and placement previews never select ARM64. See [placement](/docs/reference/limits#placement).
+
 ## Start the executor
 
 Use the workspace build, a runner with `task_worker` and `chunks-v1`, and the approved project directory with permissions `0700`. Set `CELLS_API_ADDRESS` in the service environment to the private controller socket address. Leave `CELLS_TASK_MODE` unset.
@@ -32,8 +64,32 @@ CELLS_RUNNER_PRINCIPAL=builder \
 
 Run the executor under supervision. It locks the project directory, claims one task at a time and records operation IDs before launch. Restore its original storage after interruption. Avoid replacing the executor with an empty directory when cleanup is uncertain.
 
+A service plan needs a dedicated executor that honors stop requests. Keep it separate from the executor for the standing offline plan.
+
+## Review Services
+
+A portal administrator can open **Services** in the Administration workspace. A paired workstation manager sees the same page. Operators and viewers do not.
+
+Each row shows a running task with a private service grant. Check the Access column to see whether the request was used.
+
+| Column | Meaning |
+| --- | --- |
+| Cell and Host | Where the task is running. |
+| Request | Always `GET /` on port 8080. |
+| Scope | Always Private. |
+| Access | **One request left** or **Consumed**. |
+| Expires in | Time until the permission ends. |
+
+- The page reads a controller snapshot every five seconds. It never contacts a guest and never spends the agent's request.
+- **Consumed** means a request was recorded. The outcome can still be unknown. Neither state proves that the server works.
+- A stop request removes the row from the next snapshot. So does expiry.
+- If refreshes fail, the page keeps the last list and shows access as **Unknown**. **Retry** only reads the list again.
+- The controller returns an error instead of a partial list.
+
+The list is empty while only offline plans are granted. An unexpected row means a service grant is active. Check its expiry and the grant roster.
+
 ## Check a private rollout
 
-Use a disposable [fixture](/docs/agents/projects). Check that the approved submitter can run it, a second account cannot read it and the original owner can verify both output and deletion. Test [sign-in and session isolation](/docs/operators/identity) privately before enabling browser traffic.
+Use a disposable [fixture](/docs/agents/projects). Check that the approved submitter can run it, a second account cannot read it and the original owner can verify both output and deletion. Confirm that **Services** is empty for an offline plan. Test [sign-in and session isolation](/docs/operators/identity) privately before enabling browser traffic.
 
 Back up PostgreSQL and protect executor files separately. Practice restoring the ledger and matching the original request IDs before enabling additional workloads.

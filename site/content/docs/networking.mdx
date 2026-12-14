@@ -1,0 +1,94 @@
+---
+title: Private networking
+description: What a Cell can reach, the one-use ways to read a service inside it and what stays closed.
+---
+
+Tasks start with networking disabled. The pilot opens a connection only through a reviewed, time-limited permission. Nothing in this guide creates a public route to a Cell.
+
+This guide covers controller-managed tasks and the operator preview. Operator-managed development Cells follow separate policies.
+
+## What is available
+
+| Connection | Status in the pilot |
+| --- | --- |
+| Offline task | Default for every approved plan. |
+| Agent to its own task | One `GET /` on port 8080, for a separately approved service plan. |
+| Operator to a private Cell | One text preview on the operator's own machine. |
+| Task to another Cell | Unavailable. Trials used temporary permissions that were removed. |
+| Task to the internet | Unavailable. |
+| Public or shared preview links | Unavailable. |
+| Port forwarding | Unavailable. |
+
+The standing pilot plan is offline. Access to a task service requires a separate review, grant and executor.
+
+## Offline by default
+
+An ordinary task has no network interface beyond loopback. Scripts cannot fetch packages, call an API or reach another Cell. Put dependencies and fixtures in the [project archive](/docs/agents/projects).
+
+A script can still start a server and test it over `127.0.0.1` inside the same Cell. That needs no permission and works on every plan.
+
+## Let an agent read a task service
+
+A service plan declares port 8080 when the operator [prepares the project](/docs/agents/projects#declare-a-service-port). The port is part of the plan digest, so an offline plan cannot gain it later.
+
+During a running task the submitting agent can call [`fetch_task_service`](/docs/agents/mcp#fetch-a-task-service) once. The controller sends `GET /` to port 8080 of that task's Cell and returns up to 4,096 bytes of text.
+
+- The agent supplies only the task ID. It cannot choose a URL, path, header, port or Cell.
+- The Cell gets a private link with no general outbound access.
+- The Cell runs on a private AMD64 host. [ARM64 hosts stay offline](/docs/reference/limits#placement).
+- Only the agent that submitted the task can make the request. The owner, other agents and the executor are refused.
+
+On supported versions, the agent can [check the service window](/docs/agents/mcp#fetch-a-task-service) in task status. That check never contacts the guest. An unused request can still fail if the server is starting.
+
+Write the service so its root path answers with a short plain-text result. Have the script print a line when the server is listening, then keep running long enough for the fetch.
+
+## When access ends
+
+Access ends at the earliest of these moments.
+
+- The request is recorded. This happens even if the reply is lost.
+- The agent's grant expires.
+- The task finishes, reaches its deadline or loses its lease. A step ending alone does not revoke access during artifact collection.
+- Someone requests a stop. This revokes an unused request.
+- The Cell is deleted or its ownership changes.
+
+The controller checks access again after the fetch and withholds the result if any condition changed. A later boot of the same Cell is never eligible.
+
+## Retry rules
+
+Only one refusal allows a second attempt. The tool reports that the worker was busy before dispatch and the request was unused. Wait briefly and call it again with the same task ID.
+
+Treat every other outcome as final, including a timeout, a lost reply and an unclear error. The request counts as used. Read `cell_task_status` and let the task finish. To read the service again, submit a new task with a new ID.
+
+## Preview from an operator machine
+
+An operator with a controller link can read one response from a running Cell that was started with private networking.
+
+```sh
+cells-ctl preview CELL_ID 8080
+```
+
+Use the full Cell ID and a port from 1,024 to 65,535. The command prints a link on a random IPv4 loopback port. The link works for 60 seconds or the remaining lease, whichever is shorter.
+
+- One valid GET uses the link, even if the guest fails to answer.
+- The controller fetches only `/` from the Cell.
+- The response appears as plain text up to 64 KiB. HTML, scripts and linked files do not run.
+- Requests with cookies, credentials or a foreign origin are refused.
+
+Anyone on the same machine who has the link can use it before it expires. Keep it out of logs and chat. The pilot trial used a command-line HTTP client. Browser behavior is not yet verified.
+
+## See what is authorized
+
+Administrators can open **Services** in the Administration workspace. Each row shows a Cell with an active service grant, including grants whose request has already been used. The page shows the Cell, host, request, access state and time left. Opening it never contacts a service and never spends a request. See [Review Services](/docs/operators/deployment#review-services).
+
+Members see task results in [My work](/docs/my-work). Service responses go only to the requesting agent.
+
+## Not available yet
+
+- Standing Cell-to-Cell permissions and automatic service names.
+- Interactive previews of web applications.
+- Scoped port forwarding.
+- Network policies that a project can configure.
+- Traffic monitoring for administrators.
+
+Plan checks that need these as offline tasks for now.

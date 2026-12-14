@@ -9,15 +9,30 @@ The screenshots below use fictional tasks and an example account.
 
 ## Find a task
 
-The list starts with the newest submissions. Search by project, agent, step, revision or task ID. Search and filters apply to the current page of up to 100 tasks. Select **Older tasks** to continue.
+Each page loads up to 100 tasks, newest submissions first. The list sorts them into three groups.
 
-- **Needs attention** includes failed tasks and any uncertain result or cleanup.
+- **Needs attention** includes failed tasks and any uncertain result or cleanup. A passing task with unconfirmed cleanup appears here.
 - **In progress** shows queued and running work.
 - **Finished** includes successful and cancelled tasks that need no attention.
 
+Choose a group in the sidebar to show only that group. Search by project, agent, step, revision or task ID.
+
+## Filter by project
+
+Choose a name under **Projects** to show one project. On a phone, use the **Project** picker. A dot marks a project with a task that needs attention. Choose **All projects** to return to the full list.
+
+With a project selected, each row leads with its submission time to the second. This keeps repeated runs of one revision apart.
+
+- Counts beside each group and project describe the loaded page only. They are not totals for your whole history.
+- Your project, group and search stay selected while you move between **Older tasks** and **Newer tasks**.
+- A project with no tasks on the current page can still have tasks on another page.
+- **Clear filters** resets all three. Reloading the page also resets them.
+
+The duration on a finished row counts from submission, so it includes time in the queue.
+
 Select a task to open its details. **Copy task link** saves a direct link to this record. Anyone opening it still needs permission to view the task.
 
-<img src="/work-list.png" width="2400" height="1886" loading="lazy" alt="Example workspace with five tasks, including a running integration test and a failed link check." />
+<img src="/work-list.png" width="2400" height="1694" loading="lazy" alt="My work groups five tasks by status, with project filters and a failed link check needing attention." />
 
 ## Follow a running script
 
@@ -39,6 +54,8 @@ Look for **Cancelled** and check the environment. **Cell released** confirms del
 4. Check [cleanup](/docs/tasks/lifecycle#cleanup) separately. A passing check can still need an operator's attention.
 
 Keep any text you need before the seven-day report window ends. The task record remains after the report expires.
+
+A [one-use service response](/docs/networking) goes to the requesting agent and does not appear here. Declared result files are the durable record of a run.
 
 <img src="/work-detail.png" width="2400" height="1994" loading="lazy" alt="Example API task showing a timeline, two passing steps and a text report for 24 endpoints." />
 

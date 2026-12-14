@@ -116,12 +116,20 @@ The controller permits this exception only for a cooperative task with
 the journaled launch key, generated job name, approved resources and a
 private AMD64 site. The guest has a private link without general egress.
 
+The original submitter's `GET /v1/tasks/{id}` can include
+`"service":{"port":8080,"access":"unused","expires_at":1797200000}`
+while the service qualifies for the inventory below. Task status and
+service metadata share one read-only snapshot. The field is absent
+on lists, member reads and write replies. Older versions omit it too.
+The agent receives no host, Cell address or response body from discovery.
+Neither access value proves readiness or authorizes a retry.
+
 Wait for the approved script's readiness signal. Send the task ID as
 `Idempotency-Key` with the empty JSON object. The controller selects
 the current assignment, checks the runner's launch and ownership records,
 and requests `GET /` on port 8080 of generation 1. The caller supplies
 no URL, headers, port or Cell reference. The controller rechecks access
-after dispatch. The grant, task, step and lease must still be active.
+after dispatch. The grant, task and lease must still be active and a step must have been announced.
 Cancellation, deletion or lost ownership withholds the result.
 
 A successful reply contains `task_id`, `plan_sha256`, `port` and
@@ -143,7 +151,7 @@ request. It returns `observed_at` in Unix seconds and a `services` array.
 Each entry has only `cell_id`, `host`, `port` (8080), `access` and
 `expires_at`. The earliest of grant expiry, task expiry, task deadline
 and launch lease wins, rounded down to whole seconds. Only a matching
-active service grant, running step, ownership and assignment qualify.
+active service grant, running task with an announced step, ownership and assignment qualify.
 A stop request immediately removes the entry from subsequent snapshots.
 
 `unused` means no request was recorded at observation time. A recorded

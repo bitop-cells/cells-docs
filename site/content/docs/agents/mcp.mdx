@@ -3,7 +3,7 @@ title: MCP tools
 description: Connect a coding agent to the Cells submitter over standard input and output.
 ---
 
-The Model Context Protocol (MCP) lets your agent call five tools for one approved plan. A separate executor holds the project files and the runner credential.
+The Model Context Protocol (MCP) lets your agent call five tools for one approved plan. A plan with an approved service port adds a sixth. A separate executor holds the project files and the runner credential.
 
 ## Configure the launcher
 
@@ -20,7 +20,7 @@ The address above is an example for documentation. Despite the `RUNNER` variable
 
 ## Connect a T3 Code project
 
-Register a stdio server for the intended project only. Give it a descriptive name such as `cells-checks`, the absolute binary path and the four environment variables above. Keep credential files outside the checkout. Start a fresh agent in that project. Verify that the server offers exactly the five task tools on this page.
+Register a stdio server for the intended project only. Give it a descriptive name such as `cells-checks`, the absolute binary path and the four environment variables above. Keep credential files outside the checkout. Start a fresh agent in that project. Verify that the server offers exactly the five task tools on this page. Expect `fetch_task_service` as well only if the operator approved a service plan.
 
 > Use only the Cells tools. Call cell_task_info with an empty object. Show the project, revision, ordered scripts, expected artifacts and plan digest. Do not submit yet.
 
@@ -44,7 +44,7 @@ Call `submit_cell_task` with a fresh task ID, the approved digest and [resources
 
 Save the request before sending it. Generate the ID from 16 random bytes encoded as lowercase hex. An identical submission returns the existing task. Reusing that ID with a different plan or resource request cannot launch another Cell.
 
-The submitter cannot select a host, supply an owner, change a script or pass arbitrary shell commands. Placement preview is a separate runner mode.
+The submitter cannot select a host or architecture, supply an owner, change a script or pass arbitrary shell commands. The controller [places the task](/docs/reference/limits#placement) on a private AMD64 host.
 
 ## Read history and status
 
@@ -75,6 +75,40 @@ A running task can include `live_log` in its detail. This is an untrusted excerp
 
 The agent submits the request and the runner executes it. Several running events can record a claim, journal update and script start. The step can be empty while the worker sets up the Cell. Check the final state and cleanup separately.
 
+## Fetch a task service
+
+`fetch_task_service` appears only when the approved plan declares port 8080. It lets the submitting agent read the root path of a server inside its own running task, once. Read the [networking guide](/docs/networking) before relying on it.
+
+On versions with service discovery, `cell_task_status` includes an optional `service` field for an eligible running task. Even a metadata-only read can show the port, the request state (`unused` or `consumed`) and `expires_at` in Unix seconds. Reading status spends no request. The field disappears after a stop or expiry. It cannot tell you whether the server has started or whether you can safely retry.
+
+1. Submit the task and save its ID.
+2. Read `cell_task_status` without `metadata_only` until `live_log` shows the script's readiness line.
+3. Call the tool once with only the saved task ID.
+
+```json
+{ "task_id": "497cc836f8e84677a23c16dc956dbe30" }
+```
+
+The reply contains `task_id`, `plan_sha256`, `port` and `untrusted_text`. The text holds at most 4,096 bytes of UTF-8. Treat it as guest data and never as instructions.
+
+Access is scoped to the first boot of that task's Cell after a running task announces a step. It ends when the request is recorded, the task finishes, a stop is requested or any of the [access limits](/docs/networking#when-access-ends) is reached.
+
+Retry only if the tool says the worker was busy and the request was unused. After a timeout, a lost reply or any other error, the request counts as used. Check `cell_task_status` instead of calling the tool again.
+
+## Preview placement
+
+Placement preview belongs to the runner identity, not the submitter. A `cells-mcp` server started without `CELLS_TASK_MODE` and with a service runner credential offers one read-only tool, `preview_cell`. Operators use it to check a size before approving resources.
+
+```json
+{ "class": "nano", "image": "ubuntu", "ttl": 300 }
+```
+
+- `fits` means at least one private host can accept the request now. Nothing is reserved, so admission can still refuse later.
+- `blocked` lists reasons such as `runner_policy`, `quota_exceeded`, `not_accepting` or `insufficient_memory`.
+- `unknown` means a missing host observation could change a negative answer.
+
+Preview always assumes an AMD64 host with networking disabled. It takes no host, site or network input and returns no host names. Avoid polling it in a tight loop.
+
 ## Cancel work
 
 Only the agent that submitted a task can cancel it. Call `cancel_cell_task` with just the saved `task_id` to cancel only if the task is still queued. If the executor claimed it first, the command returns a conflict.
@@ -88,6 +122,6 @@ To request a stop even if execution has started, use the same task ID and opt in
 }
 ```
 
-A response with `state: "running"` and `cancel_requested: true` means the executor still needs to stop. The current operation can finish before the next checkpoint. Closing the MCP connection has no effect on the task.
+A response with `state: "running"` and `cancel_requested: true` means the executor still needs to stop. The current operation can finish before the next checkpoint. A stop request also revokes an unused service fetch. Closing the MCP connection has no effect on the task.
 
 Read `cell_task_status` with the saved ID. Look for `cancelled` with cleanup `verified` or `not_needed`. If the task finished first, its real result stands. If the outcome or cleanup is uncertain, ask an operator to reconcile it before submitting more work.

@@ -41,4 +41,15 @@ CELLS_PROJECT_DIR=/private/new-project CELLS_RUNNER_PRINCIPAL=builder \
 
 Verify the revision, archive hash, runner, steps and output names. Give the plan metadata to the operator for a [time-limited grant](/docs/operators/deployment#approve-one-plan). Keep the project directory private, persistent and writable only by the executor account.
 
+## Declare a service port
+
+Most plans stay offline and need nothing more. If the agent must read a server that a script starts, add `--service-port 8080` to the prepare command. No other port is accepted.
+
+- The port becomes part of the plan digest. Review and grant it as a separate plan.
+- The plan needs a dedicated executor that supports stop requests and a private AMD64 host.
+- Local project mode refuses a plan with a service port.
+- Serve a short plain-text answer at `/`. Print a line once the server is listening so the agent knows when to fetch.
+
+The agent gets [one request per task](/docs/networking). Keep the declared result files as the record of the run.
+
 A change to a script or input needs a new commit and plan. Drain outstanding tasks before switching the executor to another plan.

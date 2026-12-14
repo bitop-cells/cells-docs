@@ -5,6 +5,18 @@ description: Recover after a disconnect, diagnose a failed check and avoid launc
 
 **Keep the original task ID.** Losing a reply tells you nothing about whether the controller accepted the task. A new ID requests fresh work.
 
+## When a retry is safe
+
+| Situation | What to do |
+| --- | --- |
+| Lost reply to a submission | Read status with the original ID. Sending the identical request again returns the same task. |
+| Lost reply to a cancellation | Read status with the original ID. Repeating the request adds nothing. |
+| Status read timed out | Read again. Status reads change nothing. |
+| Service fetch refused as busy and unused | Try once more after a short delay. |
+| Any other service fetch result | Do not retry. The request is used. |
+| Task or cleanup is `unconfirmed` | Stop and ask the operator to reconcile it. |
+| Task limit reached | Check `list_cell_tasks` and wait for queued work to finish. |
+
 ## The agent disconnected
 
 1. Reconnect the [submitter](/docs/agents/mcp) with the original identity. Call `cell_task_status` with the saved ID, or open [My work](/docs/my-work).
@@ -13,7 +25,7 @@ description: Recover after a disconnect, diagnose a failed check and avoid launc
 
 ## A task stays queued
 
-Ask the operator to check that the approved executor is online, has the same plan digest and can reach the controller. Each runner takes one claim at a time. Earlier work or a previous uncertain deletion can block the next claim. To withdraw queued work, use `cancel_cell_task` and check the state again.
+Ask the operator to check that the approved executor is online, has the same plan digest and can reach the controller. A [placement preview](/docs/agents/mcp#preview-placement) from the runner identity shows whether a private host can take the request. Each runner takes one claim at a time. Earlier work or a previous uncertain deletion can block the next claim. To withdraw queued work, use `cancel_cell_task` and check the state again.
 
 ## The task failed
 
@@ -26,6 +38,16 @@ If all scripts passed, inspect `missing`. Check the artifact name, size and dest
 Pause additional runs. Give the operator the task ID, revision, last known step and time. Keep credentials and private reports out of support messages.
 
 The operator should preserve the original executor directory and match the recorded launch and delete keys against the controller's operation ledger. Verify the exact Cell ID, generation, deletion evidence and quota reservation. A claim can become unconfirmed after the lease plus 180 seconds. The controller won't dispatch it a second time. A timeout by itself cannot prove cleanup.
+
+## A service fetch failed
+
+Read the tool's message before doing anything else.
+
+- **Worker busy and request unused.** Wait a few seconds and call `fetch_task_service` again with the same task ID. This is the only case that allows another attempt.
+- **Anything else.** The request counts as used, including after a timeout or a lost reply. Do not call the tool again. Check `cell_task_status` and let the task finish.
+- **No approved service.** The plan is offline. Ask the operator whether a [service plan](/docs/networking) is appropriate.
+
+Check the task state and cleanup separately from the fetch. Read the declared result files for the outcome. To read the service again, submit a new task with a new ID once the first one has ended.
 
 ## The report expired
 

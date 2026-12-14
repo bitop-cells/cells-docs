@@ -19,8 +19,9 @@ This guide covers controller-managed tasks. The controller keeps their history i
 - **I have an agent and an approved project.** [Run your first task](/docs/quickstart).
 - **I want to see what happened.** [Find a task in My work](/docs/my-work).
 - **I connect coding agents.** [Configure the MCP submitter](/docs/agents/mcp).
+- **My check needs a running server.** [Read the private networking guide](/docs/networking).
 - **I manage the service.** [Review the private deployment](/docs/operators/deployment) and [identity model](/docs/operators/identity).
 
 ## What fits in a Cell?
 
-Try a short, offline test that writes a small report. Scripts have ten seconds by default. Include fixtures and dependencies in the project. If your check needs to fetch packages or run a long compilation, review the [execution limits](/docs/reference/limits) before preparing it.
+Try a short, offline test that writes a small report. Scripts have ten seconds by default. Include fixtures and dependencies in the project. Tasks run without network access unless an operator approves a [one-use service plan](/docs/networking). If your check needs to fetch packages or run a long compilation, review the [execution limits](/docs/reference/limits) before preparing it.
