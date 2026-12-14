@@ -41,6 +41,12 @@ CELLS_PROJECT_DIR=/private/new-project CELLS_RUNNER_PRINCIPAL=builder \
 
 Verify the revision, archive hash, runner, steps and output names. Give the plan metadata to the operator for a [time-limited grant](/docs/operators/deployment#approve-one-plan). Keep the project directory private, persistent and writable only by the executor account.
 
+## Allow a longer offline test
+
+To prepare a project for a test that takes more than an hour, add `--max-lease-seconds 7200` to the prepare command. This is the only supported override. It changes the plan digest, so print the new plan and have the operator review it before use.
+
+This option requires a dedicated executor with support for longer leases and stop requests. The project must stay offline. You cannot combine this option with a service port or run the plan in local project mode. Check the [time budgets](/docs/reference/limits#two-hour-offline-tasks) before choosing a lease and a step limit.
+
 ## Declare a service port
 
 Most plans stay offline and need nothing more. If the agent must read a server that a script starts, add `--service-port 8080` to the prepare command. No other port is accepted.

@@ -7,6 +7,26 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Extended offline tasks
+
+Use the controller's isolated PostgreSQL test to check grant time at
+submission, claim and launch. Cover idempotent replay, queue ageing,
+a shorter replacement grant, exact resource matching, cooperative stop
+and an unconfirmed finish without receipts. The executor tests check
+the unchanged legacy digest, service exclusion, tool schema and step
+limit. The paused-clock test `long_observation_survives_one_lost_probe_and_preserves_cleanup_time`
+starts the script once, loses a probe after an hour, completes a
+90-minute observation and separately hits the 7,170-second cutoff.
+It uses simulated guest replies. In the isolated stack the fifth
+project requests a 7,200-second lease and runs a short script. Check
+for a single offline launch, verified deletion, no replay after restart
+and rejection at 7,201 seconds. This uses a simulated worker and does
+not demonstrate two hours of wall time in a live microVM.
+
+Before activating an extended grant,
+allow a full lease plus cleanup time for supervisor shutdown, review
+credential lifetimes and test the pinned project in isolation.
+
 ## Worker transport
 
 The ordinary documentation check includes [offline peer cases](tests/test_worker_links.py).

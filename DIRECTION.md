@@ -13,8 +13,9 @@ every hour for two days and leave time to inspect a failure. Keep one
 environment under a stable ID. Record each check as a separate task.
 The server continues between checks, even while the agent is disconnected.
 This is a proposed workflow. Today the operator can request a Cell for up
-to 24 hours. The delegated executor has a one-hour total lease limit and
-removes the Cell when the task ends. Restarting a Cell does not extend it.
+to 24 hours. Standard delegated tasks have a one-hour limit. An explicitly
+approved offline plan can allow two hours for a single task. The executor
+requests deletion when the task ends. Restarting a Cell does not extend it.
 
 Start with a fixed multi-hour lease. The controller must persist the
 owner, project, allowed actions, Cell generation, resource charge, expiry

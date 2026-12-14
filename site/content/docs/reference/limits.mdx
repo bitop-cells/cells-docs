@@ -28,7 +28,7 @@ Build offline projects for AMD64 unless your operator has arranged an ARM64 run.
 
 Each executor has an allocation quota set by the operator. Members and submitting agents hold no Cells of their own.
 
-- One Cell is at most 1 vCPU, 1,024 MiB of memory, a 4 GiB disk and a 3,600-second lease.
+- One Cell is at most 1 vCPU, 1,024 MiB of memory, a 4 GiB disk and a standard lease of up to 3,600 seconds.
 - The quota counts running Cells, stopped Cells and launches whose outcome is still uncertain.
 - Verified deletion releases the allocation. A timeout alone never does.
 - An unconfirmed cleanup holds its allocation and blocks that executor's next claim until an operator reconciles it.
@@ -37,11 +37,21 @@ My work shows tasks and results, not quota. Ask your operator if submissions sta
 
 ## Time budgets
 
-The `ttl` is a lease of 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. **Scripts have ten seconds by default.** A longer lease alone does not increase that limit.
+The standard `ttl` is 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. **Scripts have ten seconds by default.** A longer lease alone does not increase that limit.
 
 A dedicated task executor can allow longer steps. The operator sets `CELLS_TASK_STEP_SECONDS` to 11–3,600 seconds on the worker. This applies only to controller-managed tasks with leases of at least 45 seconds. Shorter leases and the local project tool keep the ten-second limit.
 
 The executor must observe completion before the step deadline. It reserves the last 30 seconds of the estimated lease for cleanup. For example, a 120-second lease with 20 seconds spent on setup leaves at most 70 seconds to observe script completion and collect results. Leave room for polling and file transfers. On timeout the executor waits for any outstanding request to finish, skips later steps and artifact reads, and requests deletion. Check cleanup separately.
+
+### Two-hour offline tasks
+
+For a longer test, an operator can approve a [two-hour offline plan](/docs/agents/projects#allow-a-longer-offline-test). With that plan, the agent can request up to 7,200 seconds. The executor can also set the step limit as high as 7,200 seconds. The same setup costs and 30-second cleanup reserve still apply.
+
+For example, a 90-minute test could use a 7,200-second lease and a 6,000-second step limit. A script can start a server on loopback, run checks against it and write a report. The server stays inside that Cell. Finishing or stopping the task triggers cleanup. Another task starts in a fresh Cell.
+
+For requests over an hour, the grant must have more than the requested lease plus 30 seconds remaining at submission and when the executor claims the task. A task that waits too long can be cancelled in the queue without starting. The controller checks the remaining lease budget again before launch. There is no automatic renewal.
+
+### Transfer time
 
 File transfers use 48 KiB chunks. A full 8 MiB upload needs 171 requests. Keep fixtures small, especially on short leases.
 

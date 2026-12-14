@@ -28,6 +28,10 @@ A grant is the whole scope of an agent's access.
 
 Approve a [service port](/docs/agents/projects#declare-a-service-port) only as a separate plan with its own grant and a short expiry. Remove that grant when the work ends.
 
+For a [two-hour offline plan](/docs/agents/projects#allow-a-longer-offline-test), upgrade the controller, submitter and executor first. Verify `max_lease_seconds` is `7200` in the printed plan and that the grant covers queue time, execution and cleanup. Configure `CELLS_TASK_STEP_SECONDS` on the dedicated executor for the longest script. Leave time for the executor to observe the result before the [lease ends](/docs/reference/limits#time-budgets).
+
+Set the supervisor shutdown grace period to cover the entire lease plus cleanup and report delivery. Keep the executor credential valid through that window. Before downgrading, stop submissions, drain the queue and verify the executor has delivered its last report. Remove extended grants before starting an older controller. It will reject the whole grant file if it contains an unsupported field.
+
 ## Verify signed packages
 
 Each release package has a manifest with two detached signatures, Ed25519 and ML-DSA-65. The manifest binds the package digest to the source revisions it was built from. This covers the controller and portal images, the executor image, the desktop `cells-mcp` client and the operator CLI.

@@ -299,11 +299,45 @@ Admission rechecks policy and capacity. Configure CELLS_SITES before
 upgrading. Runner creates now require a private site map even when a caller
 omits trust. Previously an unconfigured controller could skip this check.
 
+## Extended offline task leases
+
+A plan may add `max_lease_seconds: 7200` as the last manifest field.
+It is part of the plan hash and mutually exclusive with `service_port`.
+Omit it for the original digest and one-hour ceiling. The submitter
+discovers the value in `task_plan`. Only the assigned runner sees the
+top-level limit in `/me` while this grant is active. Its claims must
+include both `cooperative: true` and `extended_lease: true`, even for a
+shorter task. Other workers omit the latter flag.
+
+For a TTL over 3600 seconds, both submission and claim require more
+than TTL plus 30 seconds left on the grant. A queued request that can
+no longer fit is cancelled with cleanup `not_needed`. Replaying an
+identical submission returns the existing task. The exception to the
+ordinary runner limit applies only to an immediate offline AMD64 run
+for a live, cooperative task. It requires the exact journaled key,
+generated name, owner, agent, runner, plan digest and requested resources.
+At authorization the requested lease must still fit inside the original
+grant, the current grant and the claim deadline. Dispatch and boot can
+delay the start of the worker's relative lease. Grant expiry cuts off
+the agent's access and does not guarantee that a guest has been deleted.
+
+Size, quota and placement preview policy stay unchanged. A task can
+finish early or be stopped. The executor requests deletion and reports
+cleanup separately. There is no renewal or reuse across tasks.
+
+The executor settles a saved claim before checking the longer limit
+for new work. Keep its credentials valid and allow shutdown time for
+the full lease, cleanup and report delivery. Before a downgrade, stop
+submissions, drain all work, confirm there is no pending journal and
+remove extended grants. Older controllers reject the entire grant file
+if any plan contains the new field.
+
 ## Roles and quotas
 
 Viewer can see fleet metadata, not execute. Runner is restricted to its own
-API allocations, 1 vCPU, 1024 MiB RAM, 4 GiB disk, 3600 seconds maximum per
-Cell, private-trust hosts and network none by default. The only network
+API allocations, 1 vCPU, 1024 MiB RAM, 4 GiB disk, 3600 seconds per
+Cell by default, private-trust hosts and network none. The [extended
+lease](#extended-offline-task-leases) requires separate plan approval. The only network
 exception is the [one-use task service](#one-use-task-service). Account quotas count both running
 and stopped allocations, including uncertain pending creates. Ownership and
 quota reservations are durable and claimed before dispatch. Verified delete

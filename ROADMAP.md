@@ -1,6 +1,6 @@
 # Cells delivery roadmap
 
-Updated December 13, 2026. The [product direction](DIRECTION.md) explains
+Updated December 14, 2026. The [product direction](DIRECTION.md) explains
 the agent workflow. The [initial proposal](PLAN.md) records the original
 design. This page separates live evidence from work still to do.
 
@@ -187,6 +187,11 @@ permissions and disposable Cells. Their test routes have been removed.
      [RC15](VERIFICATION.md#task-service-discovery) adds automatic
      discovery on the submitting agent's task status. The isolated
      test covered cancellation with both used and unused access.
+   - **Long offline tasks.** RC17 adds an [opt-in two-hour ceiling](API.md#extended-offline-task-leases)
+     for one supervised task. Approval applies to a specific offline plan.
+     Existing grants keep their limits. A [virtual clock test](VERIFICATION.md#extended-offline-tasks)
+     exercises 90-minute completion and a timeout with 30 seconds reserved
+     for cleanup. This covers the executor timing logic only.
    - **Long-running environments (planned).** Separate the
      [environment lease](DIRECTION.md#environments-that-outlive-a-task)
      from task completion. First prove a two-hour private test server

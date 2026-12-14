@@ -42,6 +42,8 @@ Call `submit_cell_task` with a fresh task ID, the approved digest and [resources
 }
 ```
 
+For a [longer offline test](/docs/reference/limits#two-hour-offline-tasks), check that `cell_task_info` returns `max_lease_seconds` of `7200`. Set `resources.ttl` to the seconds you need. Without that approval the maximum is 3,600.
+
 Save the request before sending it. Generate the ID from 16 random bytes encoded as lowercase hex. An identical submission returns the existing task. Reusing that ID with a different plan or resource request cannot launch another Cell.
 
 The submitter cannot select a host or architecture, supply an owner, change a script or pass arbitrary shell commands. The controller [places the task](/docs/reference/limits#placement) on a private AMD64 host.
