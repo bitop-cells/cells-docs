@@ -7,6 +7,31 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Personal and fleet consoles RC23
+
+The signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.23)
+and [portal](https://github.com/bitop-cells/cells-web/releases/tag/v0.2.0-rc.23)
+deployed on December 14, 2026. An isolated PostgreSQL restore verified
+the encrypted backup. The member saw no agents with the original roster.
+After one explicit link the same member saw a quota of one. Seven other
+principals were refused. A disposable Ubuntu Cell launched in 3.11 seconds.
+Its assignment, creation time and charge remained visible after stop.
+Deletion removed the unit, disk, assignment and quota charge. Four hosts
+accepted launches again. The standing task plan was unchanged.
+
+The only added gateway path was GET /api/workspace. Anonymous, foreign
+origin, query, method, subpath and direct controller requests were
+refused. The live scripts and styles matched the signed portal. Public
+documentation and site content matched their packaged versions.
+
+The authenticated UI was exercised in the isolated browser and OIDC
+fixtures, including two members, project history and fleet role
+separation. The live checks used member mTLS plus anonymous HTTPS.
+No interactive sign-in to a real account was performed. The local
+repository suites and 22 stack checks passed. Hosted controller and
+web runs stopped at the private sibling access check. They still need
+the read-only sibling repository credential.
+
 ## Interactive tools RC22
 
 The [signed Mac client](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.22)

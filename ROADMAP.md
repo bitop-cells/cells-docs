@@ -26,14 +26,14 @@ and Git snapshots, resource inspection and loopback port checks. Live
 compute remains offline. The shell has line input and no PTY. Snapshots
 are explicit transfers. Continuous file sync remains open.
 
-RC23 separates member assignments, agent quota and task history from
+[RC23](VERIFICATION.md#personal-and-fleet-consoles-rc23) separates member assignments, agent quota and task history from
 fleet operations. Ownership is explicit. Live power and lease checks
 still go through the agent. Next, enforce outbound network profiles
 on the controller and workers independently of the Mac.
 
 ### December 14 pilot checkpoint
 
-Four of five acceptance checks passed with disposable Firecracker guests.
+Four acceptance checks passed with disposable Firecracker guests. The fifth has read-only coverage.
 The first used the sandbox MCP client. The next three required the trusted
 operator on a Mac. The checks measure pilot capability, not availability
 to every agent. [Live verification](VERIFICATION.md#live-compute-and-project-network)
@@ -45,7 +45,7 @@ records the restrictions and cleanup.
 | Protected outbound access | Passed for the explicit CONNECT proxy. The guests downloaded signed Ubuntu packages over HTTPS. Private destinations and other ports were refused. There was no default route. |
 | Project DNS and private connections | Passed across two workers. Only the allowed names resolved. The frontend could not reach PostgreSQL directly. Withdrawal closed both paths and removed DNS answers while the VMs were still running. |
 | Three-Cell application | Passed. The web server called the API, which queried PostgreSQL using a read-only application role. The offline browser preview showed the change from one order to two. |
-| Personal cloud console | Pending. Add active Cells, terminal, files, logs, lifecycle and lease controls to My work. |
+| Personal cloud console | Partial. My work shows agent assignments, quota, a map, a searchable list and task history. Live guest status, terminal, files, logs, lifecycle and lease controls remain open. |
 
 Before self-service rollout, move network authorization and enforcement
 into the controller and workers. Today the operator must stay connected,
@@ -74,7 +74,7 @@ development image remains open.
    through PostgreSQL. The deployment uses pinned mutual TLS, signed
    releases, Flux, replication, local snapshots and encrypted restore drills.
 3. **Human access.** The public product and documentation sites are separate
-   from the authenticated portal. My work shows the owner's task history.
+   from the authenticated portal. My work shows linked agents, assignments, quota and the owner’s task history.
    Administration has a separate manager identity and journal. The private
    controller, worker links and storage have no public application routes.
 
@@ -261,10 +261,10 @@ permissions and disposable Cells. Their test routes have been removed.
    isolated caches. Verify provenance and rebuilds from pinned inputs.
 8. **My work.** RC14 groups runs by project and attention level. RC18 adds
    [cross-page history search](VERIFICATION.md#cross-page-history-search)
-   across up to 2,000 recent summaries. Add an active environments view,
+   across up to 2,000 recent summaries. RC23 adds the agent map and Cell list. Add live status,
    cancellation and artifact downloads. Verify keyboard access and phone
    layouts as well as desktop.
-9. **Administration.** Expand project and user policy, quota controls,
+9. **Administration.** RC23 prioritizes host availability, capacity, lease expiry and recent activity. Expand project and user policy, quota controls,
    network visibility and audit tools. Preserve the compact fleet layout.
 10. **Operations.** Complete alert delivery, centralized logging, offsite
     backups, restore tests and deployment automation. Measure queue delay,
