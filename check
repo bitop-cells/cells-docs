@@ -173,6 +173,7 @@ if __name__ == "__main__":
     docs()
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_workspace.py")], check=True)
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_worker_links.py")], check=True)
+    subprocess.run(["python3", "-B", str(ROOT / "tests/test_progress_sources.py")], check=True)
     if scope in ("all", "release"):
         subprocess.run(["python3", "-B", str(ROOT / "tests/test_private_service.py")], check=True)
     if scope != "docs":
@@ -184,5 +185,6 @@ if __name__ == "__main__":
     if scope == "release":
         run(ROOT / "site", "./check")
         run(ROOT / "site", "python3", "-B", "scripts/browser.py")
+        run(ROOT, "python3", "-B", "tests/progress_browser.py")
         run(ROOT.parent / "cells-website", "./check")
         run(ROOT.parent / "cells-website", "npm", "test")

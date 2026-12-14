@@ -1,0 +1,23 @@
+# Private progress tracker
+
+On macOS, double-click [Progress.command](../Progress.command) in Finder.
+From the docs checkout on macOS or Linux, run the following command.
+
+```sh
+python3 -B progress/track.py --watch --open
+```
+
+Use Python 3, Git and the GitHub CLI. Check your access with `gh auth status`.
+The tracker reads the nine sibling checkouts and queries GitHub with your existing
+account. It starts no server. Missing repositories and unavailable results are
+marked in the page. The private files in `~/.local/state/bitop-cells/progress/`
+include repository names, branches and commit subjects. Keep that directory local.
+
+- Local status and [milestone notes](roadmap.json) refresh every 20 seconds between GitHub checks. The open page checks for changes every 10 seconds.
+- GitHub is checked roughly every five minutes. Workflow results are the latest for each workflow in the last 100 default-branch runs. Compare the run commit with the branch tip. Releases can include prereleases.
+- Ahead and behind counts use the last locally fetched upstream. The tracker never fetches or changes a branch.
+- The roadmap reflects maintained notes. A green build alone cannot confirm a deployment.
+
+Press Ctrl-C to stop a foreground watcher. Launching again opens the existing
+page if a watcher is running. Omit `--watch` for a snapshot. The tracker is
+outside the public site build.

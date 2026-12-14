@@ -1,0 +1,141 @@
+{
+  "reviewed": "2026-12-14",
+  "current": {
+    "release": "RC29",
+    "title": "Cross-worker networking",
+    "summary": "Connect private services on separate workers without a laptop relay. The first tests use disposable identities and isolated streams.",
+    "repos": [
+      "cells-controller",
+      "cells-core",
+      "cells-agent",
+      "cells-runtime"
+    ],
+    "steps": [
+      [
+        "active",
+        "Review transport and revocation on three machines"
+      ],
+      [
+        "active",
+        "Bind each stream to two authenticated workers"
+      ],
+      [
+        "pending",
+        "Verify reconnect, withdrawal and expiry"
+      ],
+      [
+        "pending",
+        "Gate the live trial on isolated checks and approval"
+      ]
+    ]
+  },
+  "stages": [
+    [
+      "Interactive compute",
+      "Verified in pilot",
+      "Agents can launch leased VMs, run commands and processes, transfer files, restart, reconnect and verify deletion.",
+      "Continuous file sync and interactive terminals are follow-up work.",
+      "RC21–22"
+    ],
+    [
+      "Connectivity",
+      "In progress",
+      "Two VMs on one worker verified private DNS, repeated TCP, withdrawal and expiry. A fresh agent can now list its outstanding grants.",
+      "Connect workers without a Mac relay, then add local forwarding and revocable app previews.",
+      "RC24–28"
+    ],
+    [
+      "Human access",
+      "Partial",
+      "Personal workspaces show assignments, quota and task history. Administrators can inspect fleet capacity and host health.",
+      "Add live status, terminal, files, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
+      "RC23"
+    ],
+    [
+      "Reusable environments",
+      "Planned",
+      "File transfers, Git snapshots and restart within a lease provide a starting point.",
+      "Build reproducible development images, templates, isolated caches, persistent volumes, snapshots and clones.",
+      ""
+    ],
+    [
+      "Teams and agents",
+      "Planned",
+      "Existing runner quotas, explicit ownership and project membership limit access.",
+      "Add team budgets, scoped secrets, project credentials and explicit agent handoff.",
+      ""
+    ],
+    [
+      "Automation",
+      "Planned",
+      "MCP, CLI and the controller API already support the pilot. A three-service demo still required an operator.",
+      "Add SDKs, event delivery, scheduling and repeatable multi-Cell deployments.",
+      ""
+    ],
+    [
+      "Capacity and durability",
+      "Planned",
+      "Leases expire automatically. Encrypted logical restore drills have passed.",
+      "Verify longer leases, suspension and wake, offsite backups, alerting and recovery under load. Evaluate GPUs and additional providers.",
+      ""
+    ]
+  ],
+  "releases": [
+    [
+      "RC28",
+      "Connection discovery",
+      "The live client lists 23 tools. Isolated tests verified recovery after a controller restart and removal of network approval.",
+      "cells-controller",
+      "28"
+    ],
+    [
+      "RC27",
+      "Reliable private TCP",
+      "Four consecutive connections, HTTP after write shutdown, withdrawal and expiry passed on two VMs. The temporary grant was removed.",
+      "cells-controller",
+      "27"
+    ],
+    [
+      "RC26",
+      "Directed project connections",
+      "Initial same-worker DNS and TCP trial. RC27 fixed the follow-up connection timeout.",
+      "cells-controller",
+      "26"
+    ],
+    [
+      "RC25",
+      "Named compute projects",
+      "Agents can group their own Cells and recover membership after a reconnect.",
+      "cells-controller",
+      "25"
+    ],
+    [
+      "RC24",
+      "Outbound HTTPS",
+      "Approved Ubuntu runners can use public HTTPS and explicitly request isolation.",
+      "cells-controller",
+      "24"
+    ],
+    [
+      "RC23",
+      "Member and admin consoles",
+      "Separate workspaces for personal inventory and fleet management.",
+      "cells-controller",
+      "23"
+    ],
+    [
+      "RC22",
+      "Processes and file transfers",
+      "Background processes, reconnectable shells and binary transfer.",
+      "cells-mcp",
+      "22"
+    ],
+    [
+      "RC21",
+      "On-demand compute",
+      "Interactive leased Cells and assignment recovery.",
+      "cells-controller",
+      "21"
+    ]
+  ]
+}

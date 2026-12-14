@@ -15,6 +15,8 @@ The [Fumadocs site](site/README.md) contains the public guides for developers,
 agents and operators. Build and publish from `site/` only. The engineering
 records in the rest of this repository stay private.
 
+Run the [private progress tracker](progress/README.md) on your laptop for current work, milestones and GitHub checks.
+
 See the [delivery roadmap](ROADMAP.md) and [product direction](DIRECTION.md) for how coding
 agents, people following their work and platform admins use the same system.
 

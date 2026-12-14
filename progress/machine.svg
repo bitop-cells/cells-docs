@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 535" fill="none">
+  <defs>
+    <linearGradient id="a" x2=".96" y2=".45">
+      <stop stop-color="#eaf8ff"/><stop offset=".4" stop-color="#b3e0ff"/><stop offset="1" stop-color="#6ca9ff"/>
+    </linearGradient>
+    <linearGradient id="b" x2=".8" y2=".6">
+      <stop stop-color="#96d9ff"/><stop offset=".65" stop-color="#407ffa"/><stop offset="1" stop-color="#0654fa"/>
+    </linearGradient>
+    <linearGradient id="left">
+      <stop stop-color="#1155e7"/><stop offset=".46" stop-color="#3987ff"/><stop offset="1" stop-color="#1452df"/>
+    </linearGradient>
+    <linearGradient id="right">
+      <stop stop-color="#072498"/><stop offset=".6" stop-color="#1047dc"/><stop offset="1" stop-color="#1256f3"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".75" y2=".95">
+      <stop stop-color="#eafaff"/><stop offset=".45" stop-color="#8bccff"/><stop offset="1" stop-color="#3382ff"/>
+    </linearGradient>
+    <pattern id="lines" width="32" height="17" patternUnits="userSpaceOnUse">
+      <path d="M0 0 32 17M32 0 0 17" stroke="#fff" stroke-opacity=".38" stroke-width=".7"/>
+    </pattern>
+    <pattern id="vent" width="5" height="14" patternUnits="userSpaceOnUse"><path d="M0 1v11" stroke="#041d81" stroke-width="3"/></pattern>
+    <filter id="blur" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="18"/></filter>
+    <path id="face" d="M-188 6Q-199 0-188-6L-11-100Q0-106 11-100L188-6Q199 0 188 6L11 100Q0 106-11 100Z"/>
+    <g id="plate">
+      <path fill="url(#left)" d="M-193.5 0v27q0 3 5.5 6l177 94q5.5 3 11 3V100Z"/>
+      <path fill="url(#right)" d="M193.5 0v27q0 3-5.5 6l-177 94q-5.5 3-11 3V100Z"/>
+      <use href="#face" fill="url(#b)" stroke="#235ffe"/>
+      <use href="#face" fill="url(#lines)"/>
+      <use href="#face" transform="scale(.94)" stroke="#d9fbff" stroke-width="1.2"/>
+      <path d="m-191 5 180 96q11 6 22 0L191 5" stroke="#b7efff" stroke-width="1.5"/>
+      <g transform="translate(26 97) skewY(-28)">
+        <rect width="92" height="14" fill="url(#vent)"/>
+        <rect x="115" y="3" width="27" height="7" rx="2" fill="#061c78"/>
+        <path d="M119 6h16" stroke="#93f7ff" stroke-width="2"/>
+      </g>
+      <g transform="translate(-172 20) skewY(28)" fill="#b8ffff">
+        <circle cy="5" r="3"/><circle cx="10" cy="5" r="3"/><circle cx="20" cy="5" r="3"/>
+        <path d="M46 4h88m-88 4h61" stroke="#91c9ff"/>
+      </g>
+    </g>
+    <g id="socket">
+      <use href="#face" transform="scale(.71)" fill="#0e50df" stroke="#8ceaff" stroke-width="3"/>
+      <use href="#face" transform="scale(.65)" fill="#184cf0" stroke="#042fc5" stroke-width="4"/>
+      <use href="#face" transform="scale(.56)" fill="url(#a)"/>
+    </g>
+  </defs>
+  <g transform="translate(308 360)">
+    <g stroke="#80a4e7" stroke-width=".85" opacity=".6">
+      <path d="m-304-40 91 48m-71-66 72 38M-273 55l143-76m-66 122L0-3l239-127m-86 168 124 66m-149-52 117 62m-15-109 88-47m-110 70 110-58"/>
+      <path stroke-dasharray="4 5" d="M-287-152 44 24l-246 130M144 130-306-109M-104 168 303-48M-267 110 307-195"/>
+      <use href="#face" transform="scale(1.16)" stroke="#5285e9"/>
+    </g>
+    <use href="#face" transform="translate(0 25)" fill="#2654ef" opacity=".3" filter="url(#blur)"/>
+    <g stroke="#699bff" stroke-dasharray="4 5" stroke-width="1.25">
+      <path d="M-201 0v-231M201 0v-231M0 112v-216M0-110v-196"/>
+    </g>
+    <use href="#plate" y="-27"/>
+    <use href="#socket" y="-27"/>
+    <use href="#face" transform="translate(0 -45) scale(.66)" fill="#0924c6" opacity=".55" filter="url(#blur)"/>
+    <use href="#plate" y="-120"/>
+    <use href="#socket" y="-120"/>
+    <use href="#face" transform="translate(0 -139) scale(.67)" fill="#002dee" opacity=".65" filter="url(#blur)"/>
+    <g transform="translate(0 -215)">
+      <use href="#plate"/>
+      <use href="#face" fill="url(#glass)" stroke="#448aff"/>
+      <use href="#face" fill="url(#lines)"/>
+      <use href="#face" transform="scale(.96)" stroke="white" stroke-width="1.8"/>
+      <use href="#face" transform="scale(.75)" stroke="#0c54db" stroke-dasharray="5 4"/>
+      <use href="#face" transform="scale(.52)" fill="#fff" opacity=".4" filter="url(#blur)"/>
+      <use href="#face" transform="scale(.49)" fill="#1657ec" stroke="#0b50fe" stroke-width="2"/>
+      <use href="#face" transform="translate(0 -8) scale(.49)" fill="url(#b)" stroke="#efffff" stroke-width="2.5"/>
+      <g transform="translate(0 -9) scale(.88 .77)" fill="white">
+        <path d="M-40-10 0-31 40-10 0 11Z"/>
+        <path d="M-40 0 -35-3 0 15 35-3 40 0 0 21Z" opacity=".82"/>
+        <path d="M-40 10 -35 7 0 25 35 7 40 10 0 31Z" opacity=".62"/>
+      </g>
+      <g fill="#e5ffff" stroke="#307aff"><ellipse rx="5" ry="2.7" cx="-163"/><ellipse rx="5" ry="2.7" cx="163"/><ellipse rx="5" ry="2.7" cy="86"/><ellipse rx="5" ry="2.7" cy="-86"/></g>
+    </g>
+  </g>
+  <g stroke="#6482b7"><path d="M206 134 123 57H32M440 265l67-65h90M222 405l-74 71H33"/></g>
+  <g fill="#2355e6" stroke="white" stroke-width="1.5"><circle cx="206" cy="134" r="4"/><circle cx="440" cy="265" r="4"/><circle cx="222" cy="405" r="4"/></g>
+  <g fill="#405781" font-size="12" font-family="Menlo,monospace" letter-spacing="1"><text x="32" y="47">PROJECT</text><text x="507" y="190">MICROVM</text><text x="33" y="466">SCRATCH DISK</text></g>
+</svg>
