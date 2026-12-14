@@ -204,9 +204,11 @@ permissions and disposable Cells. Their test routes have been removed.
    retention and quotas. Test access after expiry and from another account.
 7. **Workspaces.** Add reviewed development images, reusable templates and
    isolated caches. Verify provenance and rebuilds from pinned inputs.
-8. **My work.** RC14 groups runs by project and attention level. Add an active
-   environments view, cross-page project history, cancellation and artifact
-   downloads. Verify keyboard access and phone layouts as well as desktop.
+8. **My work.** RC14 groups runs by project and attention level. RC18 adds
+   [cross-page history search](VERIFICATION.md#cross-page-history-search)
+   across up to 2,000 recent summaries. Add an active environments view,
+   cancellation and artifact downloads. Verify keyboard access and phone
+   layouts as well as desktop.
 9. **Administration.** Expand project and user policy, quota controls,
    network visibility and audit tools. Preserve the compact fleet layout.
 10. **Operations.** Complete alert delivery, centralized logging, offsite

@@ -7,6 +7,19 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Cross-page history search
+
+Run the web checks for the five-page batch, 20-page and 2,000-task
+limits, repeated cursors and duplicate IDs. The browser fixture verifies
+keyboard navigation, phone layout, restoration of filters, session changes
+and denial while loading older tasks. Search must fetch only summaries.
+
+With the portal and task stack enabled, the isolated PostgreSQL fixture
+adds 501 archived summaries for one account. Search for the last project,
+load page six and check for one match. Sign in as a second account and
+check that its history stays empty. These rows represent past tasks and
+do not launch guests.
+
 ## Extended offline tasks
 
 Use the controller's isolated PostgreSQL test to check grant time at
