@@ -15,7 +15,7 @@ for approved jobs.
 | --- | --- |
 | Create, reconnect and work | The opt-in local MCP sandbox passed [an isolated integration test](VERIFICATION.md#interactive-sandbox). Verify on a real microVM and measure time to first command. |
 | Stop, resume, delete | The fixture checks generation changes and unmodified expiry. Verify disk contents after a real reboot, worker expiry while disconnected and automatic release of quota. |
-| Useful development images | Package a reproducible development image and verify database and application processes. The fixture supplies its own PostgreSQL. |
+| Useful development images | Package a reproducible development image and verify database and application processes. A container with PostgreSQL and Perl served a database-backed web page before and after an MCP reconnect. |
 | Trusted internet by default | Planned. Verify protected destinations, DNS, revocation and isolation before enabling the [three profiles](DIRECTION.md#network-profiles). |
 | Private projects and previews | Prove a web, API and PostgreSQL stack over authorized private connections, with a browser preview of only the web service. |
 | Owner controls | Add active Cells, terminal, files, logs, lifecycle and lease controls to My work. |

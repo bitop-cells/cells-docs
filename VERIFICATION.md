@@ -348,10 +348,12 @@ the sandbox fixture from the workspace root.
 ```
 
 The test starts one isolated container as the worker's guest substitute.
-It uploads SQL, starts PostgreSQL, seeds a row, closes the MCP process and
-connects again. The second client checks the database start time, reads
-the first value and chooses the next insert from that result. A failed
-insert leaves both rows intact. The fixture checks file digests, rejects
+It starts PostgreSQL, uploads SQL and a small Perl app, seeds a row and
+starts a web process and API on loopback. The first HTTP response shows
+one order. The client closes the MCP process and connects again. The
+second client checks the database start time, reads the first value and
+chooses the next insert from that result. The same frontend now serves
+two orders. A failed insert leaves both rows intact. The fixture checks file digests, rejects
 duplicate commands and verifies the original expiry across a simulated
 stop and boot. A third client rejects the old generation, reads a file,
 deletes the Cell and checks the ledger for released ownership.
