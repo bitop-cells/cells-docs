@@ -132,9 +132,16 @@ design. This page separates live evidence from work still to do.
      between AMD64 workers 01 and 02. Both peers agreed on node identity
      and unexpired keys before and after. [Loopback tests](VERIFICATION.md#worker-transport)
      verified rotation of distinct worker keys against controller pins.
-     Live rotation and application traffic remain separate checks.
-   - **Cell to Cell.** Scope discovery, DNS and allowed service ports to the
-     project. Test isolation on one host and across two hosts.
+     Live key rotation remains a separate check.
+   - **Cell to Cell.** The [RC10 diagnostic](https://github.com/bitop-cells/cells-runtime/releases/tag/v0.2.0-rc.10)
+     passed on worker 01 and from 01 to 02 using real private BusyBox
+     Cells. The [test grant](VERIFICATION.md#private-service-diagnostic)
+     used synthetic project and task identities. Two named GETs succeeded
+     in each trial. Unknown names, direct IP and the wrong port failed.
+     Destination revocation returned HTTP 403 and removing the source grant
+     returned NXDOMAIN. All four Cells, temporary units and credentials
+     were removed. Controller-issued service grants, lifecycle integration
+     and administrator visibility remain open.
    - **Client to Cell.** Authorize temporary port forwards and previews.
      Separate untrusted preview origins from the portal and its cookies.
    - **Agent to Cell.** Provide typed, audited service access bound to the
