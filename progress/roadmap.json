@@ -1,13 +1,10 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC32",
-    "title": "Open project streams",
-    "summary": "Single-worker and split-worker checks passed. One idle PostgreSQL session appeared under the correct rule. Missing reports stayed unknown. Hosted builds and release verification are next.",
+    "release": "RC33",
+    "title": "Continuous file sync",
+    "summary": "Six of eight interactive compute milestones are verified. Next, copy selected local edits into a running Cell without overwriting guest changes. Interactive terminals follow.",
     "repos": [
-      "cells-runtime",
-      "cells-agent",
-      "cells-controller",
       "cells-mcp",
       "cells-web",
       "cells-docs"
@@ -15,32 +12,32 @@
     "steps": [
       [
         "done",
-        "Count established streams on each worker and release counts on close"
-      ],
-      [
-        "done",
-        "Check ownership, approval and both worker readings before showing counts"
-      ],
-      [
-        "done",
-        "Verify the read-only agent tool through encrypted links"
+        "Review transfer limits and how agents access local files"
       ],
       [
         "active",
-        "Run hosted checks and verify signed release assets"
+        "Define the selected files, session limits and conflict handling"
       ],
       [
         "pending",
-        "Check the rollout under the unchanged pilot policy"
+        "Send changes to the right Cell and preserve guest edits"
+      ],
+      [
+        "pending",
+        "Test interrupted transfers, lease expiry and authorization changes"
+      ],
+      [
+        "pending",
+        "Verify the release and document how to start and stop sync"
       ]
     ]
   },
   "stages": [
     [
       "Interactive compute",
-      "Partial",
+      "In progress",
       "Agents can launch leased VMs, run commands and processes, transfer files, restart, reconnect and verify deletion.",
-      "Continuous file sync and interactive terminals are follow-up work.",
+      "Add continuous one-way file sync, then an interactive terminal with a PTY.",
       "RC21–22",
       [
         [
@@ -74,7 +71,7 @@
           "RC22"
         ],
         [
-          "pending",
+          "active",
           "Sync changing files continuously"
         ],
         [
@@ -85,10 +82,10 @@
     ],
     [
       "Connectivity",
-      "In progress",
-      "Agents can choose isolation or approved HTTPS. Private DNS and TCP passed on one and two workers. Both trials ended with access withdrawn.",
-      "Forward a local port, add revocable app previews and show open streams.",
-      "RC24–29",
+      "Partial",
+      "Private DNS and TCP passed on one and two workers. Agents can now check established streams per rule. Missing readings stay unknown.",
+      "Finish local port forwarding and add revocable app previews.",
+      "RC24–29, RC32",
       [
         [
           "done",
@@ -129,8 +126,9 @@
           "Share authenticated, revocable application previews"
         ],
         [
-          "active",
-          "Show which project streams are open"
+          "done",
+          "Show which project streams are open",
+          "RC32"
         ]
       ]
     ],
@@ -347,6 +345,13 @@
     ]
   ],
   "releases": [
+    [
+      "RC32",
+      "Open project streams",
+      "A fresh client found 24 tools and read an empty project list. Isolated tests counted a live PostgreSQL session and checked agreement between workers.",
+      "cells-mcp",
+      "32"
+    ],
     [
       "RC31",
       "Member Cell status and leases",

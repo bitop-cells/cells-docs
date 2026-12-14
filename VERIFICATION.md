@@ -7,6 +7,20 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## File sync RC33
+
+Planned acceptance checks for the foreground client follow.
+
+- Require an explicit root and file selection. Refuse credential paths,
+  links, special files, traversal and changes to a parent during a read.
+- Copy empty, nested and binary files. Detect same-size edits by content.
+  Check that unchanged files cause no uploads and renames preserve the
+  previous destination. Preserve concurrent guest edits.
+- Stop on cancellation, a changed generation, lost ownership, lease expiry
+  or an uncertain write. Test exact byte, time and operation limits.
+- Exercise the flow through the existing encrypted compute stack with
+  disposable files. Keep host paths out of the agent tool surface.
+
 ## Project streams RC32
 
 Check that only an acknowledged TCP stream increments its rule and that
@@ -32,6 +46,15 @@ separately with the same local database image. The encrypted two-link
 fixture transferred 40 kB in both directions, counted matching readings
 once, marked disagreement unknown and finished with zero holds and
 assignments. It uses simulated supervisors. No new live VM trial.
+
+The December 14 release suite passed. Both signed GitHub prereleases
+matched their downloaded assets. All three AMD64 supervisors accepted
+the read-only probe. All four workers returned to service with zero
+assigned Cells. The live API denied seven unrelated identities and
+rejected a query string. A fresh client discovered 24 tools and read an
+empty stream listing. The pilot retained its one-Cell HTTPS policy.
+The public guides matched all 18 packaged routes. The encrypted backup
+restored with zero assignments and 1,003 operations.
 
 ## Member status RC31
 

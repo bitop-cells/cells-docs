@@ -11,12 +11,25 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+### Interactive compute follow-up RC33
+
+Six of eight milestones are verified. File transfers and Git snapshots
+copy data once. The next milestone is a foreground sync session for
+selected working files, including uncommitted edits. The proposed first
+version sends changes from an explicit local folder to one running Cell,
+preserves files removed locally and stops on a guest edit or a change
+of generation. See the [acceptance plan](VERIFICATION.md#file-sync-rc33).
+
+The other open milestone is an interactive terminal with a pseudoterminal
+(PTY). Existing background processes accept lines of input. Terminal
+support also needs control keys, resizing and reliable session cleanup.
+
 ### Project stream visibility RC32
 
-Isolated checks passed for `list_project_streams`. It reports the number
+The deployed `list_project_streams` tool reports the number
 of established TCP streams for each directed rule. Receipt discovery
 stays separate so a runner can find and withdraw a grant even when the
-worker is unavailable. Deployment is pending. See the
+worker is unavailable. See the
 [verification record](VERIFICATION.md#project-streams-rc32).
 
 ### Member status and leases RC31
@@ -32,8 +45,7 @@ The [isolated forwarding suite](VERIFICATION.md#bounded-http-and-app-previews)
 now follows both the CLI and a browser through the encrypted controller and
 worker link. A stale response is discarded and a stopped service receives no
 request. A disposable VM trial for bounded HTTP reads and the offline app
-viewer remains open. Shared, revocable previews and stream visibility are
-separate milestones.
+viewer remains open. Shared, revocable previews also remain open.
 
 ### Cross-worker networking RC29
 
