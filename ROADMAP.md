@@ -11,15 +11,24 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-### Interactive terminal RC34
+### Interactive terminal RC35
 
 Seven of eight interactive compute milestones are verified. The remaining
 item is a terminal with a pseudoterminal (PTY) for an agent. A Linux
-[guest test](VERIFICATION.md#interactive-terminal-rc34) confirmed the
-shell accepts Ctrl-C. A separate prototype resized the terminal and
-closed an idle shell. Integration, reconnect and an authorized path
-from the launcher are still open. A browser terminal for
-people is a separate milestone in Human access.
+[guest test](VERIFICATION.md#interactive-terminal-rc35) confirmed the
+shell accepts Ctrl-C. An isolated patch changed the foreground job’s window
+size and closed an idle shell after the full 120-second timeout.
+Integration, reconnect and an authorized path from the launcher
+are still open. A browser terminal for people is a separate milestone in Human access.
+
+### Member project streams RC34
+
+RC34 is deployed. Members can check one total for each project under
+**My work → Agents**.
+The member sees the opening receipt even if a worker reading is unavailable.
+The runner retains the [per-rule view](API.md#member-project-streams).
+The [verification record](VERIFICATION.md#member-project-streams-rc34)
+covers isolation, stale readings, reconnect and expiry.
 
 ### Continuous file sync RC33
 
@@ -256,6 +265,7 @@ permissions and disposable Cells. Their test routes have been removed.
 | Controller to host | Live. Authenticated, encrypted worker links. |
 | Host to host | Verified private connectivity in both directions on AMD64 workers 01 and 02. |
 | Isolated private Cell networking | Live on AMD64 by explicit request. Spark stays offline. |
+| Project stream visibility | Agents can check established TCP streams per rule. Members see one total for each project. Neither view measures bandwidth or application health. |
 | Agent project networking | RC27 and RC29 verified repeated connections, withdrawal and expiry on one and two workers. Temporary access removed. |
 | Operator same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
 | Operator cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
@@ -288,7 +298,8 @@ permissions and disposable Cells. Their test routes have been removed.
      returned NXDOMAIN. All four Cells, temporary units and credentials
      were removed. RC27 verified controller-issued grants and automatic DNS for
      same-worker compute projects. RC29 added one directed rule across two
-     workers for an opted-in runner. Visibility into open streams remains open.
+     workers for an opted-in runner. RC32 added per-rule stream counts for agents.
+     RC34 adds read-only totals for linked members.
      A subsequent [isolated controller test](VERIFICATION.md#paired-task-policy)
      checks two task approvals against PostgreSQL and withdraws DNS
      visibility on use. Worker observations and dispatch are simulated.

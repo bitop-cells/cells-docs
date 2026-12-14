@@ -7,7 +7,7 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
-## Interactive terminal RC34
+## Interactive terminal RC35
 
 Two isolated Linux tests ran against the existing guest request handler in
 a disposable copy of the runtime. A shell opened at 24 rows by 80 columns
@@ -16,8 +16,8 @@ command and closed. A second open and incorrect session key were denied.
 
 The current handler rejects resize. Moving the last activity time back
 121 seconds showed that the shell stays alive until another request
-arrives. Next, verify idle teardown with no traffic, resizing and process
-cleanup, then recovery after a lost reply without duplicate input.
+arrives. Subsequent tests used a separate guest build to check resizing
+and cleanup. Recovery after a lost reply remains open.
 These checks have yet to run through the agent and controller. The guest
 test used a real Linux PTY inside a network-disabled container without
 Firecracker or a live worker.
@@ -28,6 +28,92 @@ Unix socket detected input, then timed out when idle. Dropping the
 session reaped the shell without a subsequent request. This prototype
 did not test vsock readiness or cleanup of child process groups. The
 shipped runtime is unchanged.
+
+A follow-up patch in a disposable Linux build added a resize request
+and a listener timeout. All 28 guest tests passed, including eight
+terminal tests. Adding two guest shell probes produced 30 passes on
+each of three runs. A foreground Bash job received SIGWINCH and
+reported 38 rows by 126 columns. A second shell recovered from Ctrl-C
+and reported 30 rows by 100 columns after resize. A further test waited
+the full two minutes without sending another request. The session closed
+in 120.05 seconds, reaped its shell and stopped the foreground sleep.
+The readiness test used a Unix socket. A second test drained the
+listener after it reported readiness. A nonblocking accept returned
+promptly and preserved the original idle deadline.
+
+Closing only the shell left a background job alive in the first
+cleanup test. A revised prototype held the session leader’s identity
+until cleanup and signalled other session members through Linux process
+descriptors. Six runs on native ARM64 Linux checked close, idle timeout
+and loss of the input acknowledgement. Two job groups stopped each time.
+A second terminal and an unrelated process kept running. A separate test
+received all 44,000 bytes queued before shell exit.
+
+All 34 tests passed on native ARM64 Linux. Under AMD64 emulation the
+kernel returned `ENOSYS` for `pidfd_open`. The prototype refused to start
+a shell there. This checks the failure path only. Native AMD64, detached
+sessions, Firecracker vsock timing and recovery through the launcher
+remain unverified. The deployed guest and worker images are unchanged.
+
+The combined prototype also bounds reads and writes across an entire
+frame. A partial reply to an output poll retains up to 16 KiB for the
+next poll. A failed acknowledgement after input closes the terminal so
+the same session cannot accept duplicate input. The existing protocol
+cannot prove the client received a frame once both local writes succeeded.
+
+A concurrent test exposed a second way for a terminal to stay open.
+Another shell could inherit its slave descriptor. The revised build opens
+both ends with `O_CLOEXEC`. All 49 short tests passed in ten consecutive
+native ARM64 Linux runs. They covered partial replies, output ordering,
+a trickling request, a stalled reader, cleanup and a second active shell.
+
+## Member project streams RC34
+
+The controller reads every linked runner in one read-only PostgreSQL
+snapshot, asks idle authenticated workers for eligible grants, then checks
+the ledger and session again before returning totals. Tests cover
+unconfirmed opens, a changed generation, a moved assignment, replaced
+sessions, unrelated owners, expired and closed receipts, revoked approval,
+invalid per-source and aggregate counts, and more than eight keys on a
+single link. No new ledger column, worker command or runner tool is needed.
+
+The portal checks the owner, session and CSRF header, drops receipts that
+expired in transit and refuses extra fields. Browser fixtures at 320, 390,
+768 and 1440 pixels distinguish zero, positive, unknown and no grants.
+A failed refresh, stale reading or changed roster hides counts while the
+separate inventory stays visible. The expiry test advances without a
+manual refresh. Agent and fleet credentials cannot select a member.
+
+Run `./check stack` in `cells-web` with the disposable PostgreSQL image
+and hybrid curl described in the cells-web README.
+The fixture uses a signed OIDC login, a real controller and worker link,
+and simulated guest records and stream counts. Two members made 30
+direct reads. A fresh browser displayed one established stream. The other
+member saw no receipt. Withdrawing approval retained the receipt with
+an unknown count and no worker call. Disconnecting removed it. Ledger
+counts, assignments, quota and guest records stayed unchanged during
+reads. No live private networking trial was run for this release.
+
+The first portal build requested a workspace subpath and the gateway
+returned 404. The corrected build uses `GET /api/workspace` with
+`X-Cells-View: streams`. The signed-in test exercises both responses
+on that path. A browser fixture drops the selector and checks that
+assignment data cannot be displayed as stream counts. On the live
+gateway, no selector or a valid selector returned 401 when signed out.
+An invalid selector returned 400, cross-origin access returned 403 and
+the subpath stayed unavailable. No public route changed.
+
+Signed controller `2210ccb`, portal `cc47119` and guide `5462eb1` images
+rolled out on December 14 with the controller first. The post-deployment check
+found no assignments. The live member saw only the linked runner with
+no projects. Seven unrelated identities were denied. The original
+workspace and agent reads still worked, all four workers were accepting
+and the existing single-Cell HTTPS quota was unchanged. The public
+checks verified the OIDC provider and client, PKCE, signed-out denials,
+the portal assets and all 18 guide and two website routes. Positive
+counts and ownership isolation with active streams were tested in the
+disposable stack. Both GitHub prerelease manifests matched the deployed
+copies byte for byte.
 
 ## File sync RC33
 

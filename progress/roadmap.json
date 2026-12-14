@@ -1,9 +1,9 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC34",
+    "release": "RC35",
     "title": "Interactive terminals",
-    "summary": "The guest shell accepted Ctrl-C. An isolated prototype also resized the terminal and closed an idle shell without another request. These changes still need integration with the agent launcher.",
+    "summary": "A Linux prototype handled Ctrl-C, resizing and idle cleanup. It stopped background jobs in its terminal while other sessions kept running. Agent access and reconnect are still in progress.",
     "repos": [
       "cells-runtime",
       "cells-controller",
@@ -85,9 +85,9 @@
     [
       "Connectivity",
       "Partial",
-      "Private DNS and TCP passed on one and two workers. Agents can now check established streams per rule. Missing readings stay unknown.",
+      "Private DNS and TCP passed on one and two workers. Agents see per-rule stream counts and members see project totals. Missing readings stay unknown.",
       "Finish local port forwarding and add revocable app previews.",
-      "RC24–29, RC32",
+      "RC24–29, RC32, RC34",
       [
         [
           "done",
@@ -129,17 +129,17 @@
         ],
         [
           "done",
-          "Show which project streams are open",
-          "RC32"
+          "Show stream counts to agents and linked members",
+          "RC32, RC34"
         ]
       ]
     ],
     [
       "Human access",
       "Partial",
-      "Members can see their assigned Cells, recent power readings, remaining lease time, quota and task history. Administrators can check fleet capacity and host health.",
+      "Members can see assignments, power state, remaining lease time, quota, project stream totals and task history. Administrators can check capacity and host health.",
       "Add terminal and file access, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
-      "RC23, RC31",
+      "RC23, RC31, RC34",
       [
         [
           "done",
@@ -158,8 +158,8 @@
         ],
         [
           "done",
-          "Show recent power state and lease time to members",
-          "RC31"
+          "Show power, remaining lease time and project stream totals",
+          "RC31, RC34"
         ],
         [
           "pending",
@@ -347,6 +347,13 @@
     ]
   ],
   "releases": [
+    [
+      "RC34",
+      "Member project streams",
+      "My work shows the opening receipt and established TCP stream total per project. Missing observations stay unknown.",
+      "cells-web",
+      "34"
+    ],
     [
       "RC33",
       "Continuous file sync",

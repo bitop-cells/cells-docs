@@ -18,6 +18,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
 | GET | /workspace | member, explicitly linked compute agents and assignments only |
 | GET | /workspace/observed | same member scope with optional power and lease readings |
+| GET | /workspace/streams | member, project receipts and stream totals on owned runners |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
 | GET | /compute/streams | linked runner, own project stream counts where available |
 | GET | /compute/connections | linked runner, own unexpired connection receipts |
@@ -89,6 +90,36 @@ check through the runner before changing a Cell.
 
 The member portal uses the observed route, rechecks session and owner, validates
 freshness and removes `task_owner` before replying to `GET /api/workspace`.
+
+### Member project streams
+
+`GET /v1/workspace/streams` accepts the same member credential with no
+parameters, key or request body. It returns linked dedicated runners in
+name order, including runners with an empty project list. Each runner lists
+up to eight unclosed, unexpired grants in project name order. For example,
+
+```json
+{"task_owner":"alex","observed_at":1797277200,"agents":[{"name":"builder","projects":[{"name":"store","revision":2,"expires_at":1797277300,"state":"confirmed","open":3}]}]}
+```
+
+`state` describes the opening receipt. An `unconfirmed` receipt always has
+`open: null`. For a `confirmed` receipt, `open` is the total of established
+streams across its directed rules, from 0 to 16, or null when unknown.
+A split stream counts once. The controller checks approval, assignments,
+worker sessions, agreement across workers and the grant again after
+sampling. Drift, missing responses, unavailable links and batches above
+eight keys per worker leave counts unknown. A confirmed receipt can
+remain visible after approval withdrawal. The five-second accounting
+margin does not extend visibility beyond expiry.
+
+For the member view, send `GET /api/workspace` with the single header
+`X-Cells-View: streams` and the usual session and CSRF token. Without
+the selector this same path returns the assignment inventory. Other or
+duplicate selectors return 400. The portal checks the session and owner
+again before returning data and removes `task_owner`. Both member responses
+omit worker names, ports, endpoints, rules and request keys. Members gain no
+control over grants. The runner can use `GET /v1/compute/streams` for the
+per-rule view.
 
 ## Delegated tasks
 
