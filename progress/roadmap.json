@@ -3,7 +3,7 @@
   "current": {
     "release": "RC35",
     "title": "Interactive terminals",
-    "summary": "A Linux prototype handled Ctrl-C, resizing and idle cleanup. It stopped background jobs in its terminal while other sessions kept running. Agent access and reconnect are still in progress.",
+    "summary": "Agent terminals passed the encrypted test stack with a real Linux shell. Reconnect recovered lost replies without repeating input. Firecracker verification and rollout remain open.",
     "repos": [
       "cells-runtime",
       "cells-controller",
@@ -16,20 +16,24 @@
         "Test the existing guest shell, control keys and idle behavior"
       ],
       [
-        "active",
+        "done",
         "Add resizing, bounded input and automatic cleanup in the guest"
       ],
       [
-        "pending",
+        "done",
         "Recover output after reconnect without repeating keystrokes"
       ],
       [
-        "pending",
+        "done",
         "Check ownership, generation and lease on every agent request"
       ],
       [
-        "pending",
-        "Verify the complete terminal session and document how to use it"
+        "done",
+        "Test the complete session in the disposable stack and document usage"
+      ],
+      [
+        "active",
+        "Verify Firecracker transport and guest compatibility before pilot rollout"
       ]
     ]
   },
@@ -37,8 +41,8 @@
     [
       "Interactive compute",
       "In progress",
-      "Agents can run commands and background jobs, transfer files and reconnect. The signed local sync helper now copies selected edits to fresh guest directories.",
-      "Attach an interactive terminal with control keys, resizing, reconnect and automatic cleanup.",
+      "The pilot supports commands, processes, reconnect, files and foreground sync. An optional terminal now handles Ctrl-C, resizing and lost replies in isolated tests.",
+      "Verify the terminal on the Firecracker guest path before enabling it for the pilot.",
       "RC21–22, RC33",
       [
         [

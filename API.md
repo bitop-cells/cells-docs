@@ -471,6 +471,50 @@ on ledger failure or overflow. No additional lifecycle rights are granted.
 The MCP client derives the controller key from the principal and the
 agent's launch ID and only returns the Cell ID and name in its list.
 
+## Experimental agent terminal
+
+The disposable stack builds the controller and launcher with the
+`terminal` feature to enable `POST /v1/cells/{id}/terminal` and the
+`terminal_cell` tool. Pilot builds omit them. A dedicated service runner
+must have a linked owner, the confirmed assignment, the exact running
+Ubuntu generation, an unexpired lease and current network approval.
+The endpoint accepts no query. Use the existing mTLS identity and a fresh
+32-character lowercase hexadecimal `Idempotency-Key` on each request.
+
+To open, generate a random terminal ID and use it as the first request
+key. Replace this example ID and generation with your own values.
+
+```json
+{"generation":1,"terminal_id":"016c821f5b16495abb596baf1bcc665c","action":"open","rows":24,"cols":80}
+```
+
+Every subsequent call keeps `generation` and `terminal_id` and uses
+a distinct request key. For MCP, include the full `cell_id` and send
+the request key as `request_id`. Every successful reply includes the
+Cell `id`, `request_id` and applied `sequence`, initially zero.
+
+| Action | Additional request fields |
+| --- | --- |
+| `open` | `rows` 2–200 and `cols` 10–400 |
+| `read` | `cursor` as a byte offset starting at zero |
+| `input` | Next `sequence` and `data` as canonical padded base64 of 1–4096 bytes |
+| `resize` | Next `sequence`, `rows` and `cols` |
+| `close` | Next `sequence` |
+
+A read also returns `cursor`, `next_cursor`, `data` and `done`.
+Decode up to 16 KiB as untrusted bytes. Acknowledge the chunk by using
+its next offset only after consuming it. Empty data with `done: false`
+means the session is waiting. Back off between polls. Each controller
+permits 32 requests per runner in a rolling second and returns 429 when
+the budget is consumed.
+
+Keep the last cursor across reconnects. On a lost reply or 409, make a
+fresh read at that cursor and check the applied sequence. Never replay
+keystrokes. If recovery fails, the outcome is uncertain. Drain output
+before closing. One Cell supports one terminal at a time. It closes after
+120 seconds without a valid exchange or when its Cell stops. No browser
+route, token or member control is added.
+
 ## Compute project membership
 
 A dedicated compute runner with an explicit member link receives

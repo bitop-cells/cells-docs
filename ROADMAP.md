@@ -13,13 +13,16 @@ for approved jobs.
 
 ### Interactive terminal RC35
 
-Seven of eight interactive compute milestones are verified. The remaining
-item is a terminal with a pseudoterminal (PTY) for an agent. A Linux
-[guest test](VERIFICATION.md#interactive-terminal-rc35) confirmed the
-shell accepts Ctrl-C. An isolated patch changed the foreground job’s window
-size and closed an idle shell after the full 120-second timeout.
-Integration, reconnect and an authorized path from the launcher
-are still open. A browser terminal for people is a separate milestone in Human access.
+Seven of eight interactive compute milestones are delivered. The
+[agent terminal](VERIFICATION.md#interactive-terminal-rc35) passed an
+encrypted disposable stack with a real Linux shell. The agent recovered
+from lost replies without repeating input. It resized the terminal,
+interrupted a foreground command and reconnected through a controller
+restart. Tests also verified access withdrawal and cleanup.
+
+The pilot still has 24 tools. The optional terminal is gated while the
+team verifies the Firecracker transport and guest kernel. A browser
+terminal for people is a separate Human access milestone.
 
 ### Member project streams RC34
 

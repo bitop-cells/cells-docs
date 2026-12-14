@@ -9,18 +9,52 @@ or executable examples. Keep the short project guides for context that needs jud
 
 ## Interactive terminal RC35
 
-Two isolated Linux tests ran against the existing guest request handler in
-a disposable copy of the runtime. A shell opened at 24 rows by 80 columns
-and accepted Ctrl-C during a foreground command. It accepted the next
-command and closed. A second open and incorrect session key were denied.
+The optional [terminal API](API.md#experimental-agent-terminal) and
+MCP tool passed the encrypted disposable stack on December 14, 2026.
+The standard 24-tool launcher and deployed guest remain unchanged.
+The prototype has five verified steps. The remaining step is to check
+the Firecracker guest path before rollout.
 
-The current handler rejects resize. Moving the last activity time back
-121 seconds showed that the shell stays alive until another request
-arrives. Subsequent tests used a separate guest build to check resizing
-and cleanup. Recovery after a lost reply remains open.
-These checks have yet to run through the agent and controller. The guest
-test used a real Linux PTY inside a network-disabled container without
-Firecracker or a live worker.
+### Reproduce the integrated test
+
+Follow [the terminal fixture guide](https://github.com/bitop-cells/cells-web#verify-agent-terminals-in-isolation)
+to stage a fresh Linux test binary, then run `./check terminal` from
+cells-web. The test uses real PostgreSQL, mTLS worker links, the
+feature-enabled controller and MCP client, the managed supervisor's
+terminal dispatch and a network-disabled Linux shell. A Unix listener
+answers `CONNECT 8000` in place of Firecracker. VM lifecycle, storage
+receipts and network mode are simulated.
+
+Two runs passed with the managed dispatch. The fixture verified a
+17,000-digit result with NUL and non-UTF-8 bytes, Ctrl-C, window resize,
+lost input, output and close replies, duplicate refusal, a fresh launcher
+directory, a controller restart and stale generation rejection. A separate
+runner and direct API attempts were refused. Removing the disposable
+runner's network approval blocked further terminal access while stop and
+delete succeeded without guest execution. The fixture checked the ledger,
+MCP stderr and launcher journals for test payloads. It finished with no
+active ownership or assignments.
+
+A successful guest write can still lose its reply on a later hop. The
+helper now closes the PTY immediately and keeps the last sequence and
+cursor until idle expiry or the next open. A repeated read cannot extend
+this deadline. Linux can reset a connection if a final byte arrives
+during a timed-out read. The trickle test accepts reset or EOF only after
+verifying the timeout and absence of a response.
+
+The 58 guest tests passed in 12 consecutive native ARM64 runs. Five
+additional shell probes brought the total to 63 on each of native AMD64
+and ARM64. Both runs waited the full 120 seconds for idle cleanup.
+Static GNU guest builds had no ELF interpreter or shared library
+dependencies. ARM64 emitted glibc linker warnings about runtime lookups.
+Check the real guest kernel, PTY and process descriptor support, the
+Ubuntu disk path and vsock behavior before release. Processes that start
+an independent session are outside terminal cleanup.
+
+### Earlier guest experiments
+
+The starting guest accepted Ctrl-C but rejected a resize. A shell left
+idle for 121 seconds stayed alive until another request arrived.
 
 A separate disposable build used `rustix` to set the PTY to 36 rows by
 119 columns. The shell reported that size. A readiness check using a
@@ -51,9 +85,7 @@ received all 44,000 bytes queued before shell exit.
 
 All 34 tests passed on native ARM64 Linux. Under AMD64 emulation the
 kernel returned `ENOSYS` for `pidfd_open`. The prototype refused to start
-a shell there. This checks the failure path only. Native AMD64, detached
-sessions, Firecracker vsock timing and recovery through the launcher
-remain unverified. The deployed guest and worker images are unchanged.
+a shell there. This checks the failure path only. The subsequent native AMD64 run and launcher recovery tests are recorded above.
 
 The combined prototype also bounds reads and writes across an entire
 frame. A partial reply to an output poll retains up to 16 KiB for the
