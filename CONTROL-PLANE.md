@@ -19,7 +19,13 @@ not already-running VMs or their deadlines.
 
 ## How a coding agent gets a Cell
 
-A coding agent calls the local `cells-mcp` submitter over standard input
+The experimental [interactive sandbox](VERIFICATION.md#interactive-sandbox)
+uses a local MCP launcher with a dedicated service runner. It calls the
+existing owned-Cell endpoints for repeated commands and file transfers.
+A disconnect leaves the VM under its original lease. There is no task
+submission or executor in this path. It has only been tested in isolation.
+
+For the deployed task workflow, a coding agent calls the local `cells-mcp` submitter over standard input
 and output. A separate executor holds the runner credential and project
 files. The host daemon called `cells-agent` runs on the physical worker.
 

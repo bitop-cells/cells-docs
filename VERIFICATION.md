@@ -334,3 +334,30 @@ Runtime observations and guest dispatch are simulated. No wire method,
 host listener, controller grant file or public route enables this policy.
 Production integration still needs a trusted source TAP observation, a
 bounded request rate and an approved deployment of the separate table.
+
+## Interactive sandbox
+
+Use the isolated management integration setup in the cells-web README,
+including the local PostgreSQL image. Build the sandbox client and run
+the sandbox fixture from the workspace root.
+
+```sh
+(cd cells-mcp && cargo build --locked --features sandbox)
+(cd cells-web && CELLS_TEST_SANDBOX=1 python3 -B tests/stack.py)
+(cd cells-mcp && cargo build --locked)
+```
+
+The test starts one isolated container as the worker's guest substitute.
+It uploads SQL, starts PostgreSQL, seeds a row, closes the MCP process and
+connects again. The second client checks the database start time, reads
+the first value and chooses the next insert from that result. A failed
+insert leaves both rows intact. The fixture checks file digests, rejects
+duplicate commands and verifies the original expiry across a simulated
+stop and boot. A third client rejects the old generation, reads a file,
+deletes the Cell and checks the ledger for released ownership.
+
+The controller, mTLS, worker link, MCP processes and SQL are real. The
+worker simulates VM state and deletion receipts. The fixture tears down
+its containers separately. This exercise does not measure Firecracker
+boot time, prove persistence on physical storage or validate internet
+access. No live runner or task grant is involved.

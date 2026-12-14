@@ -1,10 +1,45 @@
 # Cells product direction
 
-The primary user of the Cells API is a coding agent. A person should be
-able to ask their agent to run a task and come back for the result without
-opening a console. A **Cell** is a leased Linux environment. A **task**
-is work performed there. A report can outlive the Cell. A developer may
-also want the Cell to stay available after a task finishes.
+**Give a coding agent a Linux VM on demand.** A Cell is the computer.
+The agent runs on the developer's machine and uses MCP to create a Cell,
+run commands, move files, start services and return to the same computer.
+The agent can decide what to do next from the previous result. A task is
+an optional workflow for repeatable, preconfigured work.
+
+## First experience
+
+Ask the agent to build an app, seed PostgreSQL and leave a running preview.
+The agent starts with one machine. It runs a database, API and web server
+there, changes the code after a failed test and checks the fix against the
+same database. It disconnects and later resumes by Cell ID. The developer
+can inspect the same VM through a browser terminal, files, logs and an
+authenticated application preview. Measure time from the agent's request
+to the first successful command, including placement and boot.
+
+Keep the lifecycle explicit. Disconnect leaves processes running. Stop ends
+processes and retains the disk. Start boots the retained disk with a new
+generation and the original expiry. Explicit deletion or lease expiry
+removes the disk. Durable storage beyond that boundary is future work.
+The guest privilege model is undecided.
+
+For a split deployment, the agent creates three Cells in a project.
+The web service can call the API by its private DNS name. The API holds
+the database credentials and connects to PostgreSQL over TCP. Only the
+frontend needs a human preview URL. Every connection needs an explicit
+source, destination and port policy. Project names alone convey no access.
+
+## Network profiles
+
+| Profile | Intended behavior |
+| --- | --- |
+| Internet | Default for trusted development. Outbound internet plus authorized project connections. Protect the host, control plane, metadata endpoints and private infrastructure. |
+| Private | Authorized project connections and private DNS only. |
+| Isolated | Local processes can talk over loopback. No external traffic. |
+
+Internet access does not publish a listener. Preview links and forwarding
+have their own audience, ports, expiry and revocation. The existing pilot
+and the first MCP sandbox stay isolated until that policy is enforced
+and verified. Never silently relax an existing project's network policy.
 
 ## Environments that outlive a task
 
@@ -68,22 +103,24 @@ not grant access or describe a deployed service.
 
 ## Build order
 
-1. **Validate the admin pilot.** Coordinate the signed controller and
-   named manager rollout, then exercise an approved disposable Cell.
-   Verify denial paths, audit attribution and recovery. Keep the viewer
-   read-only and preserve existing workloads.
-2. **Prove the agent workflow.** Start with placement preview through
-   MCP. Add scoped execution of one reviewed test fixture, a durable
-   task ID, status, a bounded report and cleanup. Check that reconnecting
-   cannot duplicate execution or extend the lease. Reuse controller
-   operations for CLI, MCP and web clients.
-3. **Connect My work.** Expose an owner-scoped task list and details from
-   the controller. Test isolation with two owners and their agents before
-   connecting the personal view. Ship a readable task summary before
-   adding user actions. Keep a browser terminal optional for debugging.
-4. **Expand access and operations.** Add richer workspace tools, fleet
-   operations and shared sign-in as separate capabilities. Keep private
-   controller and worker listeners behind the authenticated service.
+1. **Interactive compute.** Prove rapid launch, repeated commands, file
+   exchange, reconnect, stop, start, deletion, expiry and recovery. Keep
+   credentials in a trusted launcher. Preserve the existing task path.
+2. **Connectivity.** Deliver the three network profiles, private DNS,
+   service-to-service TCP, local forwarding and revocable HTTPS previews.
+3. **Human access.** Put active Cells first in My work and add terminal,
+   file browser, logs, metrics and previews alongside task history.
+4. **Reusable environments.** Templates, verified development images,
+   snapshots, clones, persistent volumes and storage independent of a VM.
+5. **Teams and agents.** Project-scoped credentials, secrets, resource
+   budgets, audit history and explicit handoff between agents.
+6. **Automation.** Use the same controller for CLI, MCP, API and SDKs.
+   Support events, scheduling and reproducible multi-Cell deployments.
+7. **Capacity and durability.** Evaluate automatic suspension, wake on
+   demand, durable identities, GPU capacity and additional providers.
+
+Enforce identity, isolation, quota and expiry at every stage. See the
+[delivery roadmap](ROADMAP.md) for the status of each pilot.
 
 ## What the controller must know
 

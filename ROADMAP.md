@@ -4,6 +4,22 @@ Updated December 14, 2026. The [product direction](DIRECTION.md) explains
 the agent workflow. The [initial proposal](PLAN.md) records the original
 design. This page separates live evidence from work still to do.
 
+## First priority — on-demand compute for agents
+
+A local coding agent should be able to request a VM and keep using it
+across many commands, failures and client reconnects. [Product direction](DIRECTION.md#first-experience)
+defines the end-to-end goal. The existing task executor remains available
+for approved jobs.
+
+| Milestone | Current evidence and next check |
+| --- | --- |
+| Create, reconnect and work | The opt-in local MCP sandbox passed [an isolated integration test](VERIFICATION.md#interactive-sandbox). Verify on a real microVM and measure time to first command. |
+| Stop, resume, delete | The fixture checks generation changes and unmodified expiry. Verify disk contents after a real reboot, worker expiry while disconnected and automatic release of quota. |
+| Useful development images | Package a reproducible development image and verify database and application processes. The fixture supplies its own PostgreSQL. |
+| Trusted internet by default | Planned. Verify protected destinations, DNS, revocation and isolation before enabling the [three profiles](DIRECTION.md#network-profiles). |
+| Private projects and previews | Prove a web, API and PostgreSQL stack over authorized private connections, with a browser preview of only the web service. |
+| Owner controls | Add active Cells, terminal, files, logs, lifecycle and lease controls to My work. |
+
 ## Running in the private pilot
 
 1. **Compute.** Four Firecracker workers accept leased Cells. The three
@@ -145,9 +161,9 @@ permissions and disposable Cells. Their test routes have been removed.
 | Scoped port forwarding | RC20 operator CLI supports 1–8 authenticated GETs of the service root via loopback. No TCP tunnel. |
 | Configurable network policies | RC20 allows one reviewed HTTP port (1024–65535) per service plan. Caller overrides, general egress and peer policy remain disabled. |
 
-## Remaining work
+## Remaining work and verification history
 
-5. **Networking.** Keep network access disabled by default. Existing private
+5. **Networking.** Keep existing offline grants isolated. Existing private
    worker links and the opt-in package proxy do not provide a general Cell
    network. Prove each connection type with allowed and denied tests.
    - **Host to host.** Private encrypted probes passed in both directions
@@ -204,7 +220,7 @@ permissions and disposable Cells. Their test routes have been removed.
      survives agent disconnect, a second check and executor restart.
      Then prove a 48-hour test with policy-bounded renewal, explicit stop,
      rejected late renewal, controller outage, host loss, quota accounting
-     and verified cleanup. Keep the existing one-shot path as the default.
+     and verified cleanup. Keep one-shot execution available for task plans.
 6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
    credentials, encryption, digest verification, owner-only downloads,
    retention and quotas. Test access after expiry and from another account.
