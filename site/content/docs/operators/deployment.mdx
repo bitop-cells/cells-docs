@@ -78,6 +78,16 @@ Use a dedicated runner with a linked member and enough quota for the whole group
 4. In a disposable project, [open a single directed rule](/docs/agents/compute#connect-project-members). Check repeated requests, a denied reverse lookup and the wrong port. Hold a connection open during withdrawal and verify that both DNS and the old address stop working while the destination service stays healthy.
 5. Verify automatic expiry separately. Delete the test Cells, check disk and unit removal, retire the project and confirm quota release. Remove any temporary approval and worker setting.
 
+### Upgrade for project stream counts
+
+RC32 adds a read-only check for existing project grants. Keep runner access, quotas and network routes unchanged.
+
+1. Upgrade the controller to a compatible release. Keep `GET /v1/compute/streams` on the private controller API.
+2. Upgrade the supervisors on the AMD64 workers approved for project connections. Include both workers for a two-worker project. Workers without project approval need no new profile. An older supervisor leaves the project's counts unknown (`open` is `null`).
+3. Upgrade the multi-Cell launcher last. In a fresh agent session, check that [all 24 tools](/docs/agents/compute#the-tools) are available, including `list_project_streams`.
+
+Have a linked runner call [`list_project_streams({})`](/docs/agents/compute#check-open-project-streams). Expect an empty `projects` list if it has no outstanding grants. For an existing grant, check that an idle rule reports `0` and the expiry stays the same. [Investigate unknown counts](/docs/operators/management#diagnose-project-stream-counts) before relying on the reading.
+
 ### Enable two-worker project connections
 
 By default every project connection stays on one worker. From RC29 you can let one dedicated runner connect two members that run on two approved workers. The controller relays that traffic and can read it, so tell the people using the runner to encrypt sensitive data with TLS inside their applications.
@@ -85,7 +95,7 @@ By default every project connection stays on one worker. From RC29 you can let o
 Check these prerequisites first.
 
 - Both workers passed the [same-worker upgrade](#upgrade-a-private-project-worker) and its checks.
-- The controller, both supervisors, both worker links and the guest bundle come from the same verified RC29 release.
+- The controller, both supervisors, both worker links and the guest bundle come from the same verified release, RC29 or later.
 - The runner is dedicated, linked to a member and already holds the `project` approval with quota for both members.
 - No project Cells or open grants remain from an earlier release.
 

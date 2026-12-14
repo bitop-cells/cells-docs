@@ -1,34 +1,37 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC31",
-    "title": "Cell status and leases",
-    "summary": "My work now shows power state and remaining lease time. Two signed-in test accounts verified privacy across a Cell restart. The live controller, portal and guide passed rollout checks.",
+    "release": "RC32",
+    "title": "Open project streams",
+    "summary": "Single-worker and split-worker checks passed. One idle PostgreSQL session appeared under the correct rule. Missing reports stayed unknown. Hosted builds and release verification are next.",
     "repos": [
+      "cells-runtime",
+      "cells-agent",
       "cells-controller",
+      "cells-mcp",
       "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
         "done",
-        "Verify sign-in with a generic OpenID Connect provider"
+        "Count established streams on each worker and release counts on close"
       ],
       [
         "done",
-        "Match each reading to the assigned worker, Cell ID and name"
+        "Check ownership, approval and both worker readings before showing counts"
       ],
       [
         "done",
-        "Test the signed-in workspace across launch, stop, restart and deletion"
+        "Verify the read-only agent tool through encrypted links"
       ],
       [
-        "done",
-        "Deploy the controller and verify both member endpoints and seven unrelated identities"
+        "active",
+        "Run hosted checks and verify signed release assets"
       ],
       [
-        "done",
-        "Verify the portal build on GitHub, deploy it with the guide and check the public assets"
+        "pending",
+        "Check the rollout under the unchanged pilot policy"
       ]
     ]
   },
@@ -126,7 +129,7 @@
           "Share authenticated, revocable application previews"
         ],
         [
-          "pending",
+          "active",
           "Show which project streams are open"
         ]
       ]

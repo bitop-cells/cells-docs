@@ -49,13 +49,15 @@ Public HTTPS access needs a separate approval. See [enable public HTTPS access](
 
 ## The tools
 
-The compute launcher includes [placement preview](/docs/agents/mcp#preview-placement) and the tools below. Check tool discovery before using the newer process and chunked file tools.
+The RC32 multi-Cell launcher offers **24 tools**. After an upgrade, start a fresh session and check which tools your agent sees.
 
 | Tool | What it does |
 | --- | --- |
+| `preview_cell` | [Check placement](/docs/agents/mcp#preview-placement) without reserving a Cell. |
 | `list_cells` | Lists the Cells recorded for this runner. Read-only. |
 | `list_projects`, `set_project` | Read or replace [project membership](#group-cells-by-project) on a runner linked to a member account. |
-| `list_project_connections` | [Recover open receipts](#recover-connection-grants) after reconnecting. |
+| `list_project_connections` | [Recover grant receipts](#recover-connection-grants) after a lost reply. |
+| `list_project_streams` | [Check open TCP streams](#check-open-project-streams) for each project rule. Read-only. |
 | `connect_project`, `disconnect_project` | Open or withdraw a [leased connection](#connect-project-members) between members on a runner approved for project networking. |
 | `create_cell` | Launches one Cell using the selected network profile. |
 | `sandbox_status` | Returns one Cell's state, network mode, current generation and expiry. |
@@ -327,31 +329,6 @@ curl --proxy http://127.0.0.1:3128 https://pypi.org/simple/ -o /dev/null -w '%{h
 
 Tools that honor `https_proxy` can use `https_proxy=http://127.0.0.1:3128`. Package sources configured with `http://` URLs will not work through the proxy. See the [connection limits](/docs/reference/limits#public-https-access).
 
-### Recover connection grants
-
-If you lose the reply or start a new session, call `list_project_connections` with `{}`. The result lists your runner’s outstanding grants. This example shows an opening request whose outcome is uncertain.
-
-```json
-{
-  "observed_at": 1798761700,
-  "connections": [
-    {
-      "name": "store",
-      "revision": 1,
-      "rules": [{"from": "api", "to": "db", "port": 5432}],
-      "expires_at": 1798761720,
-      "state": "unconfirmed"
-    }
-  ]
-}
-```
-
-- **Confirmed** means the worker acknowledged the original request. Check the service separately. The worker may have restarted or a member may have stopped.
-- **Unconfirmed** means the request may have taken effect. Never resend the opening request. To close it, call `disconnect_project` with the listed name and revision and a new `request_id`.
-- **Empty** means the controller had no outstanding grants for this runner when it checked. If the read fails, leave the outcome unknown and check again.
-
-The list remains available while the runner is linked to its owner, even if the operator removes network approval. A confirmed close or expiry removes the record from the list. Membership edits can still be refused for five seconds after expiry.
-
 ### When access ends
 
 Access ends when the Cell stops, its lease ends or it is deleted. The worker also closes open connections when its policy is withdrawn or expires. If the runner's approval is withdrawn, the runner keeps status, stop and delete for existing Cells. Starting them, running commands and transferring files are refused. Delete a Cell to end its network use.
@@ -421,6 +398,65 @@ psql -h db.store.cells.internal -p 5432 -U app -d shop -At -c 'SELECT count(*) F
 ```
 
 The destination service must accept connections on `127.0.0.1` inside its own Cell. Use `check_port` in the destination Cell before connecting from the source. A DNS answer confirms that the rule is visible. The application might still be starting. Keep database credentials in the guests. The machine running your agent, such as your Mac, gets no route, port or credential for either Cell.
+
+### Check open project streams
+
+Call `list_project_streams({})` to see how many TCP connections are open under each rule. It takes no arguments. A linked runner sees only its own grants that have not expired or been closed. This read never opens a service, creates a grant or renews access.
+
+The tool reads a snapshot from the private controller endpoint `GET /v1/compute/streams`. This illustrative reply shows two connections from `api` to `db` on port 5432 under the confirmed grant above.
+
+```json
+{
+  "observed_at": 1798761700,
+  "projects": [
+    {
+      "name": "store",
+      "revision": 1,
+      "expires_at": 1798761720,
+      "rules": [
+        {"from": "api", "to": "db", "port": 5432, "open": 2}
+      ]
+    }
+  ]
+}
+```
+
+`observed_at` gives the time of the reading and `expires_at` gives the grant deadline, both in Unix seconds. If the runner has no outstanding grants, `projects` is `[]`.
+
+| `open` | Meaning |
+| --- | --- |
+| Positive integer | The number of established TCP streams for this rule. An idle connection still counts. Each stream counts only after the guest handshake completes. DNS lookups and pending handshakes do not count. |
+| `0` | The rule had no established streams when sampled. A short query may already have finished. |
+| `null` | The count is unknown for every rule in this project. See [troubleshooting](/docs/operators/management#diagnose-project-stream-counts). |
+
+On [two workers](#connect-members-on-two-workers), both workers must agree on the count. Each stream counts once. If the readings disagree, `open` is `null`.
+
+Neither `0` nor `null` means access has ended. Use `disconnect_project` to withdraw access.
+
+### Recover connection grants
+
+If you lose the reply to `connect_project` or start a new session, call `list_project_connections({})`. It returns only the receipts for your runner’s outstanding grants. In this separate example, the opening request is unconfirmed, so `list_project_streams({})` would show `null` for every rule in the project.
+
+```json
+{
+  "observed_at": 1798761700,
+  "connections": [
+    {
+      "name": "store",
+      "revision": 1,
+      "rules": [{"from": "api", "to": "db", "port": 5432}],
+      "expires_at": 1798761720,
+      "state": "unconfirmed"
+    }
+  ]
+}
+```
+
+- **Confirmed** means the worker acknowledged the original request. Check the service separately. The worker may have restarted or a member may have stopped.
+- **Unconfirmed** means the request may have taken effect. Never resend the opening request. To close it, call `disconnect_project` with the listed name and revision and a new `request_id`.
+- **Empty** means the controller had no outstanding grants for this runner when it checked. If the read fails, leave the outcome unknown and check again.
+
+The list remains available while the runner is linked to its owner, even if the operator removes network approval. A confirmed close or expiry removes the record from the list. Membership edits can still be refused for five seconds after expiry.
 
 ### Connect members on two workers
 

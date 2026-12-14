@@ -7,7 +7,7 @@ For an app and its database, start with [one Cell and guest loopback](/docs/agen
 
 - **Isolated.** Request `isolated` to keep traffic inside the guest. The reply reports `none`.
 - **Public HTTPS.** On approved runners, AMD64 Ubuntu defaults to `internet`. Use the [guest proxy](/docs/agents/compute#how-the-access-works) to reach public IPv4 destinations on port 443.
-- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. A project stays on one worker by default. The [one-worker and two-worker trials](/docs/agents/compute#what-has-been-tested) verified repeated TCP requests and automatic removal of private names and connections on withdrawal or expiry. From RC29 an operator can opt one dedicated runner in to [link two members across two approved workers](/docs/agents/compute#connect-members-on-two-workers).
+- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. A project stays on one worker by default. An operator can [enable two-worker connections](#project-members-on-two-workers). In either case, the linked runner can [check open streams](#check-project-streams).
 
 A runner can have only one network approval. Approved task plans and the operator's local preview commands have separate rules.
 
@@ -164,6 +164,18 @@ A project connection normally stays inside one worker. With the RC29 opt-in, the
 - Nothing stays open afterwards. Each new connection period needs a new request.
 
 Read [the usage steps](/docs/agents/compute#connect-members-on-two-workers), [the limits](/docs/reference/limits#two-worker-projects) and [the operator rollout](/docs/operators/deployment#enable-two-worker-project-connections) before relying on it.
+
+## Check project streams
+
+To see how many TCP streams are open under each rule, call [`list_project_streams({})`](/docs/agents/compute#check-open-project-streams) on the linked runner. It shows only that runner's unexpired grants that have not been closed. Reading the counts never opens a service, creates a grant or extends access. Quotas and routes stay the same.
+
+For example, a DNS lookup for `db.store.cells.internal` from `api` leaves the count unchanged. A connection to port 5432 counts only after the guest handshake completes. A short query can finish between readings. To observe the connection, keep the database session open while you check. The count alone cannot tell you whether the query succeeded.
+
+- `open` is `0` when the rule was idle at the time of the reading. The grant can still allow new connections.
+- `open` is `null` for every rule in a project when the count is unavailable. On two workers, both sides must agree and each stream counts once. See [how to investigate an unknown count](/docs/operators/management#diagnose-project-stream-counts).
+- An empty `projects` list means the runner has no outstanding grants.
+
+Use [`list_project_connections({})`](/docs/agents/compute#recover-connection-grants) for grant receipts and `disconnect_project` to withdraw access.
 
 ## See what is authorized
 

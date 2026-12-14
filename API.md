@@ -19,6 +19,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /workspace | member, explicitly linked compute agents and assignments only |
 | GET | /workspace/observed | same member scope with optional power and lease readings |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
+| GET | /compute/streams | linked runner, own project stream counts where available |
 | GET | /compute/connections | linked runner, own unexpired connection receipts |
 | POST | /compute/connections | opening requires project approval, linked runner can still withdraw |
 | GET, POST | /compute/projects | dedicated service runner explicitly linked to a member, own compute groups only |
@@ -503,6 +504,27 @@ An unconfirmed close leaves the original opening state visible. A stopped
 or released member can leave a grant visible for withdrawal. A confirmed
 close or the grant deadline removes it. The five-second hold on edits
 after expiry is separate. A failed read is never an empty inventory.
+
+`GET /v1/compute/streams` takes no parameters, body or key. It lists the
+linked runner’s own unexpired and unclosed project grants in name order.
+The controller samples idle, authenticated worker links for confirmed,
+current grants only while the runner has project network approval. It
+checks assignment, generation, policy digest and grant identity again
+before returning the result. This read creates no operation or guest command.
+
+An illustrative response follows. Times are Unix seconds.
+
+```json
+{"observed_at":1798761700,"projects":[{"name":"store","revision":1,"expires_at":1798761720,"rules":[{"from":"api","to":"db","port":5432,"open":2}]}]}
+```
+
+Each rule counts established TCP streams, including idle ones. Handshakes
+and DNS queries do not count. Zero means a successful observation found
+no streams. Missing, unsupported, busy, stale or inconsistent readings
+give `open: null` for all rules of that project. This also applies to an
+unconfirmed grant or withdrawn network approval. For a split project,
+both workers must agree. One stream appears once. Never use counts to
+infer that access has ended. Use the receipt and withdrawal endpoints.
 
 `POST /v1/compute/connections` requires the current project revision and
 a new Idempotency-Key. A sample request follows.

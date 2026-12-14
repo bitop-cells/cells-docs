@@ -7,6 +7,32 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Project streams RC32
+
+Check that only an acknowledged TCP stream increments its rule and that
+close, expiry and withdrawal release it. A confirmed grant with a healthy
+idle worker must report zero. A missing worker, stale policy, withdrawn
+approval or disagreement between workers must leave counts unknown.
+Verify that a different runner cannot request another runner’s readings.
+Exercise both paths in isolated stacks. Keep live checks read-only under
+the existing pilot policy.
+
+On December 14, all 35 Linux AMD64 runtime library tests passed, followed
+by three more runs with 64 test threads. Multi-worker tests share the same
+process pool and now take turns so they cannot consume each other’s slots.
+In cells-runtime, `python3 -B tests/project_app.py` used disposable
+PostgreSQL and simulated guest sockets. One idle API-to-database stream
+appeared under the right rule, disappeared on withdrawal and returned
+only after an explicit reissue.
+
+In cells-web, `./check stack` passed 29 scenarios, including controller
+restart, fresh runner discovery, missing and malformed observations,
+and approval removal with no further worker probe. Run `./check relay`
+separately with the same local database image. The encrypted two-link
+fixture transferred 40 kB in both directions, counted matching readings
+once, marked disagreement unknown and finished with zero holds and
+assignments. It uses simulated supervisors. No new live VM trial.
+
 ## Member status RC31
 
 Run `./check` in cells-controller for worker session, ownership, invalidation

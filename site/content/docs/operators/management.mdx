@@ -49,10 +49,27 @@ For deletion, verify both disk and unit removal and check that the reservation h
 | HTTPS request fails | Check the guest proxy, public hostname, port 443 and remaining worker policy lifetime. See [network limits](/docs/reference/limits#public-https-access). |
 | The first project request works and the next one stalls | Verify the worker and guest came from the same [RC27 or later bundle](/docs/operators/deployment#upgrade-a-private-project-worker). Check whether the service is still waiting for the previous client to close its write side. |
 | A project name resolves but the connection fails | Check the rule direction and port, the returned expiry, and whether the destination accepts connections on its own loopback address. DNS gives no guarantee that the process is ready. |
+| Project stream counts are missing or unexpected | [Check the grant and worker readings](#diagnose-project-stream-counts) with the linked runner. |
 | A two-worker project request is refused | Confirm the [opt-in](/docs/operators/deployment#enable-two-worker-project-connections) names this runner, both workers have the profile enabled and the project has exactly two members and one rule. Check for another two-worker grant that is still open. |
 | A two-worker connection ends early | Check both workers' control links to the controller. A dropped link closes the streams and a reconnect restores nothing. Withdraw the old grant and request a new one. |
 | A fourth two-worker connection is refused | The link carries three connections at once. Wait for one to close. |
 | Service missing in **Services** | Check the [task grant and expiry](/docs/operators/deployment#review-services). This table does not list arbitrary processes or compute project connections. |
+
+## Diagnose project stream counts
+
+Ask the linked runner to call [`list_project_streams({})`](/docs/agents/compute#check-open-project-streams). The private `GET /v1/compute/streams` endpoint shows only that runner's unexpired grants that have not been closed. If the tool is missing, check the [RC32 upgrade order](/docs/operators/deployment#upgrade-for-project-stream-counts) and start a fresh agent session.
+
+- **Empty `projects` list.** Check the runner identity and the grant's expiry. A closed or expired grant disappears even if the project still has members.
+- **`open` is `0`.** The rule was idle at `observed_at`. DNS lookups and pending handshakes do not count. If a short request finished between readings, check again while a client holds the connection open.
+
+If `open` is `null`, counts are unknown for the whole project. Check each possible cause.
+
+1. Have the runner call `list_project_connections({})` for the grant receipt. An unconfirmed receipt can leave counts unknown. Never repeat an uncertain opening request.
+2. Verify the runner still has project network approval. Removing approval can hide counts while existing connections remain open.
+3. Verify that the worker's control link is up and that the supervisor supports stream counts. Older supervisors cannot report counts.
+4. For two workers, check both links. If the workers disagree, `open` is `null`. Each stream counts once. If both workers report two streams, the result is `2`.
+
+To [withdraw access](#change-or-withdraw-access), use `disconnect_project` and confirm the close. Neither an idle rule nor an unknown count proves that access has ended.
 
 ## Maintain a worker
 

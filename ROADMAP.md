@@ -11,6 +11,14 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+### Project stream visibility RC32
+
+Isolated checks passed for `list_project_streams`. It reports the number
+of established TCP streams for each directed rule. Receipt discovery
+stays separate so a runner can find and withdraw a grant even when the
+worker is unavailable. Deployment is pending. See the
+[verification record](VERIFICATION.md#project-streams-rc32).
+
 ### Member status and leases RC31
 
 [RC31](VERIFICATION.md#member-status-rc31) is deployed. My work shows
