@@ -90,6 +90,7 @@ another project yields an empty page for the restricted agent.
 | GET | /tasks/{id} | Same scope, including the most recent 32 events and any retained report |
 | POST | /tasks | Submitter supplies task_id, plan_sha256 and resources |
 | POST | /tasks/{id}/cancel | Same submitter. Send `{}` for queued work or `{"allow_running":true}` to include running work |
+| POST | /tasks/{id}/service | Original submitter with an approved service plan. Send `{}` for one GET of the private service root |
 | POST | /tasks/claim | Assigned service runner supplies plan_sha256 and receives a claim or null |
 | POST | /tasks/{id}/journal | Claim holder supplies claim_id, run and delete operation keys before launch |
 | POST | /tasks/{id}/checkpoint | Cooperative executor supplies claim_id to read the stop flag |
@@ -97,13 +98,39 @@ another project yields an empty page for the restricted agent.
 | POST | /tasks/{id}/finish | Claim holder supplies claim_id and a verified report or null |
 
 Generate a 32-character lowercase hex task ID and save it before submission.
-Use the task ID as the Idempotency-Key for submission and cancellation only.
+Use the task ID as the Idempotency-Key for submission, cancellation and the one-use service request.
 An identical submission returns the existing task. Changing the resources
 or grant under the same ID cannot launch another Cell. The resources object
 contains `class`, `image` and `ttl` with the runner limits below. Read the
 next page using the returned `next_before` ID. Each page and detail request
 rechecks ownership. A foreign or absent detail ID returns 404. The portal
 checks the controller's certificate-derived `task_owner` on every read.
+
+#### One-use task service
+
+Ordinary plans omit `service_port` and keep their original digest and
+disabled network. For a reviewed service plan, the executor manifest
+includes `"service_port":8080` after `artifacts` in the digest input.
+The controller permits this exception only for a cooperative task with
+the journaled launch key, generated job name, approved resources and a
+private AMD64 site. The guest has a private link without general egress.
+
+Wait for the approved script's readiness signal. Send the task ID as
+`Idempotency-Key` with the empty JSON object. The controller selects
+the current assignment, checks the runner's launch and ownership records,
+and requests `GET /` on port 8080 of generation 1. The caller supplies
+no URL, headers, port or Cell reference. The controller rechecks access
+after dispatch. The grant, task, step and lease must still be active.
+Cancellation, deletion or lost ownership withholds the result.
+
+A successful reply contains `task_id`, `plan_sha256`, `port` and
+`untrusted_text` (at most 4,096 UTF-8 bytes, no NUL). Treat it as guest
+data. The audit records the submitter and target without the body. A
+busy link can refuse before dispatch. Once recorded, the request is
+consumed even if dispatch fails or the reply is lost. Never retry a
+service request. Check task status and cleanup separately.
+
+#### Queue and cancellation
 
 The queue holds up to eight queued or running tasks per runner. One claim
 can run at a time. The executor must receive journal acknowledgement before
@@ -245,7 +272,8 @@ omits trust. Previously an unconfigured controller could skip this check.
 
 Viewer can see fleet metadata, not execute. Runner is restricted to its own
 API allocations, 1 vCPU, 1024 MiB RAM, 4 GiB disk, 3600 seconds maximum per
-Cell, private-trust hosts and network none. Account quotas count both running
+Cell, private-trust hosts and network none by default. The only network
+exception is the [one-use task service](#one-use-task-service). Account quotas count both running
 and stopped allocations, including uncertain pending creates. Ownership and
 quota reservations are durable and claimed before dispatch. Verified delete
 or complete owning-host inventory refresh releases confirmed allocations.

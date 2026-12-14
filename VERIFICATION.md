@@ -64,10 +64,16 @@ The separate Docker fixture covers the complete path through MCP, the
 controller, PostgreSQL and the worker link with a simulated supervisor.
 
 For task and portal changes also run the [disconnected submission and login fixture](https://github.com/bitop-cells/cells-web#verify-durable-tasks-and-personal-login).
-It uses two owners, three agents, a temporary signed HTTPS provider and
+It uses two owners, four agents, a temporary signed HTTPS provider and
 an isolated controller. Check that the shared owner can page through both
 projects while each submitter can read and stop only its own tasks. Verify
 the stop during observation skips the next step and releases the Cell.
+The fourth agent then tests a separate service plan under the first owner.
+An HTTP server and client use only loopback inside a network-disabled
+container. Check the single GET, audit transitions, replay refusal and
+revocation on a second task before any GET. Require both deletions and no
+remaining ownership. The worker is simulated. This does not test a TAP or
+a microVM.
 Set `CELLS_TEST_LARGE_PROJECT=1` alongside the project fixture to exercise
 855 chunks across a source upload and four artifact downloads.
 The normal suite tests report expiry, deterministic

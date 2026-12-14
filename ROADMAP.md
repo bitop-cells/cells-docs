@@ -147,11 +147,17 @@ design. This page separates live evidence from work still to do.
      A wrong token, foreign Host, Origin and cookie were refused. The
      controller recorded one successful fetch. The listener closed and
      the Cell was deleted. The [trial](VERIFICATION.md#local-operator-preview)
-     used an HTTP client. Browser compatibility, scoped port forwards and
+     used an HTTP client. The signed [RC12 patch](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.12)
+     adds expiry across sleep, bounded writes, stricter navigation checks
+     and local error reporting. It passed local tests without repeating
+     the live trial. Browser compatibility, scoped port forwards and
      interactive previews on separate origins remain open.
-   - **Agent to Cell.** Provide typed, audited service access bound to the
-     task, lease and generation. Revoke access on cancellation, expiry or
-     deletion. Show administrators active services and their lifetime.
+   - **Agent to Cell.** The [one-use task service](API.md#one-use-task-service)
+     passed isolated tests with a real HTTP exchange inside a container
+     and a simulated worker. Only an approved plan exposes the MCP tool.
+     The test verified one audited GET, replay refusal, revocation before
+     first use and cleanup. Live microVM verification and administrator
+     visibility into active services and their lifetime remain open.
 6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
    credentials, encryption, digest verification, owner-only downloads,
    retention and quotas. Test access after expiry and from another account.
