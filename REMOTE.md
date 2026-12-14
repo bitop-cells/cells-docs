@@ -11,7 +11,7 @@ The dedicated Rust portal uses `platform.cells.bitop.dev`. Reserve
 the [public guides](site/README.md). Neither static site receives a portal
 session or proxies requests to the controller.
 The [personal portal](https://github.com/bitop-cells/cells-web/blob/main/PORTAL.md)
-implements OIDC for Authentik with a signed `cells-users` group and an
+uses OpenID Connect with a signed `cells-users` group and an
 explicit subject-to-member mapping. Use one redirect flow with a registered HTTPS
 callback, state, nonce, PKCE and issuer and audience checks. Keep sessions
 server-side, protect mutations against cross-site requests and invalidate

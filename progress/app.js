@@ -51,12 +51,7 @@ const labels = {
   error: "Unavailable",
   old: "Stale",
 };
-const failed = [
-  "failure",
-  "timed_out",
-  "startup_failure",
-  "action_required",
-];
+const failed = ["failure", "timed_out", "startup_failure", "action_required"];
 const why = (w) =>
   w.failure?.private_access
     ? "Private dependency access · tests skipped"
@@ -75,10 +70,7 @@ function ci(g) {
   if (!g || g.error || !g.sha || !g.runs) return "error";
   if (age(g.checked) > 630) return "old";
   const runs = g.runs.filter((x) => x.sha === g.sha);
-  if (
-    runs.some((x) => failed.includes(x.conclusion))
-  )
-    return "fail";
+  if (runs.some((x) => failed.includes(x.conclusion))) return "fail";
   if (runs.some((x) => x.status !== "completed")) return "wait";
   return runs.length && runs.every((x) => x.conclusion === "success")
     ? "pass"
@@ -230,6 +222,30 @@ const tone = (s) =>
   })[s] || "";
 const icon =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 12h6m10 0h6"/><circle cx="12" cy="12" r="5"/></svg>';
+function meter(items, title, unit = "milestones") {
+  const done = items.filter(([state]) => state === "done").length;
+  const total = items.length;
+  const percent = Math.round((100 * done) / total);
+  return `<span class="meter${done === total ? " complete" : ""}">
+    <span class="values"><strong>${percent}%</strong><span>${done} / ${total} <span class="unit">${unit}</span></span></span>
+    <progress aria-label="${esc(title)} · ${unit} completed" value="${done}" max="${total}"></progress>
+  </span>`;
+}
+
+function checklist(items, index, open) {
+  return `<details class="milestones" ${open ? "open" : ""}>
+    <summary data-stage="${index}">Milestones</summary>
+    <ul>${items
+      .map(
+        ([state, label, ref]) => `<li>
+    <span>${esc(label)}</span>
+    ${ref ? `<small>${esc(ref)}</small>` : ""}
+    ${state === "done" ? pill("pass", "Verified") : state === "active" ? pill("live", "In progress") : pill("", "Planned")}
+    </li>`,
+      )
+      .join("")}</ul>
+  </details>`;
+}
 function paint() {
   const p = data.plan,
     work = p.current,
@@ -249,11 +265,15 @@ function paint() {
     roadmap: "Delivery roadmap",
     github: "GitHub status",
   }[view];
+  const milestones = p.stages.flatMap((stage) => stage[5]);
+  const verified = milestones.filter(([state]) => state === "done").length;
   const status = {
     overview: modified.length
       ? "Local work in " + modified.join(", ")
       : "No pending local changes detected.",
-    roadmap: "Seven stages in build order · Reviewed " + p.reviewed,
+    roadmap:
+      `${verified} of ${milestones.length} milestones verified. Each counts equally, regardless of effort. Reviewed ` +
+      p.reviewed,
     github:
       "Default branch checks, open pull requests and issues. Select a row to see each workflow.",
   };
@@ -268,7 +288,9 @@ function paint() {
     esc(work.title) +
     "</h2><p>" +
     esc(work.summary) +
-    '</p><button id="showWork">View work details &nbsp; →</button>';
+    "</p>" +
+    meter(work.steps, work.title, "steps") +
+    '<button id="showWork">View work details &nbsp; →</button>';
   $("showWork").onclick = () =>
     modal(
       work.title,
@@ -317,48 +339,35 @@ function paint() {
         );
       })
       .join("") || '<p class="empty">No local checkouts found.</p>';
+  const expanded = new Set(
+    [...document.querySelectorAll(".milestones[open] summary")].map(
+      (x) => x.dataset.stage,
+    ),
+  );
   $("rail").innerHTML = p.stages
     .map(
-      ([title, s], i) =>
-        '<a class="stage ' +
-        tone(s) +
-        '" href="#roadmap/' +
-        i +
-        '">' +
-        dot(i, tone(s)) +
-        esc(title) +
-        "</a>",
+      ([title, s, , , , items], i) =>
+        `<a class="stage ${tone(s)}" href="#roadmap/${i}">
+      ${dot(i, tone(s))}<span class="stage-name">${esc(title)}</span>${meter(items, title)}
+    </a>`,
     )
     .join("");
   $("roadmap").innerHTML =
     '<div class="panel">' +
     p.stages
       .map(
-        ([title, s, progress, next, rc], i) =>
-          '<article id="step' +
-          i +
-          '" class="tile ' +
-          tone(s) +
-          '">' +
-          dot(i, tone(s)) +
-          '<div><div class="tags"><h3>' +
-          esc(title) +
-          "</h3>" +
-          pill(
-            s.startsWith("Verified")
-              ? "pass"
-              : s === "In progress"
-                ? "live"
-                : "",
-            s,
-          ) +
-          "<small>" +
-          esc(rc) +
-          "</small></div><p>" +
-          esc(progress) +
-          "</p><p><b>Next</b> · " +
-          esc(next) +
-          "</p></div></article>",
+        ([title, s, progress, next, rc, items], i) =>
+          `<article id="step${i}" class="tile plan ${tone(s)}">
+          ${dot(i, tone(s))}
+          <div class="stage-body">
+            <div class="tags"><h3>${esc(title)}</h3>${rc ? `<small>${esc(rc)}</small>` : ""}
+              ${pill(s.startsWith("Verified") ? "pass" : s === "In progress" ? "live" : "", s)}
+            </div>
+            ${meter(items, title)}
+            <div class="stage-copy"><p>${esc(progress)}</p><p><b>Next</b> · ${esc(next)}</p></div>
+            ${checklist(items, i, expanded.has(String(i)))}
+          </div>
+        </article>`,
       )
       .join("") +
     '</div><div class="heading sub"><h2>Release history</h2></div><div class="panel">' +
@@ -406,7 +415,7 @@ $("info").onclick = () =>
       esc(data.plan.reviewed) +
       ".</p><p>Local Git · " +
       esc(new Date(data.at).toLocaleString()) +
-      ". Ahead and behind use the last fetched upstream. Recent commits show the latest local commit per repository.</p><p>GitHub · The tracker checks the default branch every five minutes. Only runs for the current commit count. Release tags include prereleases.</p><p>Open Progress.command in cells-docs on this laptop to start updating. Local changes refresh every 20 seconds. Keep the terminal open.</p>",
+      ". Ahead and behind use the last fetched upstream. Recent commits show the latest local commit per repository.</p><p>GitHub · The tracker checks the default branch every five minutes. Only runs for the current commit count. Release tags include prereleases.</p><p>The laptop tracker refreshes local changes every 20 seconds. Milestone counts come from the reviewed roadmap. Reopen the dashboard with Progress.command in cells-docs.</p>",
   );
 $("close").onclick = () => document.querySelector("dialog").close();
 $("search").oninput = list;
@@ -439,6 +448,7 @@ function navigate() {
       : opened
         ? document.querySelector('[data-name="' + opened + '"]')
         : null;
+  if (anchor && tab === "roadmap") anchor.querySelector("details").open = true;
   if (anchor) anchor.scrollIntoView({ block: "center" });
   else window.scrollTo(0, 0);
 }
@@ -447,12 +457,16 @@ window.updateCells = (next) => {
   const focused = document.activeElement?.dataset;
   data = next;
   paint();
+  if (focused?.stage)
+    document
+      .querySelector(`summary[data-stage="${focused.stage}"]`)
+      ?.focus({ preventScroll: true });
   if (focused?.name)
     document
       .querySelector('[data-name="' + focused.name + '"]')
       ?.focus({ preventScroll: true });
 };
-data = /*DATA*/null;
+data = CELLS_INITIAL_SNAPSHOT;
 window.onhashchange = navigate;
 navigate();
 if (location.protocol === "file:") {

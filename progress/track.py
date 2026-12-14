@@ -46,6 +46,19 @@ def write_page(folder, remote, watch, syncing=False):
         print(f"Keeping the last good snapshot ({type(exc).__name__}).", flush=True)
 
 
+def validate_steps(steps):
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("Missing milestone list")
+    labels = set()
+    for step in steps:
+        if (not isinstance(step, list) or len(step) not in (2, 3)
+                or step[0] not in ("done", "active", "pending")
+                or not all(isinstance(v, str) and v.strip() for v in step[1:])
+                or step[1] in labels):
+            raise ValueError("Invalid or repeated milestone")
+        labels.add(step[1])
+
+
 def render(folder, remote, watch, syncing):
     items = []
     for name in REPOS:
@@ -57,13 +70,20 @@ def render(folder, remote, watch, syncing):
     plan = json.loads((HERE / "roadmap.json").read_text())
     if not plan["stages"] or not plan["current"]["steps"] or not plan["releases"]:
         raise ValueError("Roadmap incomplete")
+    validate_steps(plan["current"]["steps"])
+    for stage in plan["stages"]:
+        if not isinstance(stage, list) or len(stage) != 6:
+            raise ValueError("Missing stage details")
+        validate_steps(stage[5])
     data = literal(dict(plan=plan, repos=items, at=stamp(), watch=watch, syncing=syncing))
     page = (HERE / "index.html").read_text()
     for key, asset in [("LOGO", "mark.svg"), ("MACHINE", "machine.svg"),
                        ("STYLE", "style.css"), ("SCRIPT", "app.js")]:
         page = page.replace("<!--" + key + "-->", (HERE / asset).read_text())
+    if page.count("CELLS_INITIAL_SNAPSHOT") != 1:
+        raise ValueError("Missing or repeated tracker snapshot placeholder")
     atomic(folder / "status.js", "window.updateCells(" + data + ");")
-    atomic(folder / "index.html", page.replace("/*DATA*/null", data))
+    atomic(folder / "index.html", page.replace("CELLS_INITIAL_SNAPSHOT", data))
 
 
 def collect(previous):

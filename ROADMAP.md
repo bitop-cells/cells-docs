@@ -11,12 +11,21 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+### Local forwarding and previews RC30
+
+The [isolated forwarding suite](VERIFICATION.md#bounded-http-and-app-previews)
+now follows both the CLI and a browser through the encrypted controller and
+worker link. A stale response is discarded and a stopped service receives no
+request. A disposable VM trial for bounded HTTP reads and the offline app
+viewer remains open. Shared, revocable previews and stream visibility are
+separate milestones.
+
 ### Cross-worker networking RC29
 
-The isolated stack has paired two worker links through the controller,
-transferred data in both directions and confirmed withdrawal on both
-workers. The remaining milestone is a bounded two-VM trial, followed by
-verification that the original access policy is back in place.
+[RC29](VERIFICATION.md#two-worker-relay-rc29) passed a live trial with
+two VMs on separate workers. One directed rule carried repeated requests
+through the controller. Withdrawal and expiry each closed an open stream.
+Both Cells were deleted and the original one-Cell HTTPS policy was restored.
 
 ### Interactive compute release
 
@@ -41,8 +50,7 @@ CONNECT on port 443. One approved runner defaults to internet for
 AMD64 Ubuntu. Explicit isolation, restart and live worker withdrawal
 passed. Approval lives on the controller and worker. The Mac can
 disconnect. Supervisor restarts preserved both profiles. The installed
-worker link passed a rotation drill with disposable keys. Native private
-project links and rotation of enrolled fleet keys remain open.
+worker link passed a rotation drill with disposable keys. The project link trials are recorded below. Rotation of enrolled fleet keys remains open.
 
 ### Compute projects
 
@@ -60,8 +68,7 @@ explicit withdrawal and automatic expiry. The test approval was removed.
 
 [RC28](VERIFICATION.md#connection-discovery-rc28) lets the runner recover
 outstanding grants after reconnect. Open receipts do not measure service
-health or active streams. Next, deliver cross-worker connections without a
-Mac relay, then local forwarding and revocable application previews.
+health or active streams. RC29 moved the two-worker data path to the controller.
 
 ### December 14 pilot checkpoint
 
@@ -215,7 +222,7 @@ permissions and disposable Cells. Their test routes have been removed.
 | Controller to host | Live. Authenticated, encrypted worker links. |
 | Host to host | Verified private connectivity in both directions on AMD64 workers 01 and 02. |
 | Isolated private Cell networking | Live on AMD64 by explicit request. Spark stays offline. |
-| Agent project networking | RC27 verified repeated connections, withdrawal and expiry on one worker. Temporary access removed. |
+| Agent project networking | RC27 and RC29 verified repeated connections, withdrawal and expiry on one and two workers. Temporary access removed. |
 | Operator same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
 | Operator cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
 | Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
@@ -246,8 +253,8 @@ permissions and disposable Cells. Their test routes have been removed.
      Destination revocation returned HTTP 403 and removing the source grant
      returned NXDOMAIN. All four Cells, temporary units and credentials
      were removed. RC27 verified controller-issued grants and automatic DNS for
-     same-worker compute projects. Cross-worker grants and visibility
-     into open streams remain open.
+     same-worker compute projects. RC29 added one directed rule across two
+     workers for an opted-in runner. Visibility into open streams remains open.
      A subsequent [isolated controller test](VERIFICATION.md#paired-task-policy)
      checks two task approvals against PostgreSQL and withdraws DNS
      visibility on use. Worker observations and dispatch are simulated.
@@ -263,6 +270,7 @@ permissions and disposable Cells. Their test routes have been removed.
      verified cookie refusal, literal text rendering and refusal of a
      second visit on a disposable Cell. [RC20 fixtures](VERIFICATION.md#bounded-http-and-app-previews)
      exercise bounded forwarding and an interactive offline document.
+     RC30 also verifies the controller and worker link in isolation.
      Both new operator commands still need a live trial.
    - **Agent to Cell.** The [one-use task service](API.md#one-use-task-service)
      passed a [live RC13 trial](VERIFICATION.md#agent-to-cell-service)

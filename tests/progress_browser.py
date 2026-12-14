@@ -1,5 +1,6 @@
 """Exercise the laptop tracker in a temporary directory without GitHub or a server."""
 import sys
+import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -37,11 +38,36 @@ def exercise(browser, out, mock):
     assert page.locator(".repo .why").all_inner_texts() == [
         "Private dependency access · tests skipped", "Failed at " + evil]
     assert page.locator(".repo img").count() == 0
+    stages = json.loads((track.HERE / "roadmap.json").read_text())["stages"]
+    assert page.locator("#rail progress").count() == len(stages) == 7
+    for i, stage in enumerate(stages):
+        total = len(stage[5])
+        done = sum(step[0] == "done" for step in stage[5])
+        for selector in (f"#rail .stage:nth-child({i+1})", f"#step{i}"):
+            progress = page.locator(selector + " progress")
+            assert progress.get_attribute("value") == str(done)
+            assert progress.get_attribute("max") == str(total)
+            assert page.locator(selector+" .values strong").text_content() == f"{int(done*100/total + 0.5)}%"
+        assert page.locator(f"#step{i} li").count() == total
+    page.locator('#rail a[href="#roadmap/1"]').click()
+    page.locator("#step1 details[open]").wait_for()
+    steps = [step for stage in stages for step in stage[5]]
+    verified = sum(step[0] == "done" for step in steps)
+    assert f"{verified} of {len(steps)} milestones verified" in page.locator("#intro").inner_text()
+    page.locator("#step0 summary").focus()
+    page.keyboard.press("Enter")
+    page.locator("#step0 details[open]").wait_for()
+    page.evaluate("window.updateCells({...data, at: new Date(Date.now()+1000).toISOString()})")
+    assert page.locator("details[open]").count() == 2
+    assert page.locator("#step0 summary:focus").count() == 1
     for width in (1440, 1024, 768, 390, 320):
         page.set_viewport_size({"width":width,"height":860})
         for tab in ("roadmap","github","overview"):
             page.locator(f'nav [href="#{tab}"]').click()
+            page.locator("#"+tab).wait_for()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,tab)
+            if tab == "roadmap":
+                assert page.locator(".plan progress:visible").count() == 7
     page.locator("#showWork").click()
     assert page.locator("dialog").is_visible()
     page.keyboard.press("Escape")

@@ -1,86 +1,352 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC29",
-    "title": "Cross-worker networking",
-    "summary": "Two encrypted worker links passed a bidirectional transfer and closed both sides in the test stack. Release checks are running before the two-VM trial.",
+    "release": "RC30",
+    "title": "Local forwarding and app previews",
+    "summary": "The CLI and browser passed isolated tests through the encrypted worker link. The remaining check is a disposable VM trial for forwarding and offline app previews.",
     "repos": [
+      "cells-cli",
       "cells-controller",
-      "cells-core",
-      "cells-agent",
+      "cells-web",
       "cells-runtime"
     ],
     "steps": [
       [
         "done",
-        "Verify TLS, worker identity and recovery"
+        "Check request limits, generation and expiry on loopback"
       ],
       [
         "done",
-        "Query PostgreSQL through both worker adapters"
+        "Check browser isolation and shutdown with disposable HTML"
       ],
       [
-        "active",
-        "Verify the release and GitHub checks"
+        "done",
+        "Verify bounded reads, one-use browser access and stop or restart during forwarding"
       ],
       [
         "pending",
-        "Run one approved two-worker trial and restore access"
+        "Test forwarding and offline app preview on a disposable VM, then verify deletion"
       ]
     ]
   },
   "stages": [
     [
       "Interactive compute",
-      "Verified in pilot",
+      "Partial",
       "Agents can launch leased VMs, run commands and processes, transfer files, restart, reconnect and verify deletion.",
       "Continuous file sync and interactive terminals are follow-up work.",
-      "RC21–22"
+      "RC21–22",
+      [
+        [
+          "done",
+          "Launch a leased VM and run commands",
+          "RC21"
+        ],
+        [
+          "done",
+          "Reconnect by Cell ID from a fresh client",
+          "RC21"
+        ],
+        [
+          "done",
+          "Stop, restart and verify disk removal on delete",
+          "RC21"
+        ],
+        [
+          "done",
+          "Run background jobs and read incremental output",
+          "RC22"
+        ],
+        [
+          "done",
+          "Transfer files and Git snapshots",
+          "RC22"
+        ],
+        [
+          "done",
+          "Inspect resources and test local ports",
+          "RC22"
+        ],
+        [
+          "pending",
+          "Sync changing files continuously"
+        ],
+        [
+          "pending",
+          "Attach an interactive terminal with a PTY"
+        ]
+      ]
     ],
     [
       "Connectivity",
       "In progress",
-      "Two VMs on one worker verified private DNS, repeated TCP, withdrawal and expiry. A fresh agent can now list its outstanding grants.",
-      "Connect workers without a Mac relay, then add local forwarding and revocable app previews.",
-      "RC24–28"
+      "Agents can choose isolation or approved HTTPS. Private DNS and TCP passed on one and two workers. Both trials ended with access withdrawn.",
+      "Forward a local port, add revocable app previews and show open streams.",
+      "RC24–29",
+      [
+        [
+          "done",
+          "Choose isolation or approved public HTTPS",
+          "RC24"
+        ],
+        [
+          "done",
+          "Group and recover named project members",
+          "RC25"
+        ],
+        [
+          "done",
+          "Resolve private names and connect on one worker",
+          "RC27"
+        ],
+        [
+          "done",
+          "Withdraw running streams and enforce expiry",
+          "RC27"
+        ],
+        [
+          "done",
+          "Recover open grant receipts after reconnect",
+          "RC28"
+        ],
+        [
+          "done",
+          "Connect two VMs on separate workers",
+          "RC29"
+        ],
+        [
+          "active",
+          "Forward an approved service to a local port"
+        ],
+        [
+          "pending",
+          "Share authenticated, revocable application previews"
+        ],
+        [
+          "pending",
+          "Show which project streams are open"
+        ]
+      ]
     ],
     [
       "Human access",
       "Partial",
-      "Personal workspaces show assignments, quota and task history. Administrators can inspect fleet capacity and host health.",
+      "OpenID Connect sign-in protects personal assignments, quota and task history. Administrators can inspect fleet capacity and host health.",
       "Add live status, terminal, files, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
-      "RC23"
+      "RC23",
+      [
+        [
+          "done",
+          "Sign in and switch between member and admin views",
+          "RC23"
+        ],
+        [
+          "done",
+          "See personal assignments, quota and task history",
+          "RC23"
+        ],
+        [
+          "done",
+          "Inspect fleet capacity and host health",
+          "RC23"
+        ],
+        [
+          "pending",
+          "Show live power state and lease time to members"
+        ],
+        [
+          "pending",
+          "Open a browser terminal and browse files"
+        ],
+        [
+          "pending",
+          "View Cell logs and metrics"
+        ],
+        [
+          "pending",
+          "Preview an application from the workspace"
+        ],
+        [
+          "pending",
+          "Manage Cell lifecycles from the member portal"
+        ],
+        [
+          "pending",
+          "Manage policies, quotas and audit history"
+        ]
+      ]
     ],
     [
       "Reusable environments",
-      "Planned",
+      "Partial",
       "File transfers, Git snapshots and restart within a lease provide a starting point.",
       "Build reproducible development images, templates, isolated caches, persistent volumes, snapshots and clones.",
-      ""
+      "",
+      [
+        [
+          "done",
+          "Import a project from a directory or Git snapshot",
+          "RC22"
+        ],
+        [
+          "pending",
+          "Build reproducible development images"
+        ],
+        [
+          "pending",
+          "Launch reusable environment templates"
+        ],
+        [
+          "pending",
+          "Cache dependencies with tenant isolation"
+        ],
+        [
+          "pending",
+          "Attach persistent volumes"
+        ],
+        [
+          "pending",
+          "Expose snapshots and clones to compute agents"
+        ]
+      ]
     ],
     [
       "Teams and agents",
-      "Planned",
+      "Partial",
       "Existing runner quotas, explicit ownership and project membership limit access.",
       "Add team budgets, scoped secrets, project credentials and explicit agent handoff.",
-      ""
+      "",
+      [
+        [
+          "done",
+          "Enforce quotas for individual runners",
+          "Pilot"
+        ],
+        [
+          "done",
+          "Map runners to member accounts explicitly",
+          "RC23"
+        ],
+        [
+          "done",
+          "Isolate project membership by runner and owner",
+          "RC25"
+        ],
+        [
+          "pending",
+          "Enforce team budgets"
+        ],
+        [
+          "pending",
+          "Deliver scoped secrets to approved work"
+        ],
+        [
+          "pending",
+          "Issue project-specific credentials"
+        ],
+        [
+          "pending",
+          "Hand off a running environment between agents"
+        ]
+      ]
     ],
     [
       "Automation",
-      "Planned",
+      "Partial",
       "MCP, CLI and the controller API already support the pilot. A three-service demo still required an operator.",
       "Add SDKs, event delivery, scheduling and repeatable multi-Cell deployments.",
-      ""
+      "",
+      [
+        [
+          "done",
+          "Control Cells with the CLI and controller API",
+          "Pilot"
+        ],
+        [
+          "done",
+          "Launch and manage Cells through MCP",
+          "RC21"
+        ],
+        [
+          "done",
+          "Run approved tasks and recover reports",
+          "Pilot"
+        ],
+        [
+          "pending",
+          "Provide supported SDKs"
+        ],
+        [
+          "pending",
+          "Deliver events to subscribers"
+        ],
+        [
+          "pending",
+          "Schedule recurring work"
+        ],
+        [
+          "pending",
+          "Deploy a multi-Cell app without operator setup"
+        ]
+      ]
     ],
     [
       "Capacity and durability",
-      "Planned",
-      "Leases expire automatically. Encrypted logical restore drills have passed.",
+      "Partial",
+      "AMD64 and ARM64 workers accept placements. Leases expire automatically and encrypted ledger restore drills have passed.",
       "Verify longer leases, suspension and wake, offsite backups, alerting and recovery under load. Evaluate GPUs and additional providers.",
-      ""
+      "",
+      [
+        [
+          "done",
+          "Place workloads on AMD64 and ARM64",
+          "RC13"
+        ],
+        [
+          "done",
+          "Expire leases and return capacity",
+          "Pilot"
+        ],
+        [
+          "done",
+          "Restore an encrypted ledger backup",
+          "Pilot"
+        ],
+        [
+          "pending",
+          "Renew longer leases under an explicit policy"
+        ],
+        [
+          "pending",
+          "Suspend and wake idle environments"
+        ],
+        [
+          "pending",
+          "Restore backups from an offsite copy"
+        ],
+        [
+          "pending",
+          "Alert operators on failures and capacity pressure"
+        ],
+        [
+          "pending",
+          "Verify recovery under sustained load"
+        ],
+        [
+          "pending",
+          "Evaluate GPU placements and additional providers"
+        ]
+      ]
     ]
   ],
   "releases": [
+    [
+      "RC29",
+      "Two-worker project connections",
+      "Two VMs on separate workers passed repeated TCP, a response after write shutdown, withdrawal and expiry. Both were removed and the original policy was restored.",
+      "cells-controller",
+      "29"
+    ],
     [
       "RC28",
       "Connection discovery",

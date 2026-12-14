@@ -18,6 +18,23 @@ include repository names, branches and commit subjects. Keep that directory loca
 - Ahead and behind counts use the last locally fetched upstream. The tracker never fetches or changes a branch.
 - The roadmap reflects maintained notes. A green build alone cannot confirm a deployment.
 
+## Reading progress
+
+Select any stage in Overview to open its milestones. The percentage is the
+number of verified milestones divided by the number listed for that stage,
+rounded to the nearest whole percent. Each item counts once. A step in
+progress earns credit when its acceptance check passes. The release card
+uses its own checklist. Neither measure predicts delivery dates.
+
+When updating [the roadmap data](roadmap.json), keep each stage's summary,
+next action and milestone list together. A milestone contains its state
+(`pending`, `active` or `done`), a unique label within the stage, and an
+optional release reference. Check the evidence before marking it done.
+If an edit leaves a list empty or malformed, the watcher keeps the last
+valid snapshot until the data is corrected.
+
+## Stopping the tracker
+
 Press Ctrl-C to stop a foreground watcher. Launching again opens the existing
 page if a watcher is running. Omit `--watch` for a snapshot. The tracker is
 outside the public site build.

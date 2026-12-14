@@ -7,7 +7,35 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## OpenID Connect sign-in
+
+The portal uses the configured OIDC issuer. The Rust suite exercises a
+root issuer. The disposable portal stack uses a tenant path without a
+trailing slash and publishes authorization, token and signing key URLs
+outside that path. It checks the code flow, S256 PKCE, client authentication,
+signed group claims, owner isolation, role switching and logout. Run
+`./check stack` in cells-web with the prerequisites below. This test uses
+a local issuer and temporary keys. A deployment still needs its own issuer
+and member mappings.
+
 ## Two-worker relay RC29
+
+On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.29)
+and [worker binaries](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.29)
+passed a trial with two disposable Ubuntu Firecracker VMs on separate
+AMD64 workers. The guest image stayed at RC27. The runner received one
+directed rule for TCP 5432. Four consecutive connections succeeded, followed
+by a complete HTTP response after a client write shutdown. The service was
+a test responder. Real PostgreSQL traffic was tested separately in isolation.
+
+Reverse DNS and a different port were denied. Explicit withdrawal and
+automatic expiry each ended an established stream. The old DNS name and
+address stopped working while the service stayed healthy. Both disk and
+unit deletions were confirmed. The project was retired, the relay setting
+and worker markers removed and the original one-Cell HTTPS policy restored.
+The ledger showed zero assignments, outstanding ownership and live holds.
+Encrypted backup restores passed before and after deployment. All 28
+regular stack checks and the separate two-worker stack passed.
 
 The integration suite uses disposable certificates and a private
 PostgreSQL database. From the workspace root run
@@ -586,6 +614,18 @@ production integration was tested. The controller remains authoritative
 for permissions, deadlines, quotas and cleanup.
 
 ## Bounded HTTP and app previews
+
+For the RC30 integration test, set `CELLS_TEST_PG_IMAGE` to the trusted
+local PostgreSQL 18 image and run `./check forward` in cells-web. The real
+CLI, controller and worker link use temporary credentials. A container
+serves the application and the supervisor is simulated. Invalid credentials,
+a different path and a browser cookie all fail before a guest request.
+Two authorized reads and one browser visit succeed. Replaying the browser
+link fails. A fourth fetch reaches the service but the CLI withholds the
+response after a simulated restart. Stopping the Cell prevents another
+fetch. The test verifies four ledger receipts and zero remaining assignments.
+The expiry test now checks the original queued client for closure without
+data, avoiding a race with another test reusing the port.
 
 RC20 uses a reviewed nonprivileged HTTP port per task service. The
 isolated stack uses port 3001 with a simulated worker and container

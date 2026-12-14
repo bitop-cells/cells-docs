@@ -39,8 +39,10 @@ source, destination and port policy. Project names alone convey no access.
 The [operator trial](VERIFICATION.md#live-compute-and-project-network)
 verified public HTTPS downloads through a proxy and private project TCP
 connections on three disposable VMs. [RC24](VERIFICATION.md#trusted-outbound-compute-rc24) moved approved
-public CONNECT access to the controller and workers. The private
-multi-Cell trial still depends on the operator Mac.
+public CONNECT access to the controller and workers. [RC29](VERIFICATION.md#two-worker-relay-rc29)
+verified two Cells on separate workers with the controller relaying one
+directed TCP rule. The controller can read those bytes. The three-Cell
+workflow with automatic placement and a human preview is still a goal.
 
 Internet access does not publish a listener. Preview links and forwarding
 have their own audience, ports, expiry and revocation. The legacy single sandbox and ordinary tasks stay isolated. Never silently relax an existing project's network policy.
@@ -163,5 +165,5 @@ In the December 13, 2026 private pilot, a separately started executor
 completed a submitted task on a real BusyBox microVM. The controller kept
 the report and verified deletion. This was a one-off run. The supervised
 executor now runs in Kubernetes and completed a separate offline project. The personal and administrative views
-are live through Authentik with separate controller identities. See the
+use OpenID Connect with separate controller identities. See the
 [delivery roadmap](ROADMAP.md) for verification status and remaining work.

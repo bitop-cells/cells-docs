@@ -10,6 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "progress"))
 import sources  # noqa: E402
+import track  # noqa: E402
 
 GIT_ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
@@ -20,6 +21,24 @@ GIT_ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1"
 def git(*args, cwd):
     return subprocess.run(["git", *args], cwd=cwd, env=GIT_ENV, check=True,
                           capture_output=True, text=True).stdout.strip()
+
+
+class Progress(unittest.TestCase):
+    def test_milestones_are_nonempty_and_unambiguous(self):
+        track.validate_steps([["done", "One", "RC21"], ["active", "Two"], ["pending", "Three"]])
+        for invalid in ([], None, [["maybe", "One"]], [["done", " "]],
+                        [["done", "One"], ["active", "One"]], [["active", "One", 4]]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                track.validate_steps(invalid)
+
+    def test_release_and_stage_counts_have_checklists(self):
+        plan = json.loads((track.HERE / "roadmap.json").read_text())
+        track.validate_steps(plan["current"]["steps"])
+        for title, status, _, _, _, milestones in plan["stages"]:
+            with self.subTest(stage=title):
+                track.validate_steps(milestones)
+                self.assertEqual(status == "Verified in pilot",
+                                 all(item[0] == "done" for item in milestones))
 
 
 class Local(unittest.TestCase):
