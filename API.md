@@ -16,6 +16,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 |---|---|---|
 | GET | /me | authenticated account, kind, role and Cell cap |
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
+| GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
 | GET | /services | controller operator or manager |
 | GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
 | GET | /operations/{request_id} | operator, manager, viewer, originating runner |
@@ -384,3 +385,23 @@ Refresh inventory and sample /cells/{id}/metrics for live resource usage.
 Incomplete inventory is not an empty fleet. The audit table records actor,
 verb, request ID, Cell, host, state and timestamp, not command contents,
 file or terminal bytes. It is not a tamper-proof external audit system.
+
+
+## Interactive runner inventory
+
+RC21 adds `GET /v1/sandboxes` for a service runner with a quota of 1–8 and
+no delegated task grant. Send neither a body nor an idempotency key.
+An example response with fictional identifiers follows.
+
+```json
+{"cells":[{"id":"c-11111111111111111111111111111111","name":"sandbox-0123456789ab","request_id":"0123456789abcdef0123456789abcdef"}]}
+```
+
+Each row ties a successful launch, its original operation ID, the current
+assignment and unreleased ownership to the authenticated runner. Read the
+individual Cell to check the live generation and expiry. An unconfirmed
+operation may consume quota without appearing in this list. An empty list
+cannot authorize another launch after a lost reply. Inventory returns 503
+on ledger failure or overflow. No additional lifecycle rights are granted.
+The MCP client derives the controller key from the principal and the
+agent's launch ID and only returns the Cell ID and name in its list.

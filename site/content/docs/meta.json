@@ -3,7 +3,7 @@
     "---Get started---",
     "index", "quickstart", "my-work",
     "---Agents---",
-    "agents/mcp", "agents/projects",
+    "agents/compute", "agents/mcp", "agents/projects",
     "---Tasks---",
     "tasks/lifecycle", "tasks/recovery", "networking",
     "---Operators---",

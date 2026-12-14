@@ -12,6 +12,8 @@ description: Size a controller-managed task and check its placement, quota, runt
 
 Use `busybox` or `ubuntu` as the image. Bring the commands, dependencies and test data that your image lacks. Executor policy permits only these two classes.
 
+[On-demand agent Cells](/docs/agents/compute) use the same two classes and 1 vCPU. Their launch input can also set memory from 512 to 1,024 MiB in 128 MiB steps and disk from 1 to 4 GiB, with a lease of 15 to 3,600 seconds. They are offline and have no two-hour option.
+
 ## Placement
 
 The controller chooses the host. A task request carries only a class, image and lease.
@@ -33,7 +35,7 @@ Each executor has an allocation quota set by the operator. Members and submittin
 - Verified deletion releases the allocation. A timeout alone never does.
 - An unconfirmed cleanup holds its allocation and blocks that executor's next claim until an operator reconciles it.
 
-My work shows tasks and results, not quota. Ask your operator if submissions stay queued or a preview returns `quota_exceeded`.
+A dedicated on-demand runner has its own quota of 1 to 8 Cells. Every Cell it launched counts until deletion is verified, including stopped ones. See [agent compute](/docs/agents/compute#quota). My work shows tasks and results, not quota. Ask your operator if submissions stay queued or a preview returns `quota_exceeded`.
 
 ## Time budgets
 

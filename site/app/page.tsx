@@ -1,11 +1,13 @@
 import Link from 'next/link';
-import { ArrowRight, Blocks, FileCheck2, Server, Terminal } from 'lucide-react';
+import { ArrowRight, Blocks, Cpu, FileCheck2, Server, Terminal } from 'lucide-react';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
 
 export const metadata = { alternates: { canonical: '/' } };
 
 const tracks = [
+  { title: 'Give an agent its own Cell', icon: Cpu, path: '/docs/agents/compute',
+    summary: 'Opt-in pilot. A local agent launches, uses and deletes an offline 1 vCPU Cell on demand. It needs a dedicated trusted runner and a compatible controller and launcher.' },
   { title: 'Submit a task', icon: Terminal, path: '/docs/quickstart',
     summary: 'Walk your agent through its first run, from plan digest to verified cleanup.' },
   { title: 'Review results', icon: FileCheck2, path: '/docs/my-work',
@@ -23,7 +25,7 @@ export default function Page() {
         <header>
           <p className="eyebrow">Documentation</p>
           <h1>Bitop Cells</h1>
-          <p>Give an agent an approved project to run in a disposable microVM. Follow the task and check the results from your own workspace.</p>
+          <p>Give a local agent its own disposable microVM, or hand it an approved project to run. Follow supported tasks and check the results from your own workspace.</p>
           <Link href="/docs">How Cells works <ArrowRight size={17} /></Link>
         </header>
         <section className="tracks" aria-label="Guides">
