@@ -2,11 +2,14 @@
 
 import base64
 import contextlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
+import client_preview
 import private_service as probe
 import probe_release as release
 from cryptography import x509
@@ -15,6 +18,21 @@ from cryptography.hazmat.primitives import serialization as ser
 
 
 class Probe(unittest.TestCase):
+    def test_browser_link_is_private_and_failure_stops_the_trial(self):
+        link = urlsplit("http://127.0.0.1:12345/" + "c" * 32)
+        with patch.object(client_preview.subprocess, "run") as run:
+            run.return_value.returncode = 1
+            with self.assertRaises(ValueError):
+                client_preview.browser_read("fixture.py", link)
+        run.assert_called_once()
+        args, options = run.call_args
+        self.assertNotIn(link.path[1:], str(args))
+        fixture = json.loads(options["input"])
+        self.assertEqual(fixture["token"], link.path[1:])
+        self.assertEqual(fixture["port"], 12345)
+        self.assertEqual(options["stderr"], client_preview.subprocess.DEVNULL)
+        self.assertEqual(options["stdout"], client_preview.subprocess.DEVNULL)
+
     def test_scoped_pins(self):
         src, dst = probe.identities()
         self.assertEqual(src["ca.der"], dst["ca.der"])
