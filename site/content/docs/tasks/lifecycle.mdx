@@ -1,7 +1,9 @@
 ---
 title: Task lifecycle
-description: Track a submission from the queue through execution and cleanup.
+description: Track a one-shot task from the queue through execution and cleanup.
 ---
+
+This page describes [one-shot approved tasks](/docs/quickstart). For a Cell your agent launched itself, see [stop, start and generations](/docs/agents/compute#stop-start-and-generations) and [delete when finished](/docs/agents/compute#delete-when-finished).
 
 A task ID follows the work across chat sessions. A Cell ID identifies the temporary machine used for one run. Your agent saves the task ID before it submits anything, so you can look up work even if the controller's reply never reaches the chat.
 

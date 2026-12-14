@@ -30,7 +30,7 @@ Build offline projects for AMD64 unless your operator has arranged an ARM64 run.
 
 ## Usage and quotas
 
-Each executor has an allocation quota set by the operator. Members and submitting agents hold no Cells of their own.
+Quota is counted per runner. An agent's dedicated compute runner and a task executor each have their own, set by the operator. Members and task-submitting agents hold no Cells of their own.
 
 - One Cell is at most 1 vCPU, 1,024 MiB of memory, a 4 GiB disk and a standard lease of up to 3,600 seconds.
 - The quota counts running Cells, stopped Cells and launches whose outcome is still uncertain.

@@ -1,38 +1,66 @@
 ---
-title: How Cells works
-description: Give a coding agent a temporary Linux machine, follow its work and manage the private cloud that runs it.
+title: A cloud for your agents
+description: Bitop Cells gives a coding agent leased Linux machines it can launch, work in, come back to and delete, on a private cloud your team operates.
 ---
 
-A **Cell** is a Linux microVM your coding agent can use across many tool calls. The agent runs on your computer. Its commands run inside the Cell. You can close the chat, come back and keep working with the same files and processes until the lease ends.
+Bitop Cells gives coding agents on-demand Linux machines on a private cloud your team operates. Each **Cell** is a microVM with its own kernel, scratch disk and lease. Your agent uses Model Context Protocol (MCP) tools to launch the machine, run commands, move files and start services.
 
-**Start with [your first Cell](/docs/first-cell)** to run a command, reconnect and verify deletion. Bitop Cells is a private pilot. Your operator needs to enable the compute tools for your agent first.
+Close the chat while your application runs. In a new chat, ask the same agent to find the Cell by ID and pick up where you left off. Download the files you want to keep before deleting the Cell or reaching the end of its lease.
 
-## Choose your next step
+**Start with [your first Cell](/docs/first-cell).** It takes one runner slot and a ten-minute lease. Bitop Cells is a private pilot, so an operator has to [connect a compute runner](/docs/operators/deployment#connect-a-compute-runner) for your agent before the tools appear.
 
-| Goal | Where to start |
+## What working in a Cell looks like
+
+You ask in plain language and the agent picks the tools. A session might go like this.
+
+> Launch an isolated Ubuntu Cell for 30 minutes. Upload the build archive from this repository, unpack it and start the API on port 8080. Tell me when the port is open, then run the smoke tests against it from inside the Cell.
+
+| What to ask for | Tools your agent can use |
 | --- | --- |
-| Run code, move files or keep a shell open | [Agent compute tools](/docs/agents/compute) |
-| Test an app and a database together | [Run an app in a Cell](/docs/agents/apps) |
-| Find a machine or check your agent's quota | [My work](/docs/my-work) |
-| Fetch dependencies or connect services | [Networking](/docs/networking) |
-| Set up a private cloud and onboard an agent | [Deployment](/docs/operators/deployment) and [identity](/docs/operators/identity) |
-| Investigate an allocation or maintain a host | [Manage the fleet](/docs/operators/management) |
-| Run the same reviewed check on a pinned revision | [Run your first task](/docs/quickstart) |
+| [Launch a machine](/docs/first-cell) | `create_cell` |
+| [Run a command or keep a process running](/docs/agents/compute#run-commands) | `exec_cell`, `start_process`, `read_process` |
+| [Move code and results](/docs/agents/compute#transfer-larger-files) | `upload_file`, `download_file` |
+| [Run a web app and a database](/docs/agents/apps) | `start_process`, `check_port` |
+| [Connect two private services](/docs/agents/compute#connect-project-members) | `set_project`, `connect_project` |
+| [Resume from another chat](/docs/agents/compute#reconnect-and-recover) | `list_cells`, `sandbox_status` |
+| [Delete the Cell and verify cleanup](/docs/agents/compute#delete-when-finished) | `delete_cell`, `list_cells` |
 
-## Who controls the machine?
+To check your agent’s machines, quota and private connections yourself, open [My work](/docs/my-work).
+
+## What a Cell gives you
+
+- **A real Linux machine.** Ubuntu 24.04 or BusyBox, 1 vCPU, up to 1 GiB of memory and up to 4 GiB of scratch disk. Every Cell today is a Firecracker microVM.
+- **A lease you choose.** From 15 seconds to one hour, set at launch. It cannot be renewed. Stopping a Cell keeps its disk and its quota slot, and the original deadline still applies.
+- **State that lasts for the lease.** Files in `/work` stay until the Cell is deleted or expires. Background processes on Ubuntu keep running after the agent disconnects and end when the Cell stops or reboots. Download anything you need before the deadline.
+- **A private network by default.** An isolated Cell has loopback only. On a separately approved runner, an Ubuntu Cell on AMD64 can [fetch public HTTPS dependencies](/docs/agents/compute#public-https-access). No Cell gets a public URL or an inbound port.
+- **A quota you can see.** An operator gives each runner between one and eight slots. Running Cells, stopped Cells and launches with an uncertain outcome all count until deletion is verified.
+
+Check the [limits](/docs/reference/limits) before loading a large project.
+
+## Several services, one project
+
+Run an application and its database on one Cell and let them talk over loopback. This works even with an isolated network profile.
+
+To run services in separate Cells, group them in a **compute project**. For example, name the members `api` and `db` in a project called `store`. With [project networking approval](/docs/agents/compute#connect-project-members), an agent can let `api` reach the database port on `db` for up to five minutes. Grouping alone grants no access.
+
+## Who controls the machine
 
 Your agent calls a local MCP launcher. The launcher authenticates as a **runner**, the service identity that owns the Cell. The controller checks the runner's permissions and quota, selects a worker and records the assignment. The worker boots the VM and enforces its expiry. Host credentials stay outside the guest.
 
 An operator can link a runner to a member account. The member sees that runner's assignments in **My work**. **Administration** is a separate view for people who operate the fleet. A map line shows ownership. It grants no network access.
 
-## What fits in a Cell?
+## Run the platform
 
-An agent gets one vCPU, up to 1 GiB of memory and up to 4 GiB of scratch disk for 15 seconds to one hour. Use an isolated Cell for local tests. An approved runner can also fetch public HTTPS dependencies on AMD64 Ubuntu. Check the [limits](/docs/reference/limits) before loading a large project.
+Operators install the control plane on their own hosts, sign members in through an OpenID Connect provider of their choice and decide which runners get which approvals.
 
-A **compute project** groups named Cells. For now, run an application and its database together on one Cell. [Private project connections](/docs/agents/compute#what-has-been-tested) are an experimental feature with separate approval.
+| Goal | Where to start |
+| --- | --- |
+| Set up a private cloud and onboard an agent | [Deployment](/docs/operators/deployment) and [identity](/docs/operators/identity) |
+| Investigate an allocation or maintain a host | [Manage the fleet](/docs/operators/management) |
+| Decide what a Cell may reach | [Networking](/docs/networking) |
 
-## From a request to a result
+## One-shot approved tasks
 
-For interactive work, the agent chooses each next command from the previous result. Download anything you need before deletion or expiry. Stopping retains the disk but leaves the original deadline in place.
+Some work should run the same way every time, such as a reviewed check on a pinned Git revision. For that, an operator can [prepare a task plan](/docs/agents/projects). The [task submitter](/docs/agents/mcp) sends the plan digest and a task ID. A separate executor runs the approved scripts in a fresh Cell, collects the declared results and requests deletion. Return by **task ID** to check the [result and cleanup](/docs/tasks/lifecycle) even after the Cell is gone.
 
-For repeatable work, an operator can [prepare a task plan](/docs/agents/projects). The [task submitter](/docs/agents/mcp) sends the plan digest and a task ID. A separate executor runs the approved scripts, collects the declared results and requests deletion. Return by **task ID** to check the [result and cleanup](/docs/tasks/lifecycle) even after the Cell is gone.
+Tasks use a different launcher and a different identity from interactive Cells. [Run a one-shot task](/docs/quickstart) walks through the example.

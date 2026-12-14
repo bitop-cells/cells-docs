@@ -1,9 +1,11 @@
 ---
 title: Launch your first Cell
-description: Ask your agent to launch an isolated Ubuntu VM, write a file, reconnect from another chat and verify cleanup.
+description: Ask your agent to launch an isolated Ubuntu Cell, work in it, resume from another chat, check its status and quota, and verify cleanup.
 ---
 
-This walkthrough uses one free runner slot and a ten-minute lease. It needs no package downloads, project plan or task executor. The prompts use the **compute** tools in your local coding agent.
+Ask your agent to launch a Linux machine, leave a file on it and find that file from another chat. Before the lease ends, you’ll delete the Cell and verify that its disk is gone.
+
+This walkthrough uses one free runner slot and a ten-minute lease. It needs no package downloads, project plan or task executor. The prompts use the **compute** tools in your local coding agent. Paste each one as written or say the same thing in your own words.
 
 ## 1. Check access
 
@@ -31,7 +33,7 @@ Open a new chat in the same project before the lease ends. Replace `CELL_ID` wit
 
 > Find CELL_ID in `list_cells`. Check its live state, generation and expiry with `sandbox_status`. If it is still running, call `download_file` for `marker.txt` using that ID and generation. Show the text. Do not launch another Cell.
 
-You should see the same file. On a linked account, <MyWork /> also shows the assignment. If the machine is missing, [check the runner and original request](/docs/agents/compute#reconnect-and-recover) before doing anything else.
+You should see `ready` again. The file stays on the Cell across chats for the rest of the lease. On a linked account, <MyWork /> also shows the assignment, its remaining lease and how many of the runner's [quota slots](/docs/my-work#check-quota) are in use. If the machine is missing, [check the runner and original request](/docs/agents/compute#reconnect-and-recover) before doing anything else.
 
 ## 5. Release the slot
 
@@ -39,4 +41,9 @@ You should see the same file. On a linked account, <MyWork /> also shows the ass
 
 Both fields should be `true` and the ID should disappear. If either confirmation is missing, save the ID and ask an operator to [reconcile the allocation](/docs/operators/management#reconcile-an-uncertain-operation). Stopping a Cell keeps its disk and consumes quota. Deletion and lease expiry remove the scratch disk.
 
-Next, [run an app and test it from inside the guest](/docs/agents/apps) or explore [shells, files and project membership](/docs/agents/compute).
+## Where to go next
+
+- [Run a web server, an API and a database](/docs/agents/apps) on one Cell and test them from inside the guest.
+- Learn the full tool set for [shells, background jobs, files and project membership](/docs/agents/compute).
+- See what a Cell can reach in [networking](/docs/networking).
+- Follow your machines and quota in [My work](/docs/my-work).

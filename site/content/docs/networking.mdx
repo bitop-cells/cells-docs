@@ -3,7 +3,7 @@ title: Private networking
 description: What a Cell can reach, the bounded ways to read a service inside it and what stays closed.
 ---
 
-For an app and its database, start with [one Cell and guest loopback](/docs/agents/apps). Choose a network profile at launch. None of these options publishes a URL or opens a port on the developer's machine.
+Every Cell starts private. To connect a web server, an API and a database, start with [one Cell and guest loopback](/docs/agents/apps). When a Cell needs to reach something outside itself, choose a network profile at launch. None of these options publishes a URL or opens a port on the developer's machine.
 
 - **Isolated.** Request `isolated` to keep traffic inside the guest. The reply reports `none`.
 - **Public HTTPS.** On approved runners, AMD64 Ubuntu defaults to `internet`. Use the [guest proxy](/docs/agents/compute#how-the-access-works) to reach public IPv4 destinations on port 443.

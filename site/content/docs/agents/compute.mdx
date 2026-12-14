@@ -1,11 +1,13 @@
 ---
-title: On-demand agent compute
-description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or project connections on separately approved runners.
+title: Work in a Cell
+description: The MCP tools a local coding agent uses to launch, use, resume, stop and delete its own Cells. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or project connections on separately approved runners.
 ---
 
-Start with [your first Cell](/docs/first-cell) for a guided launch, or use this page as a tool reference. Your local agent launches one leased machine, runs shell commands in it across several tool calls and deletes it when finished. No project plan, digest or task ID is involved.
+This is the reference for on-demand agent compute, the set of MCP tools your agent uses inside its own Cells. Start with [your first Cell](/docs/first-cell) for a guided launch, then come back here for the details.
 
-> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) or [project connections](#connect-project-members) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
+A typical session has five parts. The agent [launches a Cell](#launch-a-cell) with a lease, [runs commands](#run-commands) and [background jobs](#keep-working-between-calls) in it, [moves files](#transfer-larger-files) in and out, [reconnects by Cell ID](#reconnect-and-recover) whenever a chat ends, and [deletes the Cell](#delete-when-finished) once the results are saved. A runner with a [quota](#quota) above one can hold several Cells at once and [group them by project](#group-cells-by-project). No project plan, digest or task ID is involved.
+
+> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) or [project connections](#connect-project-members) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. [One-shot task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved, repeatable checks.
 
 When an administrator links the runner to your account, [My work](/docs/my-work#find-a-cell) shows its assigned Cells, quota and recent power and lease readings. Copy the ID and ask the agent to check the machine if its state is unknown.
 
@@ -31,6 +33,8 @@ Pick a class and override memory or disk only when you need a smaller or interme
 Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.
 
 Containers share the host kernel. The plan is to make them an explicit choice and keep microVMs as the default. If a worker cannot provide the requested isolation, placement should fail. Both types would use the same tools to reconnect by Cell ID, stop, restart and verify deletion. The same generation and lease rules would apply.
+
+In an isolated test, two unprivileged Ubuntu containers ran shells, transferred binary files and exchanged HTTP through the same private project policy used by microVMs. The test used a temporary adapter. A managed container launch and a live connection between a container and a microVM still need verification.
 
 ## Enable it as an operator
 
@@ -207,7 +211,7 @@ Omit `command` from `start_process` to keep a Bash shell open. Use `send_process
 
 Programs such as full-screen editors and pagers may need a terminal. Choose a non-interactive mode or supply input from a file. Use `stop_process` to end a stuck process.
 
-An experimental agent terminal (PTY) ran a real Linux shell in isolated tests. The tests covered resizing, interrupting a foreground command and reconnecting. Verification on a Firecracker microVM is still pending. The live pilot does not offer this tool.
+An experimental agent terminal (PTY) ran a real Linux shell in isolated tests. The tests covered resizing, interrupting a foreground command, reconnecting and recovering from a lost reply without repeating input. Verification on a Firecracker microVM is still pending. The live pilot does not offer this tool.
 
 Use `inspect_cell` to check CPU count, memory, disk space and up to 24 process names and IDs. Use `check_port` with a port from 1 through 65535 to attempt a TCP connection to loopback inside the Ubuntu guest. An open port alone cannot tell you whether the application works. A process cannot extend its Cell's lease, and a reboot ends the session.
 

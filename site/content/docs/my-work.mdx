@@ -1,9 +1,11 @@
 ---
 title: My work
-description: Find the Cells assigned to each agent, check quota usage and review task results.
+description: See the Cells your agents hold, their power state and remaining lease, how much quota is in use and the results of approved tasks.
 ---
 
-Open <MyWork /> and sign in with the account your operator linked to Cells. Your personal workspace is read-only. You can review work submitted on your behalf even after an agent's grant expires.
+**My work** is your console for the cloud. Open <MyWork /> and sign in with the account your operator linked to Cells. It shows which Cells each of your agents holds, whether they are running, how long each lease has left and how many quota slots are in use.
+
+The compute views are read-only. Your agent handles launches, stops and deletions. You can also review [one-shot tasks](#find-a-task) submitted on your behalf, even after an agent's grant expires.
 
 The screenshots below use fictional agents, Cells and tasks.
 
@@ -32,6 +34,8 @@ An administrator must link a dedicated runner to your account for its assignment
 ## Check project connections
 
 For a linked runner with an open project connection, **Agents** also lists each current grant receipt with the project name and revision, its expiry and whether the opening request is confirmed. One figure gives the total of established TCP streams across every rule in that project. The workspace shows no rules, ports or endpoints.
+
+<img src="/work-agents.png" width="2400" height="1404" loading="lazy" alt="The sample api-builder agent holds two running Cells. Its store project has one established TCP stream." />
 
 - **0** means the project was observed idle at that reading. The grant can still allow new connections.
 - **Unknown stream count** means the workspace has no trustworthy count. The receipt may be unconfirmed, the reading unavailable or stale, the runner's project approval withdrawn, the project not yet sampled, or two workers may disagree. Never read it as zero.

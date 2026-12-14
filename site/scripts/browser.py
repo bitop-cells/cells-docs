@@ -56,6 +56,19 @@ with sync_playwright() as pw:
         for url in pages:
             page.goto(url)
             page.evaluate("document.fonts.ready")
+            if url.rstrip("/") == site:
+                expect(page.locator("h1")).to_contain_text("coding agents")
+                expect(page.locator(".session-example a")).to_have_attribute(
+                    "href", "https://cells.bitop.dev/#workflow")
+                expect(page.locator(".session-example code")).to_have_text(
+                    ["create_cell", "start_process", "check_port"])
+                for item in page.locator(".hub a").all():
+                    item.focus()
+                    expect(item).to_be_focused()
+            if os.getenv("CAPTURES") and url.rstrip("/") in (site, site + "/docs"):
+                label = "landing" if url.rstrip("/") == site else "guide"
+                page.evaluate("window.scrollTo(0, 0)")
+                page.screenshot(path=Path(os.environ["CAPTURES"]) / f"{label}-{width}.png")
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= window.innerWidth"
             ), (width, url)
@@ -64,6 +77,8 @@ with sync_playwright() as pw:
     for label, path in [
         ("Launch your first Cell", "first-cell"),
         ("Run an app", "agents/apps"),
+        ("Connect private services", "networking"),
+        ("Find your machines", "my-work"),
         ("Deploy Cells", "operators/deployment"),
         ("Manage the fleet", "operators/management"),
     ]:
@@ -73,7 +88,7 @@ with sync_playwright() as pw:
     page.goto(site + "/docs/first-cell", wait_until="networkidle")
     page.keyboard.press("ControlOrMeta+k")
     dialog = page.get_by_role("dialog")
-    for term in ("Manage the fleet", "Launch your first Cell", "cleanup"):
+    for term in ("Manage the fleet", "Launch your first Cell", "Work in a Cell", "cleanup"):
         dialog.locator("input").first.fill(term)
         expect(dialog).to_contain_text(re.compile(term, re.I))
     page.keyboard.press("Escape")

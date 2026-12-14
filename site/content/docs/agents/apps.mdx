@@ -1,9 +1,11 @@
 ---
 title: Run an app in a Cell
-description: Deploy a test build in an Ubuntu Cell, check its HTTP response, connect to a local database and recover the logs.
+description: Run a web server, an API and a database together in one Ubuntu Cell, connect them over loopback, test the responses and recover the logs.
 ---
 
-Start with one Ubuntu Cell for the web server, API and database. They can use loopback even when the Cell is isolated. The developer's laptop has its own loopback address. Run the client **inside the guest** through the agent.
+A Cell is a full Linux machine, so the simplest way to connect a web front end, an API and a database is to run all three on it. Each service listens on `127.0.0.1` with its own port, and they reach each other over loopback even when the Cell is isolated. For example, a front end on port 3000 can call an API on 8080 that queries PostgreSQL on 5432.
+
+The developer's laptop has its own loopback address, and a Cell has no public URL. Run the browser check or API client **inside the guest** through the agent.
 
 ## Prepare the guest
 
