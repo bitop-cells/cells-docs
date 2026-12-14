@@ -22,14 +22,18 @@ the supported images, resource limits and recovery steps.
 
 [RC22](VERIFICATION.md#interactive-tools-rc22) adds background commands,
 incremental output, a reconnectable shell, binary transfers, directory
-and Git snapshots, resource inspection and loopback port checks. Live
-compute remains offline. The shell has line input and no PTY. Snapshots
+and Git snapshots, resource inspection and loopback port checks. The shell has line input and no PTY. Snapshots
 are explicit transfers. Continuous file sync remains open.
 
 [RC23](VERIFICATION.md#personal-and-fleet-consoles-rc23) separates member assignments, agent quota and task history from
 fleet operations. Ownership is explicit. Live power and lease checks
-still go through the agent. Next, enforce outbound network profiles
-on the controller and workers independently of the Mac.
+still go through the agent.
+
+[RC24](VERIFICATION.md#trusted-outbound-compute-rc24) adds public IPv4
+CONNECT on port 443. One approved runner defaults to internet for
+AMD64 Ubuntu. Explicit isolation, restart and live worker withdrawal
+passed. Approval lives on the controller and worker. The Mac can
+disconnect. Native private project links and worker key rotation remain open.
 
 ### December 14 pilot checkpoint
 
@@ -47,9 +51,9 @@ records the restrictions and cleanup.
 | Three-Cell application | Passed. The web server called the API, which queried PostgreSQL using a read-only application role. The offline browser preview showed the change from one order to two. |
 | Personal cloud console | Partial. My work shows agent assignments, quota, a map, a searchable list and task history. Live guest status, terminal, files, logs, lifecycle and lease controls remain open. |
 
-Before self-service rollout, move network authorization and enforcement
-into the controller and workers. Today the operator must stay connected,
-the preview displays a fetched page, and the MCP sandbox stays offline.
+The operator Mac is still required for the three-Cell private network
+trial. Its preview displays one fetched document. The client-independent
+outbound profile in RC24 is a separate capability.
 The trial installed packages into temporary guests. A reproducible
 development image remains open.
 
@@ -187,12 +191,12 @@ permissions and disposable Cells. Their test routes have been removed.
 | Cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
 | Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
 | Client to Cell | One-use text preview verified with an HTTP client and then Chromium on private AMD64 Cells. |
-| Agent to Cell | One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
+| Agent to Cell | RC21–22 provide interactive commands, processes and file transfers. One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
 | Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. Automatic peer DNS registration remains open. |
 | Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. RC20 adds agent and operator requests among the latest 20 fleet operations. Bandwidth and peer traffic remain open. |
 | Interactive application previews | RC20 operator CLI renders one reviewed document offline. Multi-file applications remain open. |
 | Scoped port forwarding | RC20 operator CLI supports 1–8 authenticated GETs of the service root via loopback. No TCP tunnel. |
-| Configurable network policies | RC20 allows one reviewed HTTP port (1024–65535) per service plan. Caller overrides, general egress and peer policy remain disabled. |
+| Configurable network policies | RC20 allows one reviewed HTTP port (1024–65535) per service plan. Task egress and caller overrides remain disabled. RC24 enables a separate approved compute proxy. |
 
 ## Remaining work and verification history
 

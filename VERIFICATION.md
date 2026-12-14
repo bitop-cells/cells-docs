@@ -7,6 +7,46 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Trusted outbound compute RC24
+
+On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.24),
+[AMD64 supervisor](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.24)
+and [Mac MCP](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.24)
+deployed in the trusted pilot. One existing member-linked runner has
+quota one and a separate internet approval. The worker policy expires
+December 21 at 15:18:13 UTC. A lease must fit entirely within that
+window. If the policy lapses, request explicit isolation until renewal.
+
+- All sibling checks passed. Ten Linux runtime tests covered connected
+  subnets, policy replacement, capacity, expiry, generation changes,
+  withdrawal during DNS and both ends of an open tunnel.
+- The full disposable stack passed 25 checks on web `4516394`,
+  controller `f832bdf` and MCP `774bc6d`. Set `CELLS_TEST_COMPUTE=1`
+  and point `CELLS_TEST_HYBRID_CURL` at a curl with X25519MLKEM768
+  support to include direct API refusals. Restarting the controller
+  without the approval denied exec, upload and start to existing and
+  fresh clients. Status, stop and deletion still worked. This fixture
+  simulates the worker. An earlier parallel run missed an offline
+  task completion assertion. The unchanged rerun passed.
+- The live isolated Ubuntu guest had only loopback and no proxy. A
+  separate default launch established a public CONNECT tunnel and
+  downloaded Ubuntu Noble InRelease over HTTPS. The guest verified it
+  against the Ubuntu archive keyring. Loopback, metadata, a protected
+  name and port 80 were refused. Restart kept the original expiry.
+  Withdrawing all three worker policies reset a fresh connection
+  while the Cell stayed running. The proof checked the reset separately
+  from a timeout. A new guest repeated the checks under the final policy.
+- Verified disk and unit removal, four empty accepting hosts, zero
+  retained quota or pending work and the original offline task grant.
+  Seven other identities lacked the new permission. A fresh local
+  agent discovered all 18 tools, the two network choices and zero Cells.
+  The encrypted restore drill passed and both public sites matched
+  their signed image exports.
+
+No project DNS, inbound connections or unfiltered Internet are enabled
+by this profile. Replacing the worker policy changes the pin. Drain
+internet guests before renewal. See [API behavior](API.md#internet-access-for-interactive-compute).
+
 ## Personal and fleet consoles RC23
 
 The signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.23)

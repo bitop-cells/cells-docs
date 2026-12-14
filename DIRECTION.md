@@ -38,13 +38,12 @@ source, destination and port policy. Project names alone convey no access.
 
 The [operator trial](VERIFICATION.md#live-compute-and-project-network)
 verified public HTTPS downloads through a proxy and private project TCP
-connections on three disposable VMs. Agent self-service still requires
-controller policy and worker enforcement independent of the Mac.
+connections on three disposable VMs. [RC24](VERIFICATION.md#trusted-outbound-compute-rc24) moved approved
+public CONNECT access to the controller and workers. The private
+multi-Cell trial still depends on the operator Mac.
 
 Internet access does not publish a listener. Preview links and forwarding
-have their own audience, ports, expiry and revocation. The existing pilot
-and the first MCP sandbox stay isolated until that policy is enforced
-and verified. Never silently relax an existing project's network policy.
+have their own audience, ports, expiry and revocation. The legacy single sandbox and ordinary tasks stay isolated. Never silently relax an existing project's network policy.
 
 ## Environments that outlive a task
 
