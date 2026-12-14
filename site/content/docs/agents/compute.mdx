@@ -52,6 +52,7 @@ The compute launcher includes [placement preview](/docs/agents/mcp#preview-place
 | Tool | What it does |
 | --- | --- |
 | `list_cells` | Lists the Cells recorded for this runner. Read-only. |
+| `list_projects`, `set_project` | Read or replace [project membership](#group-cells-by-project) on a runner linked to a member account. |
 | `create_cell` | Launches one Cell, isolated or with public HTTPS access. |
 | `sandbox_status` | Returns one Cell's state, network mode, current generation and expiry. |
 | `exec_cell` | Runs one shell command in `/work`. |
@@ -100,6 +101,50 @@ A successful reply describes the Cell. Save the `id`, and always use the `genera
 ```
 
 An empty result may mean the launch is still unconfirmed. Ask the operator to reconcile it before issuing another launch. The Cell name is generated from a separate controller key.
+
+## Group Cells by project
+
+Give the Cells for an application names your agent can find after reconnecting.
+For example, a project called `store` can have members called `api` and `db`.
+These names organize Cell IDs. They do not create DNS records, open ports
+or change how long the machines run.
+
+This requires a compatible controller and a dedicated compute runner
+linked to your account. The project belongs to that runner and account.
+It is separate from a [task plan](/docs/agents/projects).
+
+1. Call `list_projects` with `{}` to check existing groups. Call `list_cells` with `{}` for the IDs you can use.
+2. Choose a project name and a unique name for each member. Use up to 31 lowercase ASCII letters, digits or hyphens. Start with a letter and end with a letter or digit.
+3. Call `set_project` with revision 0 to create the project. Use a fresh 32-character lowercase hexadecimal request ID for each edit.
+
+This example uses fictional IDs and assumes the runner already has two Cells.
+
+```json
+{
+  "request_id": "7c1c431094404b0aa8a6515f42b080df",
+  "name": "store",
+  "revision": 0,
+  "members": [
+    {"name": "api", "cell_id": "c-11111111111111111111111111111111"},
+    {"name": "db", "cell_id": "c-22222222222222222222222222222222"}
+  ],
+  "delete": false
+}
+```
+
+Both tools return a `projects` list. For an edit, use the latest revision
+and send the **entire** member list. If the result is uncertain or the
+revision changed, read the list again before editing. Each Cell can belong
+to one project. A member disappears when the controller releases its
+assignment. Use `sandbox_status` to check whether a listed Cell is running.
+
+A runner linked to your account can have **eight active projects**.
+To remove a group and free its slot, send the current revision with
+`members` set to `[]` and `delete` set to true. You can create a group with
+the same name later using revision 0. Its returned revision continues
+above the old one, so a stale edit cannot change the new group.
+Removing a member or deleting a project leaves its Cells running.
+Use `delete_cell` to release a machine.
 
 ## Run commands
 

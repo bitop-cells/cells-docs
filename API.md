@@ -18,6 +18,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
 | GET | /workspace | member, explicitly linked compute agents and assignments only |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
+| GET, POST | /compute/projects | dedicated service runner explicitly linked to a member, own compute groups only |
 | GET | /services | controller operator or manager |
 | GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
 | GET | /operations/{request_id} | operator, manager, viewer, originating runner |
@@ -423,6 +424,47 @@ cannot authorize another launch after a lost reply. Inventory returns 503
 on ledger failure or overflow. No additional lifecycle rights are granted.
 The MCP client derives the controller key from the principal and the
 agent's launch ID and only returns the Cell ID and name in its list.
+
+## Compute project membership
+
+A dedicated compute runner with an explicit member link receives
+`"compute_projects":true` in `GET /v1/me`. The controller derives the
+runner and owner from the authenticated account. Neither may appear in
+the request. Task grants, fleet credentials and member accounts cannot
+use this endpoint.
+
+`GET /v1/compute/projects` takes no body or key. `POST /v1/compute/projects`
+takes a fresh Idempotency-Key and a complete replacement. An illustrative
+create request follows.
+
+```json
+{"name":"store","revision":0,"members":[{"name":"db","cell_id":"c-11111111111111111111111111111111"}],"delete":false}
+```
+
+Both methods return the current inventory for that runner and owner.
+The illustrative result after creation is
+
+```json
+{"projects":[{"name":"store","revision":1,"members":[{"name":"db","cell_id":"c-11111111111111111111111111111111"}]}]}
+```
+
+Use the current positive revision for edits. Every accepted edit increments
+it. To retire the name, supply the current revision, `"delete":true` and
+`"members":[]`. This frees one of eight active project slots. Recreate a
+deleted name at revision zero with a fresh key. Its stored revision
+continues above the prior deletion, protecting against stale edits.
+Each project can name up to eight confirmed assignments. Member names
+are unique within the project. Each Cell belongs to at most one project.
+Names start with a lowercase ASCII letter, contain only lowercase letters,
+digits and hyphens, end with a letter or digit and have at most 31 characters.
+
+The ledger commits the operation key, member list and a private receipt
+with the owner, runner, name and resulting revision together. Duplicate
+committed keys, stale revisions, duplicate membership across projects and
+exhausted name capacity return 409. A Cell outside the confirmed inventory
+returns 403. Re-read the inventory after any ambiguous write. Losing an
+assignment hides that member without advancing the project revision.
+Grouping creates no DNS records or network access and changes no leases.
 
 ## Internet access for interactive compute
 

@@ -42,6 +42,21 @@ window. If the policy lapses, request explicit isolation until renewal.
   agent discovered all 18 tools, the two network choices and zero Cells.
   The encrypted restore drill passed and both public sites matched
   their signed image exports.
+- On two separate disposable Cells, the worker supervisor restarted
+  with a different process ID. The guest kept its Cell ID, generation,
+  lease and network mode. The isolated guest had no proxy. The approved
+  guest still allowed public CONNECT and refused metadata access.
+  Both deletions were verified and the fleet returned to empty.
+- On one AMD64 worker, the installed link binary matched the signed
+  digest. A temporary copy used a separate home, CA and three distinct
+  worker keys. Fresh handshakes accepted only the old key before the
+  switch, both during overlap and only the new key afterward. The test
+  rejected an unrelated key, a mismatched key and an unpinned controller.
+  It used a loopback SSH forward and only the link hello. Cleanup removed
+  the test directory. Enrolled fleet credentials stayed unchanged.
+  To repeat, set `CELLS_LINK_WORKER` to the test alias accepted by
+  `cells-controller/tests/link_worker.py` and `CELLS_LINK_SHA256` to the
+  signed binary digest, then run that script from the controller checkout.
 
 No project DNS, inbound connections or unfiltered Internet are enabled
 by this profile. Replacing the worker policy changes the pin. Drain

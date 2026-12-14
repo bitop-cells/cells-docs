@@ -33,7 +33,19 @@ still go through the agent.
 CONNECT on port 443. One approved runner defaults to internet for
 AMD64 Ubuntu. Explicit isolation, restart and live worker withdrawal
 passed. Approval lives on the controller and worker. The Mac can
-disconnect. Native private project links and worker key rotation remain open.
+disconnect. Supervisor restarts preserved both profiles. The installed
+worker link passed a rotation drill with disposable keys. Native private
+project links and rotation of enrolled fleet keys remain open.
+
+### Compute projects
+
+RC25 adds `list_projects` and `set_project` for linked runners. The
+isolated stack verified two Cells in a group, recovery in a fresh
+client, separation between runners with the same owner, release,
+name reuse and refusal of stale edits. A project is a list of named
+assignments. It has no network effects. The next steps are explicit
+source-to-destination rules, service registration, private DNS and
+worker-enforced connections without a Mac relay.
 
 ### December 14 pilot checkpoint
 
@@ -207,7 +219,8 @@ permissions and disposable Cells. Their test routes have been removed.
      between AMD64 workers 01 and 02. Both peers agreed on node identity
      and unexpired keys before and after. [Loopback tests](VERIFICATION.md#worker-transport)
      verified rotation of distinct worker keys against controller pins.
-     Live key rotation remains a separate check.
+     [RC24](VERIFICATION.md#trusted-outbound-compute-rc24) repeated this
+     on a live worker with disposable keys. Enrolled pins stayed unchanged.
    - **Cell to Cell.** The [RC10 diagnostic](https://github.com/bitop-cells/cells-runtime/releases/tag/v0.2.0-rc.10)
      passed on worker 01 and from 01 to 02 using real private BusyBox
      Cells. The [test grant](VERIFICATION.md#private-service-diagnostic)
