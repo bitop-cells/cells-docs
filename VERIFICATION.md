@@ -7,6 +7,37 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Compute projects RC25
+
+On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.25)
+and [Mac client](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.25)
+deployed in the trusted pilot. Both downloaded artifacts matched the
+verified builds. The worker binaries, credentials, approval, quota and
+public ingress stayed unchanged.
+
+- All local sibling checks and 26 isolated stack checks passed with
+  controller `5a4da91`, MCP `84214fd` and web `e492942`. Two runner
+  identities sharing one owner could use the same request ID independently.
+  Each could group only its own confirmed assignments. Editing membership
+  did not call a worker. The PostgreSQL test covered eight active projects,
+  freeing slots, revision history and the audit receipt.
+- Hosted checks for core, guides and product site passed. Hosted controller,
+  MCP and web stopped at the private sibling token check.
+- The live client grouped one isolated Ubuntu VM and recovered its project
+  from a fresh directory. A duplicate operation failed. Deleting the group
+  preserved the VM. Recreating it advanced the revision to 3 and a stale
+  delete failed. Deleting the Cell removed the assignment from the group.
+  All four edits had matching operation receipts. No active project,
+  member, assignment, pending work or charge remained.
+- Seven other identities were refused. A separate agent saw 20 tools and
+  an empty project list. All four hosts resumed admission. Encrypted restore
+  checks passed before and after deployment. The public guide and product
+  page matched the signed site images byte for byte.
+
+For rollback, restore the RC24 project launcher before the controller,
+retaining the additive project tables and the original network policy.
+Membership has no DNS or connectivity effect.
+
 ## Trusted outbound compute RC24
 
 On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.24),

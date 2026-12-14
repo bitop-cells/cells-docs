@@ -39,7 +39,8 @@ project links and rotation of enrolled fleet keys remain open.
 
 ### Compute projects
 
-RC25 adds `list_projects` and `set_project` for linked runners. The
+[RC25](VERIFICATION.md#compute-projects-rc25) is live for the linked
+pilot runner. It adds `list_projects` and `set_project`. The
 isolated stack verified two Cells in a group, recovery in a fresh
 client, separation between runners with the same owner, release,
 name reuse and refusal of stale edits. A project is a list of named
