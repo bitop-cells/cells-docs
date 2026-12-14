@@ -124,6 +124,27 @@ design. This page separates live evidence from work still to do.
    still read only its own project. The temporary credentials and cluster
    configuration were removed.
 
+## Networking status
+
+Live means installed on the fleet. Verified trials used temporary
+permissions and disposable Cells. Their test routes have been removed.
+
+| Capability | Pilot status |
+| --- | --- |
+| Controller to host | Live. Authenticated, encrypted worker links. |
+| Host to host | Verified private connectivity in both directions on AMD64 workers 01 and 02. |
+| Isolated private Cell networking | Live on AMD64 by explicit request. Spark stays offline. |
+| Same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
+| Cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
+| Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
+| Client to Cell | One-use, text-only loopback preview verified. |
+| Agent to Cell | One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
+| Automatic service registration and removal | Pending. Service permissions already disappear from inventory on stop or expiry. |
+| Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. Traffic monitoring remains open. |
+| Interactive application previews | Pending. |
+| Scoped port forwarding | Pending. |
+| Configurable network policies | Pending. The pilot enforces fixed, reviewed permissions. |
+
 ## Remaining work
 
 5. **Networking.** Keep network access disabled by default. Existing private
@@ -141,8 +162,8 @@ design. This page separates live evidence from work still to do.
      in each trial. Unknown names, direct IP and the wrong port failed.
      Destination revocation returned HTTP 403 and removing the source grant
      returned NXDOMAIN. All four Cells, temporary units and credentials
-     were removed. Controller-issued service grants, lifecycle integration
-     and administrator visibility remain open.
+     were removed. Controller-issued Cell-to-Cell grants, automatic DNS
+     registration and visibility into peer connections remain open.
    - **Client to Cell.** The [RC11 Mac CLI](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.11)
      served a one-use loopback text preview from one private AMD64 Cell.
      A wrong token, foreign Host, Origin and cookie were refused. The
@@ -159,14 +180,22 @@ design. This page separates live evidence from work still to do.
      root on port 8080 once. The controller refused a duplicate and
      revoked unused access on the second task when it was stopped.
      Both Cells and the temporary access were removed. The permanent
-     plan stays offline. Administrator visibility into active services
-     and their lifetime remains open.
+     plan stays offline. The [RC14 service inventory](VERIFICATION.md#service-inventory-and-project-navigation)
+     gives administrators a read-only view of access and expiry.
+   - **Long-running environments (planned).** Separate the
+     [environment lease](DIRECTION.md#environments-that-outlive-a-task)
+     from task completion. First prove a two-hour private test server
+     survives agent disconnect, a second check and executor restart.
+     Then prove a 48-hour test with policy-bounded renewal, explicit stop,
+     rejected late renewal, controller outage, host loss, quota accounting
+     and verified cleanup. Keep the existing one-shot path as the default.
 6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
    credentials, encryption, digest verification, owner-only downloads,
    retention and quotas. Test access after expiry and from another account.
 7. **Workspaces.** Add reviewed development images, reusable templates and
    isolated caches. Verify provenance and rebuilds from pinned inputs.
-8. **My work.** Add cancellation and artifact
+8. **My work.** RC14 groups runs by project and attention level. Add an active
+   environments view, cross-page project history, cancellation and artifact
    downloads. Verify keyboard access and phone layouts as well as desktop.
 9. **Administration.** Expand project and user policy, quota controls,
    network visibility and audit tools. Preserve the compact fleet layout.

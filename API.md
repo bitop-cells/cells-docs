@@ -16,6 +16,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 |---|---|---|
 | GET | /me | authenticated account, kind, role and Cell cap |
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
+| GET | /services | controller operator or manager |
 | GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
 | GET | /operations/{request_id} | operator, manager, viewer, originating runner |
 | GET | /events | operator, manager or viewer with Server-Sent Events |
@@ -133,6 +134,24 @@ is lost. The queue deadline is one second. The worker link has a ten-second
 socket read timeout and the controller waits up to 12 seconds for the reply. The worker reads up to 64 KiB and replaces
 invalid UTF-8. Text over 4,096 bytes after conversion is withheld.
 Check task status and cleanup separately.
+
+#### Service inventory
+
+`GET /v1/services` takes no body, query or idempotency key. The read
+uses a PostgreSQL snapshot and never contacts a guest or consumes a
+request. It returns `observed_at` in Unix seconds and a `services` array.
+Each entry has only `cell_id`, `host`, `port` (8080), `access` and
+`expires_at`. The earliest of grant expiry, task expiry, task deadline
+and launch lease wins, rounded down to whole seconds. Only a matching
+active service grant, running step, ownership and assignment qualify.
+A stop request immediately removes the entry from subsequent snapshots.
+
+`unused` means no request was recorded at observation time. A recorded
+request is `consumed` even if the outcome is unknown. Neither status
+guarantees a working server. A failed read or more than 256 entries
+returns an error instead of a partial list. Paired workstation managers
+and portal fleet administrators can view the list. A portal operator
+has fewer permissions than the controller's operator identity.
 
 #### Queue and cancellation
 

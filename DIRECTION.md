@@ -2,8 +2,40 @@
 
 The primary user of the Cells API is a coding agent. A person should be
 able to ask their agent to run a task and come back for the result without
-opening a console. A Cell is the leased environment for that task. A task
-can have several steps, and its outcome can outlive the Cell.
+opening a console. A **Cell** is a leased Linux environment. A **task**
+is work performed there. A report can outlive the Cell. A developer may
+also want the Cell to stay available after a task finishes.
+
+## Environments that outlive a task
+
+Consider a developer asking an agent to start a test server, run checks
+every hour for two days and leave time to inspect a failure. Keep one
+environment under a stable ID. Record each check as a separate task.
+The server continues between checks, even while the agent is disconnected.
+This is a proposed workflow. Today the operator can request a Cell for up
+to 24 hours. The delegated executor has a one-hour total lease limit and
+removes the Cell when the task ends. Restarting a Cell does not extend it.
+
+Start with a fixed multi-hour lease. The controller must persist the
+owner, project, allowed actions, Cell generation, resource charge, expiry
+and hard end time separately from individual checks. Reconnect by ID
+without launching again. Check access on every action. Keep network
+permissions separate and short-lived, even for a long-running server.
+An agent should never need an open chat or a continuously polling client.
+
+For multi-day use, make renewal an explicit policy decision. A trusted
+controller can renew on a schedule within a pre-approved window while
+the owner is away. Require an active grant, available quota and a matching
+worker acknowledgement. An ambiguous acknowledgement needs reconciliation.
+The worker must enforce its last confirmed expiry during an outage.
+Stop and revocation take precedence over renewal. Never silently recreate
+a lost guest or claim its memory and scratch disk survived host failure.
+
+The [interactive environment example](design/environments.html) uses simulated data.
+In **My work**, show active environments per project with last confirmed
+health, time remaining, associated tasks and a stop action. Distinguish
+stopping one check from releasing the environment. Show cleanup separately
+and retain the resource charge until release is confirmed.
 
 ## One task, three perspectives
 

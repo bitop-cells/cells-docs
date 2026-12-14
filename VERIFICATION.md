@@ -188,3 +188,39 @@ connections from both temporary identities failed before expiry. The
 original submitter and executor still authenticated. The temporary pins,
 keys and grant were removed. The signed controller update remains live.
 Any repeat requires a newly approved project and fresh identities.
+
+## Service inventory and project navigation
+
+The signed [RC14 controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.14)
+and [RC14 portal](https://github.com/bitop-cells/cells-web/releases/tag/v0.2.0-rc.14)
+are deployed. The isolated 14-check stack exercised unused, consumed and
+withdrawn service permissions without extra guest reads. It also verified
+portal administrator access, operator denial and owner isolation using
+a test issuer. Phone and desktop tests covered project navigation and
+status filters. Project counts apply to the current page.
+
+The rollout verified the encrypted backup by restoring it in isolation.
+Both running images matched the signed releases. All four workers resumed
+empty. The private API returned an empty list to the manager and operator
+and denied the viewer, member, submitter and both tested runners. The
+live portal assets matched the package. Anonymous reads were denied,
+including requests with forged identity headers. Only GET on the exact
+service inventory path was added at ingress. No temporary project was
+reopened. A fresh signed-in browser session was tested only in isolation.
+
+## Environment experiments
+
+The offline [lease model](https://github.com/bitop-cells/cells-core/blob/805579c/tests/environment_lease.rs)
+uses simulated time. It exercises two-hour and 48-hour policies, a dropped
+renewal acknowledgement, cancellation and lost contact. Its cleanup proof
+is simplified. Production requires a verified release, and a disconnected
+host can keep running until its local expiry. These tests do not extend
+the one-hour agent limit.
+
+A separate network-disabled container experiment ran
+[workerd](https://github.com/cloudflare/workerd) 2026-12-10. Two named
+objects recorded task IDs in SQLite. Duplicate IDs counted once per
+object, including after a process restart with the same data directory.
+This is evidence for local persistence only. No cross-host recovery or
+production integration was tested. The controller remains authoritative
+for permissions, deadlines, quotas and cleanup.

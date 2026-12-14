@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>My work · Environments (Simulated concept) · Bitop Cells</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 15px/1.5 "Geist Variable", system-ui, -apple-system, sans-serif;
+        font-synthesis: none;
+        -webkit-font-smoothing: antialiased;
+        --bg: light-dark(#f7f9fd, #0f1521);
+        --surface: light-dark(#ffffff, #171f2d);
+        --ink: light-dark(#17213a, #eef4ff);
+        --soft: light-dark(#566580, #adbbd2);
+        --line: light-dark(#dce3ee, #2b374d);
+        --blue: light-dark(#2358ca, #8abaff);
+        --green: light-dark(#12705a, #69dcb5);
+        --amber: light-dark(#a2461a, #ffb586);
+        --red: light-dark(#b42318, #ff8f85);
+        --mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      * { box-sizing: border-box; }
+      body, h1, h2, h3, p, ul, dl, dd { margin: 0; }
+      button, input, select { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+      button, summary, select { cursor: pointer; touch-action: manipulation; }
+      button { font-weight: 550; display: inline-flex; align-items: center; gap: 6px; color: var(--blue); }
+      :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+      code, dd { font: 0.9em/1.5 var(--mono); }
+      svg { flex: none; }
+      [hidden] { display: none !important; }
+
+      .wrap { width: min(1280px, calc(100% - 72px)); margin: auto; }
+      header { border-bottom: 1px solid var(--line); background: var(--surface); }
+      .bar, .identity, .heading, .search, .results, .byline, .byline span, footer { display: flex; align-items: center; }
+      .bar { justify-content: space-between; padding: 15px 0; gap: 14px; }
+      .brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; font-size: 20px; line-height: 1.18; letter-spacing: -0.045em; font-weight: 650; }
+      .brand svg { background: var(--surface); }
+      .identity { min-width: 0; gap: 10px; font-size: 14px; font-weight: 550; }
+      .theme-btn { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--soft); background: var(--bg); font-size: 12px; }
+      .theme-btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); }
+      .avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; flex: none; font-size: 13px; font-weight: 650; color: var(--blue); background: color-mix(in srgb, var(--blue) 11%, transparent); }
+      .user { max-width: 24ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      .work { padding-bottom: 48px; }
+      .sim-bar { margin-top: 18px; padding: 10px 14px; border: 1px dashed color-mix(in srgb, var(--blue) 42%, var(--line)); border-radius: 11px; background: color-mix(in srgb, var(--blue) 6%, var(--surface)); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: var(--soft); }
+      .sim-bar strong { color: var(--ink); font-weight: 620; }
+      .sim-tag { color: var(--blue); font-weight: 630; }
+      .eyebrow { font-size: 13px; font-weight: 560; color: var(--soft); margin-bottom: 4px; }
+      .eyebrow span { color: var(--blue); }
+      .heading { justify-content: space-between; gap: 18px; margin: 22px 0 22px; }
+      h1, h2, h3 { line-height: 1.2; letter-spacing: -0.035em; font-weight: 650; }
+      h1 { font-size: clamp(27px, 4vw, 34px); }
+      .heading p { margin-top: 6px; color: var(--soft); font-size: 15px; max-width: 66ch; text-wrap: pretty; }
+      .search { width: min(330px, 100%); padding: 0 12px; gap: 8px; align-self: flex-end; border: 1px solid var(--line); border-radius: 11px; color: var(--soft); background: var(--surface); font-size: 14px; }
+      .search input { width: 100%; min-width: 0; height: 40px; color: var(--ink); outline: 0; }
+      .search input::-webkit-search-cancel-button { display: none; }
+      .search input::placeholder { color: var(--soft); }
+      .search:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
+      .search button { color: var(--soft); height: 34px; }
+
+      .board { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0 40px; align-items: start; }
+      .rail { position: sticky; top: 16px; max-height: calc(100svh - 32px); overflow-y: auto; }
+      .views, .rail-group { display: grid; gap: 2px; }
+      .rail-group { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+      .rail-group h2, .group > h2, .pickers label { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+      .rail-group h2 { margin: 0 0 6px 10px; }
+      .rail button { width: 100%; min-height: 34px; gap: 9px; padding: 6px 10px; border-radius: 8px; color: var(--ink); font-size: 14px; font-weight: 470; text-align: left; outline-offset: -2px; }
+      .rail button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+      .rail button[aria-pressed="true"] { color: var(--blue); font-weight: 600; background: color-mix(in srgb, var(--blue) 9%, transparent); }
+      .rail button[data-empty="true"] { color: var(--soft); }
+      .rail .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .rail .count { color: var(--soft); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .views [data-view="attention"] svg, .dot { color: var(--amber); }
+      .views [data-view="active"] svg { color: var(--blue); }
+      .views [data-view="released"] svg { color: var(--green); }
+      .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; }
+      .pickers { display: none; gap: 10px; flex-wrap: wrap; }
+      .picker { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .picker select { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); font-size: 14px; }
+
+      .results { justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 10px; color: var(--soft); font-size: 13px; flex-wrap: wrap; }
+      .results button { font-size: 13px; min-height: 28px; }
+      .toast { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--tone, var(--blue)) 35%, var(--line)); background: color-mix(in srgb, var(--tone, var(--blue)) 8%, var(--surface)); font-size: 13px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+      .toast[data-tone="amber"] { --tone: var(--amber); }
+      .toast[data-tone="green"] { --tone: var(--green); }
+
+      .group { margin-bottom: 22px; }
+      .group > h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 8px 2px; }
+      .group > h2 .count { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .group > h2 .sub { font-weight: 450; font-size: 12px; color: var(--soft); }
+      .group[data-group="attention"] > h2 { color: var(--amber); }
+      .rows { padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 2px 4px -2px #17213a0b; overflow: clip; }
+      .row { overflow-wrap: anywhere; --tone: var(--soft); }
+      .row + .row { border-top: 1px solid var(--line); }
+      .row[data-tone="green"] { --tone: var(--green); }
+      .row[data-tone="blue"] { --tone: var(--blue); }
+      .row[data-tone="amber"] { --tone: var(--amber); }
+
+      .env-btn { display: grid; align-items: center; grid-template-columns: 30px minmax(0, 1fr) auto 148px 16px; width: 100%; gap: 14px; text-align: left; padding: 13px 16px; color: var(--ink); outline-offset: -3px; }
+      .env-btn:hover, .env-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--blue) 4%, transparent); }
+      .stateIcon, .status { display: inline-grid; place-items: center; color: var(--tone); background: color-mix(in srgb, var(--tone) 11%, transparent); }
+      .stateIcon { width: 30px; height: 30px; border-radius: 9px; }
+      .title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+      .title-line strong { font-size: 15px; letter-spacing: -0.015em; font-weight: 610; }
+      .term-pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); background: var(--bg); white-space: nowrap; }
+      .term-pill[data-term="two-day"] { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 30%, var(--line)); background: color-mix(in srgb, var(--blue) 7%, transparent); }
+      .byline { font-weight: 440; color: var(--soft); column-gap: 12px; row-gap: 3px; margin-top: 3px; font-size: 13px; flex-wrap: wrap; }
+      .check-strip { margin-top: 5px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; font-weight: 500; color: var(--soft); }
+      .check-strip .label { font-weight: 600; color: var(--ink); }
+      .c-blue { color: var(--blue); }
+      .c-amber { color: var(--amber); }
+      .c-green { color: var(--green); }
+      .status { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; justify-self: start; }
+      .expiry { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+      .expiry strong { display: block; font-weight: 580; color: var(--ink); }
+      .expiry small { display: block; font-size: 12px; color: var(--soft); }
+      .chevron { color: var(--soft); transition: transform 0.14s ease; }
+      .env-btn[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+      .detail { margin: 0 16px 18px 60px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; }
+      .notice { padding: 10px 12px; border-radius: 9px; font-size: 13px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--line)); background: color-mix(in srgb, var(--tone) 8%, transparent); }
+      .notice strong { color: var(--tone); }
+      .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px 20px; font-size: 13px; color: var(--soft); }
+      .fact > strong { display: block; color: var(--ink); font-weight: 560; margin-top: 2px; }
+      .fact small { display: block; font-size: 12px; margin-top: 2px; color: var(--soft); }
+      .meter { height: 5px; border-radius: 999px; background: var(--line); margin-top: 6px; overflow: hidden; }
+      .meter i { display: block; height: 100%; border-radius: 999px; background: var(--tone); }
+
+      .env-actions, .sim-outcome, .confirm-box { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13px; }
+      .env-actions { border: 1px solid var(--line); background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+      .env-actions-copy { color: var(--soft); min-width: 0; }
+      .env-actions-copy strong { color: var(--ink); font-weight: 600; }
+      .confirm-box { border: 1px solid color-mix(in srgb, var(--red) 45%, var(--line)); background: color-mix(in srgb, var(--red) 6%, var(--surface)); }
+      .confirm-box h3 { font-size: 14px; color: var(--red); margin-bottom: 6px; }
+      .confirm-box ul { padding-left: 18px; margin: 6px 0 12px; display: grid; gap: 4px; }
+      .sim-outcome { border: 1px dashed color-mix(in srgb, var(--amber) 55%, var(--line)); background: color-mix(in srgb, var(--amber) 7%, var(--surface)); }
+      .sim-outcome p { margin-bottom: 10px; }
+      .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+      .btn { min-height: 34px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 580; text-align: left; }
+      .btn:hover { border-color: var(--blue); color: var(--blue); }
+      .btn-sm { min-height: 28px; padding: 3px 9px; font-size: 12px; }
+      .btn-danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 42%, var(--line)); background: color-mix(in srgb, var(--red) 7%, var(--surface)); }
+      .btn-danger:hover { border-color: var(--red); background: color-mix(in srgb, var(--red) 13%, var(--surface)); color: var(--red); }
+      .btn-danger-solid { color: #ffffff; background: var(--red); border-color: var(--red); }
+      .btn-danger-solid:hover { filter: brightness(0.94); color: #ffffff; }
+      .btn-ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 42%, var(--line)); background: color-mix(in srgb, var(--green) 8%, var(--surface)); }
+      .btn-ok:hover { border-color: var(--green); color: var(--green); }
+
+      .section-block { margin-top: 18px; }
+      .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
+      .section-head h3 { font-size: 14px; letter-spacing: -0.015em; }
+      .section-head span { font-size: 12px; color: var(--soft); }
+      .checks { list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); overflow: clip; }
+      .check-item { padding: 10px 12px; }
+      .check-item + .check-item { border-top: 1px solid var(--line); }
+      .check-item[data-cstate="running"] { --ctone: var(--blue); }
+      .check-item[data-cstate="failed"] { --ctone: var(--amber); }
+      .check-item[data-cstate="succeeded"] { --ctone: var(--green); }
+      .check-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
+      .check-id { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+      .check-pill { font-size: 11px; font-weight: 620; padding: 2px 8px; border-radius: 999px; color: var(--ctone, var(--soft)); background: color-mix(in srgb, var(--ctone, var(--soft)) 12%, transparent); white-space: nowrap; }
+      .check-meta { font-size: 12px; color: var(--soft); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+      .check-summary { margin-top: 5px; font-size: 13px; }
+      .check-confirm { margin-top: 8px; padding: 9px 11px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line)); background: var(--surface); font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+      .technical { margin-top: 14px; color: var(--soft); font-size: 13px; }
+      .technical summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; font-weight: 560; min-height: 30px; }
+      .technical summary::-webkit-details-marker { display: none; }
+      .technical summary::after { content: "+"; font-size: 15px; }
+      .technical[open] summary::after { content: "−"; }
+      .technical summary:hover { color: var(--blue); }
+      dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; padding-top: 8px; }
+      dd { color: var(--ink); word-break: break-all; }
+
+      .empty { text-align: center; padding: 44px 18px; color: var(--soft); border: 1px dashed var(--line); border-radius: 14px; background: var(--surface); }
+      .empty h2 { color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+      footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; color: var(--soft); font-size: 12px; }
+
+      @media (max-width: 1000px) {
+        .board { display: block; }
+        .rail { position: static; max-height: none; overflow: visible; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 16px; }
+        .views { display: flex; flex: 1; gap: 18px; flex-wrap: wrap; }
+        .views button { width: auto; padding: 8px 0; border-radius: 0; color: var(--soft); border-bottom: 2px solid transparent; white-space: nowrap; }
+        .views button:hover, .views button[aria-pressed="true"] { background: none; }
+        .views button[aria-pressed="true"] { border-color: var(--blue); }
+        .views svg, .rail-group { display: none; }
+        .pickers { display: flex; }
+      }
+      @media (max-width: 820px) {
+        .wrap { width: calc(100% - 40px); }
+        .heading { flex-direction: column; align-items: stretch; margin: 18px 0 14px; }
+        .search { width: 100%; font-size: 16px; }
+        .env-btn { grid-template-columns: 30px minmax(0, 1fr) auto 16px; gap: 5px 11px; padding: 13px 14px; }
+        .description { grid-area: 1/2; }
+        .status { grid-area: 1/3; }
+        .chevron { grid-area: 1/4; }
+        .expiry { grid-area: 2/2/3/-1; text-align: left; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+        .detail { margin: 0 14px 14px; }
+      }
+      @media (max-width: 580px) {
+        .bar { padding: 12px 0; gap: 8px; }
+        .brand { font-size: 17px; gap: 6px; }
+        .brand svg { width: 25px; height: 25px; }
+        .avatar { width: 30px; height: 30px; font-size: 12px; }
+        .user { max-width: 14ch; }
+        .rail { border: 0; padding-bottom: 0; gap: 10px; }
+        .views { display: grid; grid-template-columns: 1fr 1.2fr; width: 100%; gap: 6px; }
+        .views button { justify-content: space-between; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; padding: 9px 10px; gap: 4px; }
+        .views button[aria-pressed="true"] { background: color-mix(in srgb, var(--blue) 7%, transparent); }
+        .views .name { flex: none; }
+        .pickers { width: 100%; display: grid; grid-template-columns: 1fr; gap: 8px; }
+        .picker select { height: 40px; font-size: 16px; }
+        .stateIcon { display: none; }
+        .env-btn { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 6px 8px; padding: 12px; }
+        .status { grid-area: 1/1; }
+        .expiry { grid-area: 1/2; text-align: right; justify-content: flex-end; font-size: 12px; }
+        .expiry small { display: none; }
+        .chevron { grid-area: 1/3; }
+        .description { grid-area: 2/1/3/-1; }
+        .detail { margin: 0 12px 14px; font-size: 13px; }
+        .facts { grid-template-columns: 1fr; gap: 10px; }
+      }
+      @media (max-width: 390px) {
+        .wrap { width: calc(100% - 24px); }
+        .user, .theme-btn span { display: none; }
+        .views button { padding: 8px 7px; font-size: 12px; letter-spacing: -0.02em; }
+        .btn { max-width: 100%; white-space: normal; }
+        dl { grid-template-columns: 1fr; gap: 2px; }
+        dd { margin-bottom: 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="#346ffc" d="M18 17 35 26 18 35 1 26Z" />
+            <path fill="#78adff" stroke="var(--surface)" stroke-width="1.7" d="M18 9 35 18 18 27 1 18Z" />
+            <path fill="#b3dcff" stroke="var(--surface)" stroke-width="1.7" d="M18 1 35 10 18 19 1 10Z" />
+          </svg>
+          Bitop Cells
+        </div>
+        <div class="identity">
+          <button type="button" class="theme-btn" id="theme-toggle" aria-label="Color theme: Auto. Switch theme" title="Color theme: Auto">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+            </svg>
+            <span id="theme-label">Theme: Auto</span>
+          </button>
+          <span class="avatar" aria-hidden="true">NC</span>
+          <span class="user">Demo owner</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap work">
+      <div class="sim-bar" role="note">
+        <div>
+          <span class="sim-tag">Simulated local concept</span>
+          — Illustrative <strong>My work</strong> Environments records only. No live fleet, network requests, credentials, or real endpoints.
+        </div>
+        <button type="button" class="btn btn-sm" id="reset-demo" hidden>Reset simulation</button>
+      </div>
+
+      <section class="heading">
+        <div>
+          <div class="eyebrow">My work · <span>Environments</span></div>
+          <h1>Environments</h1>
+          <p id="summary-text"></p>
+        </div>
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+          </svg>
+          <input type="search" id="search-input" aria-label="Search environments, projects, or checks" placeholder="Search environments or checks" />
+          <button type="button" id="search-clear" aria-label="Clear search" hidden>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="board">
+        <aside class="rail" aria-label="Filter environments">
+          <nav class="views" id="view-nav" aria-label="Environment state"></nav>
+          <nav class="rail-group" id="term-nav" aria-labelledby="term-heading"></nav>
+          <nav class="rail-group" id="project-nav" aria-labelledby="project-heading"></nav>
+          <div class="pickers">
+            <div class="picker"><label for="project-select">Project</label><select id="project-select"></select></div>
+            <div class="picker"><label for="term-select">Term</label><select id="term-select"></select></div>
+          </div>
+        </aside>
+
+        <div class="list">
+          <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+          <div class="results">
+            <p id="results-text" role="status"></p>
+            <button type="button" id="clear-filters" hidden>Clear filters</button>
+          </div>
+          <div id="env-groups"></div>
+          <footer>
+            <span>Proposed personal view · Owner-scoped environments with separate linked checks.</span>
+            <span>Simulated local data · No external requests</span>
+          </footer>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      "use strict";
+
+      const INITIAL_ENVS = [
+        {
+          id: "env_demo_01j9sr48h0003", project: "search-index", name: "Index parity soak server",
+          term: "two-day", termLabel: "Two-day · 48h window", state: "unconfirmed", chargeActive: true,
+          agent: "Codex", revision: "9e0b712a4f8b", cellId: "cell_demo_srch48h_02", generation: 2,
+          healthText: "Worker unreachable for 11m",
+          healthSub: "Last confirmed healthy 11m ago. Renewal acknowledgement is ambiguous and paused pending reconciliation.",
+          safetyNote: "Cells will not silently recreate a lost guest or claim its memory and scratch disk survived host failure.",
+          expiryShort: "38m worker lease", expirySub: "Renewal paused · 18h 20m in 48h window",
+          leaseMain: "38m left on worker lease", leaseSub: "Worker enforces its last confirmed expiry locally during an outage.", windowPct: 62,
+          renewal: "Paused · Ambiguous ack", renewalSub: "48h pre-approved window · Stop takes precedence over renewal.",
+          network: "None active", networkSub: "Short-lived grants paused while health is unconfirmed.",
+          charge: "Resource charge retained", chargeSub: "Held until worker confirms release or host loss is reconciled.",
+          allowedActions: "inspect_logs, stop_environment", ackId: "ack_demo_0005 (ambiguous)",
+          checks: [
+            { id: "chk-9", num: 9, script: "index-parity.sh", state: "succeeded", agent: "Codex", revision: "9e0b712a", when: "24m ago", took: "1m 04s", summary: "All 10,000 sample documents matched primary index before worker heartbeat dropped." },
+            { id: "chk-8", num: 8, script: "index-parity.sh", state: "succeeded", agent: "Codex", revision: "9e0b712a", when: "1h 24m ago", took: "59s", summary: "Parity check passed with 0 drift." }
+          ]
+        },
+        {
+          id: "env_demo_01j9gw48h0001", project: "gateway", name: "Gateway soak test server",
+          term: "two-day", termLabel: "Two-day · 48h window", state: "healthy", chargeActive: true,
+          agent: "Codex", revision: "8ad42fe19c03", cellId: "cell_demo_gw48h_04", generation: 3,
+          healthText: "Verified healthy 14s ago",
+          healthSub: "Private server listening on port 8080. Continues between hourly checks while agent is disconnected.",
+          expiryShort: "29h 10m window", expirySub: "Worker lease 5h 42m · renews in 4h 42m",
+          leaseMain: "5h 42m worker lease · 29h 10m window", leaseSub: "Hard end Dec 15, 01:50 (48h ceiling). Worker enforces 5h 42m lease locally.", windowPct: 39,
+          renewal: "Scheduled · Active grant & quota OK", renewalSub: "Controller renews every 6h within pre-approved 48h window; next in 4h 42m.",
+          network: "No active access grant", networkSub: "Short-lived 5m agent grant expired 56m ago; server stays private.",
+          charge: "Resource charge active", chargeSub: "Retained until stop and confirmed worker release.",
+          allowedActions: "run_check, inspect_logs, stop_environment", ackId: "ack_demo_0003 (confirmed 18m ago)",
+          checks: [
+            { id: "chk-15", num: 15, script: "hourly-smoke.sh", state: "running", agent: "Codex", revision: "8ad42fe1", when: "Started 1m ago", took: "1m 12s elapsed", summary: "Probing private port 8080 (14 of 20 endpoints checked). Stopping this check leaves the server up." },
+            { id: "chk-14", num: 14, script: "retry-idempotency.sh", state: "failed", agent: "Codex", revision: "8ad42fe1", when: "58m ago", took: "46s", summary: "Exit 1 — Duplicate order created after timed-out retry. Server stayed healthy and available for inspection." },
+            { id: "chk-13", num: 13, script: "hourly-smoke.sh", state: "succeeded", agent: "Codex", revision: "8ad42fe1", when: "1h 58m ago", took: "39s", summary: "48 of 48 checks passed. Process memory steady at 142 MiB." }
+          ]
+        },
+        {
+          id: "env_demo_01j9bl04h0002", project: "billing-api", name: "Webhook replay test server",
+          term: "multi-hour", termLabel: "Multi-hour · 4h fixed", state: "healthy", chargeActive: true,
+          agent: "Billing agent", revision: "372af14c01de", cellId: "cell_demo_bill4h_01", generation: 1,
+          healthText: "Verified healthy 22s ago",
+          healthSub: "Idle between checks. Agent disconnected; reconnects by stable environment ID.",
+          expiryShort: "1h 24m left", expirySub: "Fixed 4h · ends 22:05",
+          leaseMain: "1h 24m remaining of 4h fixed lease", leaseSub: "Hard end Dec 13, 22:05. Releases automatically at expiry.", windowPct: 65,
+          renewal: "Fixed lease · No automatic renewal", renewalSub: "Restarting the Cell does not extend this lease.",
+          network: "Agent access active · 4m left", networkSub: "Short-lived grant to private port 8080, tracked separately from the 4h server lease.",
+          charge: "Resource charge active", chargeSub: "Retained until stop or expiry release is confirmed.",
+          allowedActions: "run_check, short_lived_access, stop_environment", ackId: "Not applicable (fixed lease)",
+          checks: [
+            { id: "chk-3", num: 3, script: "webhook-replay.sh", state: "succeeded", agent: "Billing agent", revision: "372af14c", when: "19m ago", took: "34s", summary: "Replayed 120 signed webhook fixtures with 0 duplicate ledger entries." },
+            { id: "chk-2", num: 2, script: "settlement-diff.sh", state: "succeeded", agent: "Billing agent", revision: "372af14c", when: "1h 05m ago", took: "1m 18s", summary: "Daily settlement totals matched expected fixture." },
+            { id: "chk-1", num: 1, script: "bootstrap-seed.sh", state: "succeeded", agent: "Billing agent", revision: "372af14c", when: "2h 35m ago", took: "42s", summary: "Loaded anonymized sandbox ledger and confirmed port 8080 readiness." }
+          ]
+        },
+        {
+          id: "env_demo_01j9gw02h0004", project: "gateway", name: "Schema migration check server",
+          term: "multi-hour", termLabel: "Multi-hour · 2h fixed", state: "released", chargeActive: false,
+          agent: "Codex", revision: "7c12a09d44ab", cellId: "cell_demo_gw2h_01", generation: 1,
+          healthText: "Released 42m ago",
+          healthSub: "Stopped early by owner. Worker confirmed Cell destruction; reports remain available.",
+          expiryShort: "Ended early", expirySub: "51m of 2h used · cleaned up",
+          leaseMain: "Ended after 51m of 2h fixed lease", leaseSub: "Stopped early at 19:58. Cell cannot be resumed.", windowPct: 100,
+          renewal: "Fixed lease · Ended", renewalSub: "No renewal policy was configured.",
+          network: "Revoked on stop", networkSub: "No active network grants.",
+          charge: "Resource charge cleared", chargeSub: "Worker confirmed Cell release 42m ago.",
+          allowedActions: "read_reports (environment released)", ackId: "rel_demo_0004 (verified 42m ago)",
+          checks: [
+            { id: "chk-2", num: 2, script: "rollback-dryrun.sh", state: "succeeded", agent: "Codex", revision: "7c12a09d", when: "45m ago", took: "28s", summary: "Forward and reverse migrations passed. Report retained for 7 days after Cell release." },
+            { id: "chk-1", num: 1, script: "schema-lint.sh", state: "succeeded", agent: "Codex", revision: "7c12a09d", when: "1h 12m ago", took: "19s", summary: "0 breaking column changes detected." }
+          ]
+        }
+      ];
+
+      const clone = (v) => JSON.parse(JSON.stringify(v));
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+      let envs = clone(INITIAL_ENVS), modified = false, viewFilter = "all", termFilter = "all";
+      let projectFilter = null, searchQuery = "", openEnvId = "env_demo_01j9gw48h0001";
+      let confirmingEnvId = null, confirmingCheckKey = null, toastState = null, themeIdx = 0;
+      const themeModes = ["auto", "light", "dark"];
+
+      const icons = {
+        all: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7l10-5Zm0 10 10 5-10 5-10-5 10-5Z"/></svg>',
+        attention: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>',
+        active: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
+        released: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+        chevron: '<svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+      };
+      const STATE_META = {
+        healthy: { label: "Healthy", tone: "green", icon: icons.active },
+        unconfirmed: { label: "Health unconfirmed", tone: "amber", icon: icons.attention },
+        releasing: { label: "Releasing", tone: "blue", icon: icons.active },
+        cleanup_unconfirmed: { label: "Cleanup unconfirmed", tone: "amber", icon: icons.attention },
+        released: { label: "Released", tone: "soft", icon: icons.released }
+      };
+      const CHECK_LABELS = { running: "Running", failed: "Failed", succeeded: "Succeeded", stopped: "Stopped" };
+      const envBucket = (e) => (e.state === "unconfirmed" || e.state === "cleanup_unconfirmed" ? "attention" : e.state === "released" ? "released" : "active");
+
+      function matchesSearch(e, q) {
+        if (!q) return true;
+        const n = q.toLowerCase();
+        return [e.project, e.name, e.agent, e.termLabel, e.id, e.cellId, e.revision, ...e.checks.flatMap((c) => [c.script, c.summary, c.state])]
+          .some((v) => v && String(v).toLowerCase().includes(n));
+      }
+
+      function renderCheckStrip(e) {
+        const c = { running: 0, failed: 0, succeeded: 0, stopped: 0 };
+        for (const item of e.checks) c[item.state]++;
+        const parts = [];
+        if (c.running) parts.push(`<span class="c-blue">${c.running} running</span>`);
+        if (c.failed) parts.push(`<span class="c-amber">${c.failed} failed</span>`);
+        if (c.stopped) parts.push(`<span>${c.stopped} stopped</span>`);
+        if (c.succeeded) parts.push(`<span class="c-green">${c.succeeded} passed</span>`);
+        const latest = e.checks[0];
+        return `<span class="check-strip"><span class="label">Linked checks:</span> ${parts.join(" · ")}${latest ? ` · latest ${esc(latest.script)} (${esc(latest.when)})` : ""}</span>`;
+      }
+
+      function updateSummary() {
+        const twoDay = envs.filter((e) => envBucket(e) === "active" && e.term === "two-day").length;
+        const multi = envs.filter((e) => envBucket(e) === "active" && e.term === "multi-hour").length;
+        const attn = envs.filter((e) => envBucket(e) === "attention").length;
+        const failedHealthy = envs.filter((e) => e.state === "healthy").reduce((n, e) => n + e.checks.filter((c) => c.state === "failed").length, 0);
+        const total = twoDay + multi;
+        const parts = [total ? `${total} ${total === 1 ? "server" : "servers"} active (${[twoDay && `${twoDay} two-day`, multi && `${multi} multi-hour`].filter(Boolean).join(", ")})` : "No active servers"];
+        if (attn) parts.push(`${attn} ${attn === 1 ? "environment needs" : "environments need"} attention`);
+        if (failedHealthy) parts.push(`${failedHealthy} failed ${failedHealthy === 1 ? "check" : "checks"} on a healthy server`);
+        $("summary-text").textContent = parts.join(" · ") + ".";
+      }
+
+      function renderRail(searched) {
+        const vc = { all: 0, attention: 0, active: 0, released: 0 }, tc = { all: 0, "two-day": 0, "multi-hour": 0 }, pm = new Map();
+        if (projectFilter) pm.set(projectFilter, { count: 0, attention: false });
+        for (const e of searched) {
+          const b = envBucket(e);
+          if ((!projectFilter || e.project === projectFilter) && (termFilter === "all" || e.term === termFilter)) { vc.all++; vc[b]++; }
+          if ((!projectFilter || e.project === projectFilter) && (viewFilter === "all" || b === viewFilter)) { tc.all++; tc[e.term]++; }
+          const entry = pm.get(e.project) || { count: 0, attention: false };
+          if (b === "attention") entry.attention = true;
+          if ((viewFilter === "all" || b === viewFilter) && (termFilter === "all" || e.term === termFilter)) entry.count++;
+          pm.set(e.project, entry);
+        }
+
+        const views = [["all", "All"], ["attention", "Needs attention"], ["active", "Active"], ["released", "Released"]];
+        $("view-nav").innerHTML = views.map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${viewFilter === k}">${icons[k]}<span class="name">${l}</span><span class="count">${vc[k]}</span></button>`).join("");
+
+        const terms = [["all", "All terms"], ["two-day", "Two-day (48h)"], ["multi-hour", "Multi-hour (fixed)"]];
+        $("term-nav").innerHTML = `<h2 id="term-heading">Server term</h2>` + terms.map(([k, l]) => `<button type="button" data-term="${k}" aria-pressed="${termFilter === k}" data-empty="${tc[k] === 0}"><span class="name">${l}</span><span class="count">${tc[k]}</span></button>`).join("");
+
+        const projects = [...pm.entries()].map(([name, info]) => ({ name, ...info })).sort((a, b) => a.name.localeCompare(b.name));
+        const total = projects.reduce((n, p) => n + p.count, 0);
+        $("project-nav").innerHTML = `<h2 id="project-heading">Projects</h2><button type="button" data-project="" aria-pressed="${projectFilter === null}"><span class="name">All projects</span><span class="count">${total}</span></button>` +
+          projects.map((p) => `<button type="button" data-project="${esc(p.name)}" aria-pressed="${projectFilter === p.name}" data-empty="${p.count === 0}"><span class="name">${esc(p.name)}</span>${p.attention ? '<i class="dot" aria-hidden="true"></i>' : ""}<span class="count">${p.count}</span></button>`).join("");
+
+        $("project-select").innerHTML = `<option value="">All projects (${total})</option>` + projects.map((p) => `<option value="${esc(p.name)}"${projectFilter === p.name ? " selected" : ""}>${esc(p.name)} (${p.count})${p.attention ? " · Needs attention" : ""}</option>`).join("");
+        $("term-select").innerHTML = terms.map(([k, l]) => `<option value="${k}"${termFilter === k ? " selected" : ""}>${l} (${tc[k]})</option>`).join("");
+      }
+
+      function renderDetail(e) {
+        const running = e.checks.filter((c) => c.state === "running");
+        const canStop = e.state === "healthy" || e.state === "unconfirmed";
+        const banner =
+          e.state === "unconfirmed" ? `<div class="notice"><strong>Health &amp; renewal unconfirmed:</strong> ${esc(e.healthSub)} ${esc(e.safetyNote || "")}</div>` :
+          e.state === "releasing" ? `<div class="notice"><strong>Stop sent — cleanup pending:</strong> Waiting for worker release acknowledgement. Resource charge remains active until release is confirmed.</div>` :
+          e.state === "cleanup_unconfirmed" ? `<div class="notice"><strong>Cleanup unconfirmed:</strong> Worker did not confirm Cell deletion. Resource charge remains retained until reconciled; guest will not be recreated.</div>` : "";
+
+        const actionBlock = canStop
+          ? `<div class="env-actions"><div class="env-actions-copy"><strong>Environment control</strong> — Stops the entire server and releases its Cell. Past check reports remain available.</div><div class="btn-group">${e.state === "unconfirmed" ? `<button type="button" class="btn btn-ok" data-action="sim-recover" data-env="${esc(e.id)}">Simulate worker recovery</button>` : ""}<button type="button" class="btn btn-danger" data-action="ask-stop-env" data-env="${esc(e.id)}">Stop environment…</button></div></div>`
+          : e.state === "releasing"
+            ? `<div class="sim-outcome"><p><strong>Simulated worker response:</strong> Cleanup is tracked separately from requesting stop. Pick a local worker outcome:</p><div class="btn-group"><button type="button" class="btn btn-ok" data-action="sim-confirm-release" data-env="${esc(e.id)}">Confirm worker release (clear charge)</button><button type="button" class="btn btn-danger" data-action="sim-cleanup-fail" data-env="${esc(e.id)}">Simulate worker unreachable (retain charge)</button></div></div>`
+            : e.state === "cleanup_unconfirmed"
+              ? `<div class="sim-outcome"><p><strong>Reconciliation required:</strong> Stop already took precedence over renewal. Resource charge stays retained until cleanup is confirmed.</p><div class="btn-group"><button type="button" class="btn btn-ok" data-action="sim-confirm-release" data-env="${esc(e.id)}">Simulate reconciliation confirmed</button></div></div>`
+              : `<div class="env-actions"><div class="env-actions-copy"><strong>Environment released</strong> — Cleanup verified and resource charge cleared. Linked check reports stay readable during retention.</div></div>`;
+
+        const confirmPanel = confirmingEnvId === e.id
+          ? `<div class="confirm-box" role="region" aria-label="Confirm stopping environment"><h3>Stop &amp; release ${esc(e.name)}?</h3><ul>` +
+            `<li>Releases the Cell (${esc(e.termLabel)}) — memory and scratch disk are discarded.</li>` +
+            `<li>${running.length ? `Also stops <strong>${running.length} running ${running.length === 1 ? "check" : "checks"}</strong> (${running.map((c) => "#" + c.num + " " + esc(c.script)).join(", ")}).` : "No checks are currently running."}</li>` +
+            `<li>${e.term === "two-day" ? "Revokes scheduled renewal immediately (stop takes precedence over renewal)." : "Ends the fixed lease early."} Any short-lived network grant is revoked.</li>` +
+            `<li><strong>Resource charge stays active</strong> until worker release is confirmed; past reports remain readable.</li>` +
+            `</ul><div class="btn-group"><button type="button" class="btn btn-danger-solid" data-action="confirm-stop-env" data-env="${esc(e.id)}">Stop &amp; release environment</button><button type="button" class="btn" data-action="cancel-stop-env">Keep running</button></div></div>`
+          : "";
+
+        const checksHtml = e.checks.map((c) => {
+          const key = `${e.id}:${c.id}`;
+          return `<li class="check-item" data-cstate="${esc(c.state)}"><div class="check-top"><div class="check-id"><span class="check-pill">${esc(CHECK_LABELS[c.state])}</span><strong>#${c.num} <code>${esc(c.script)}</code></strong></div>` +
+            (c.state === "running" && e.state !== "releasing" ? `<button type="button" class="btn btn-sm" data-action="ask-stop-check" data-key="${esc(key)}">Stop check</button>` : "") +
+            `</div><div class="check-meta"><span>${esc(c.agent)}</span><span>rev <code>${esc(c.revision)}</code></span><span>${esc(c.took)}</span><span>${esc(c.when)}</span></div><p class="check-summary">${esc(c.summary)}</p>` +
+            (confirmingCheckKey === key ? `<div class="check-confirm"><span>Stop check <strong>#${c.num}</strong> only? The <strong>${esc(e.project)}</strong> server stays running and keeps its lease.</span><span class="btn-group"><button type="button" class="btn btn-sm btn-danger" data-action="confirm-stop-check" data-env="${esc(e.id)}" data-check="${esc(c.id)}">Confirm stop check</button><button type="button" class="btn btn-sm" data-action="cancel-stop-check">Cancel</button></span></div>` : "") +
+            `</li>`;
+        }).join("");
+
+        return `<div class="detail">${banner}<div class="facts">` +
+          `<div class="fact">Last confirmed health<strong>${esc(e.healthText)}</strong><small>${esc(e.healthSub)}</small></div>` +
+          `<div class="fact">Lease &amp; expiry<strong>${esc(e.leaseMain)}</strong><small>${esc(e.leaseSub)}</small><div class="meter" aria-hidden="true"><i style="width:${e.windowPct}%"></i></div></div>` +
+          `<div class="fact">Renewal policy<strong>${esc(e.renewal)}</strong><small>${esc(e.renewalSub)}</small></div>` +
+          `<div class="fact">Network permissions<strong>${esc(e.network)}</strong><small>${esc(e.networkSub)}</small></div>` +
+          `<div class="fact">Cleanup &amp; charge<strong>${esc(e.charge)}</strong><small>${esc(e.chargeSub)}</small></div>` +
+          `</div>${actionBlock}${confirmPanel}` +
+          `<section class="section-block"><div class="section-head"><h3>Linked checks (${e.checks.length})</h3><span>Separate tasks on this environment; check failure does not mark the server unhealthy</span></div><ul class="checks">${checksHtml}</ul></section>` +
+          `<details class="technical"><summary>Technical details</summary><dl><dt>Environment ID</dt><dd>${esc(e.id)}</dd><dt>Cell &amp; generation</dt><dd>${esc(e.cellId)} · gen ${e.generation}</dd><dt>Revision</dt><dd>${esc(e.revision)}</dd><dt>Allowed actions</dt><dd>${esc(e.allowedActions)}</dd><dt>Last ack / receipt</dt><dd>${esc(e.ackId)}</dd></dl></details></div>`;
+      }
+
+      function renderRow(e) {
+        const meta = STATE_META[e.state], isOpen = openEnvId === e.id;
+        return `<li class="row" data-tone="${meta.tone}"><button type="button" class="env-btn" data-toggle="${esc(e.id)}" aria-expanded="${isOpen}"><span class="stateIcon">${meta.icon}</span><span class="description"><span class="title-line"><strong>${esc(e.project)} · ${esc(e.name)}</strong><span class="term-pill" data-term="${e.term}">${esc(e.termLabel)}</span></span><span class="byline"><span>${esc(e.agent)}</span><span>rev <code>${esc(e.revision.slice(0, 8))}</code></span><span>${esc(e.healthText)}</span><span>${e.chargeActive ? "Charge active" : "Charge cleared"}</span></span>${renderCheckStrip(e)}</span><span class="status">${esc(meta.label)}</span><span class="expiry"><strong>${esc(e.expiryShort)}</strong><small>${esc(e.expirySub)}</small></span>${icons.chevron}</button>${isOpen ? renderDetail(e) : ""}</li>`;
+      }
+
+      function render() {
+        const searched = envs.filter((e) => matchesSearch(e, searchQuery.trim()));
+        renderRail(searched);
+        const shown = searched.filter((e) => (!projectFilter || e.project === projectFilter) && (termFilter === "all" || e.term === termFilter) && (viewFilter === "all" || envBucket(e) === viewFilter));
+        updateSummary();
+
+        $("clear-filters").hidden = !(searchQuery.trim() || projectFilter || viewFilter !== "all" || termFilter !== "all");
+        $("search-clear").hidden = !searchQuery;
+        $("reset-demo").hidden = !modified;
+
+        const scope = [`${shown.length} ${shown.length === 1 ? "environment" : "environments"}`];
+        if (projectFilter) scope.push(`in ${projectFilter}`);
+        if (termFilter !== "all") scope.push(termFilter === "two-day" ? "· two-day servers" : "· multi-hour servers");
+        if (searchQuery.trim()) scope.push(`matching “${searchQuery.trim()}”`);
+        $("results-text").textContent = scope.join(" ");
+
+        const toast = $("toast");
+        toast.hidden = !toastState;
+        if (toastState) {
+          toast.dataset.tone = toastState.tone;
+          toast.innerHTML = `<span>${esc(toastState.message)}</span><button type="button" class="btn btn-sm" id="dismiss-toast">Dismiss</button>`;
+        }
+
+        if (!shown.length) {
+          $("env-groups").innerHTML = `<section class="empty"><h2>No matching environments</h2><p>Adjust your project, term, or state filters to see other simulated servers.</p></section>`;
+          return;
+        }
+
+        const groups = [
+          { key: "attention", title: "Needs attention", sub: "Unconfirmed health, paused renewal, or unconfirmed cleanup", items: shown.filter((e) => envBucket(e) === "attention") },
+          { key: "two-day", title: "Active · Two-day servers", sub: "Policy-bounded scheduled renewal within a 48h window", items: shown.filter((e) => envBucket(e) === "active" && e.term === "two-day") },
+          { key: "multi-hour", title: "Active · Multi-hour servers", sub: "Fixed multi-hour lease · no automatic renewal", items: shown.filter((e) => envBucket(e) === "active" && e.term === "multi-hour") },
+          { key: "released", title: "Released", sub: "Cleanup verified · resource charge cleared · reports retained", items: shown.filter((e) => envBucket(e) === "released") }
+        ];
+        $("env-groups").innerHTML = groups.filter((g) => g.items.length).map((g) =>
+          `<section class="group" data-group="${g.key}"><h2>${esc(g.title)} <span class="count">${g.items.length}</span> <span class="sub">· ${esc(g.sub)}</span></h2><ul class="rows">${g.items.map(renderRow).join("")}</ul></section>`
+        ).join("");
+      }
+
+      document.addEventListener("click", (event) => {
+        const t = event.target.closest("button");
+        if (!t) return;
+
+        if (t.id === "theme-toggle") {
+          themeIdx = (themeIdx + 1) % themeModes.length;
+          const mode = themeModes[themeIdx], label = mode[0].toUpperCase() + mode.slice(1);
+          document.documentElement.style.colorScheme = mode === "auto" ? "light dark" : mode;
+          $("theme-label").textContent = "Theme: " + label;
+          t.title = "Color theme: " + label;
+          t.setAttribute("aria-label", `Color theme: ${label}. Switch theme`);
+          return;
+        }
+        if (t.id === "dismiss-toast") { toastState = null; return render(); }
+        if (t.id === "clear-filters") { viewFilter = "all"; termFilter = "all"; projectFilter = null; searchQuery = ""; $("search-input").value = ""; return render(); }
+        if (t.id === "search-clear") { searchQuery = ""; $("search-input").value = ""; $("search-input").focus(); return render(); }
+        if (t.id === "reset-demo") {
+          envs = clone(INITIAL_ENVS); modified = false; confirmingEnvId = null; confirmingCheckKey = null; openEnvId = "env_demo_01j9gw48h0001";
+          toastState = { message: "Simulated environments restored to initial fixture.", tone: "blue" };
+          return render();
+        }
+        if (t.dataset.view) { viewFilter = t.dataset.view; return render(); }
+        if (t.dataset.term) { termFilter = t.dataset.term; return render(); }
+        if (t.dataset.project !== undefined) { const v = t.dataset.project || null; projectFilter = projectFilter === v ? null : v; return render(); }
+        if (t.dataset.toggle) { openEnvId = openEnvId === t.dataset.toggle ? null : t.dataset.toggle; confirmingEnvId = null; confirmingCheckKey = null; return render(); }
+
+        const action = t.dataset.action;
+        if (!action) return;
+        if (action === "ask-stop-check") { confirmingCheckKey = t.dataset.key; confirmingEnvId = null; return render(); }
+        if (action === "cancel-stop-check") { confirmingCheckKey = null; return render(); }
+        if (action === "ask-stop-env") { confirmingEnvId = t.dataset.env; confirmingCheckKey = null; return render(); }
+        if (action === "cancel-stop-env") { confirmingEnvId = null; return render(); }
+
+        const env = envs.find((item) => item.id === t.dataset.env);
+        if (!env) return;
+
+        if (action === "confirm-stop-check") {
+          const chk = env.checks.find((c) => c.id === t.dataset.check);
+          if (chk && chk.state === "running") {
+            Object.assign(chk, { state: "stopped", when: "Stopped just now", took: "1m 14s", summary: "Check stopped by owner. Environment remained healthy and kept its active lease." });
+            confirmingCheckKey = null; modified = true;
+            toastState = { message: `Stopped check #${chk.num} (${chk.script}) only. ${env.project} server is still running.`, tone: "blue" };
+          }
+          return render();
+        }
+        if (action === "confirm-stop-env") {
+          Object.assign(env, {
+            state: "releasing", chargeActive: true,
+            healthText: "Stop requested · awaiting release", healthSub: "Controller sent stop to worker. Resource charge stays active until release is confirmed.",
+            expiryShort: "Releasing", expirySub: "Cleanup pending · charge retained",
+            renewal: env.term === "two-day" ? "Revoked · Stop took precedence" : "Fixed lease · Stopping early", renewalSub: "No further renewals will be issued.",
+            network: "Revoked on stop", networkSub: "Any active short-lived network grant was revoked immediately.",
+            charge: "Resource charge still active", chargeSub: "Retained until worker confirms Cell deletion."
+          });
+          for (const c of env.checks) if (c.state === "running") Object.assign(c, { state: "stopped", when: "Stopped just now", summary: "Check interrupted because the parent environment was stopped." });
+          confirmingEnvId = null; confirmingCheckKey = null; modified = true;
+          toastState = { message: `Stop requested for ${env.project} (${env.name}). Cleanup is pending; choose a simulated worker outcome below.`, tone: "blue" };
+          return render();
+        }
+        if (action === "sim-confirm-release") {
+          Object.assign(env, {
+            state: "released", chargeActive: false, windowPct: 100,
+            healthText: "Released just now", healthSub: "Worker confirmed Cell destruction. Linked check reports stay readable for their retention period.",
+            expiryShort: "Released", expirySub: "Cleanup verified · charge cleared",
+            charge: "Resource charge cleared", chargeSub: "Worker release confirmed just now.",
+            allowedActions: "read_reports (environment released)", ackId: "rel_demo_confirmed (verified just now)"
+          });
+          modified = true;
+          toastState = { message: `Worker confirmed release for ${env.project}. Cleanup verified and resource charge cleared.`, tone: "green" };
+          return render();
+        }
+        if (action === "sim-cleanup-fail") {
+          Object.assign(env, {
+            state: "cleanup_unconfirmed", chargeActive: true,
+            healthText: "Cleanup unconfirmed", healthSub: "Worker unreachable after stop request. Resource charge stays retained until release is reconciled.",
+            expiryShort: "Unconfirmed", expirySub: "Charge retained · needs reconciliation",
+            charge: "Resource charge retained", chargeSub: "Held until operator or worker confirms Cell removal.",
+            ackId: "rel_demo_pending (worker unreachable)"
+          });
+          modified = true;
+          toastState = { message: `Cleanup unconfirmed for ${env.project}. Environment moved to Needs attention with charge retained.`, tone: "amber" };
+          return render();
+        }
+        if (action === "sim-recover") {
+          Object.assign(env, {
+            state: "healthy",
+            healthText: "Verified healthy just now", healthSub: "Worker reconnected and acknowledged lease renewal within the 48h window.",
+            expiryShort: "18h 20m window", expirySub: "Worker lease 6h 00m · renews in 5h 00m",
+            leaseMain: "6h 00m worker lease · 18h 20m window", leaseSub: "Renewal reconciled with matching worker acknowledgement.",
+            renewal: "Scheduled · Active grant & quota OK", renewalSub: "48h pre-approved window · Next renewal in 5h 00m.",
+            ackId: "ack_demo_0006 (reconciled just now)"
+          });
+          modified = true;
+          toastState = { message: `Worker reconnected for ${env.project}. Renewal reconciled and environment returned to Active · Two-day servers.`, tone: "green" };
+          return render();
+        }
+      });
+
+      $("search-input").addEventListener("input", (e) => { searchQuery = e.target.value; render(); });
+      $("project-select").addEventListener("change", (e) => { projectFilter = e.target.value || null; render(); });
+      $("term-select").addEventListener("change", (e) => { termFilter = e.target.value; render(); });
+
+      render();
+    </script>
+  </body>
+</html>
