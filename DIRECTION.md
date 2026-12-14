@@ -36,6 +36,11 @@ source, destination and port policy. Project names alone convey no access.
 | Private | Authorized project connections and private DNS only. |
 | Isolated | Local processes can talk over loopback. No external traffic. |
 
+The [operator trial](VERIFICATION.md#live-compute-and-project-network)
+verified public HTTPS downloads through a proxy and private project TCP
+connections on three disposable VMs. Agent self-service still requires
+controller policy and worker enforcement independent of the Mac.
+
 Internet access does not publish a listener. Preview links and forwarding
 have their own audience, ports, expiry and revocation. The existing pilot
 and the first MCP sandbox stay isolated until that policy is enforced

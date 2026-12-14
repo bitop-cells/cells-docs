@@ -11,14 +11,27 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-| Milestone | Current evidence and next check |
+### December 14 pilot checkpoint
+
+Four of five acceptance checks passed with disposable Firecracker guests.
+The first used the sandbox MCP client. The next three required the trusted
+operator on a Mac. The checks measure pilot capability, not availability
+to every agent. [Live verification](VERIFICATION.md#live-compute-and-project-network)
+records the restrictions and cleanup.
+
+| Check | Result |
 | --- | --- |
-| Create, reconnect and work | The opt-in local MCP sandbox passed [an isolated integration test](VERIFICATION.md#interactive-sandbox). Verify on a real microVM and measure time to first command. |
-| Stop, resume, delete | The fixture checks generation changes and unmodified expiry. Verify disk contents after a real reboot, worker expiry while disconnected and automatic release of quota. |
-| Useful development images | Package a reproducible development image and verify database and application processes. A container with PostgreSQL and Perl served a database-backed web page before and after an MCP reconnect. |
-| Trusted internet by default | Planned. Verify protected destinations, DNS, revocation and isolation before enabling the [three profiles](DIRECTION.md#network-profiles). |
-| Private projects and previews | Prove a web, API and PostgreSQL stack over authorized private connections, with a browser preview of only the web service. |
-| Owner controls | Add active Cells, terminal, files, logs, lifecycle and lease controls to My work. |
+| Interactive VM | Passed. Ubuntu booted in 3.13 s and completed the first command in 3.67 s from the create request. Reconnect, file transfer, stop, restart, unchanged expiry, stale generation denial and deletion passed. A disconnected Cell expired and released its quota. |
+| Protected outbound access | Passed for the explicit CONNECT proxy. The guests downloaded signed Ubuntu packages over HTTPS. Private destinations and other ports were refused. There was no default route. |
+| Project DNS and private connections | Passed across two workers. Only the allowed names resolved. The frontend could not reach PostgreSQL directly. Withdrawal closed both paths and removed DNS answers while the VMs were still running. |
+| Three-Cell application | Passed. The web server called the API, which queried PostgreSQL using a read-only application role. The offline browser preview showed the change from one order to two. |
+| Personal cloud console | Pending. Add active Cells, terminal, files, logs, lifecycle and lease controls to My work. |
+
+Before self-service rollout, move network authorization and enforcement
+into the controller and workers. Today the operator must stay connected,
+the preview displays a fetched page, and the MCP sandbox stays offline.
+The trial installed packages into temporary guests. A reproducible
+development image remains open.
 
 ## Running in the private pilot
 

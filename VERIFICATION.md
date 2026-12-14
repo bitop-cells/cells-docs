@@ -363,3 +363,53 @@ worker simulates VM state and deletion receipts. The fixture tears down
 its containers separately. This exercise does not measure Firecracker
 boot time, prove persistence on physical storage or validate internet
 access. No live runner or task grant is involved.
+
+## Live compute and project network
+
+On December 14, 2026, the signed Mac sandbox build from cells-mcp
+`d39b21d` requested a 240-second offline Ubuntu 24.04 microVM with a
+dedicated quota-one identity. One run took 3.13 seconds from the create
+request to a running reply and 3.67 seconds to the first completed
+command. These are individual observations. A second MCP process
+reconnected, rejected a duplicate command and read back an uploaded
+file. Stop and start changed the generation while preserving the disk
+and original expiry. The third client rejected deletion using the old
+generation, verified both files and obtained disk and unit receipts.
+
+A separate 35-second Cell continued running after the client exited.
+On reconnect after expiry the client refused status. Inventory showed
+the Cell gone 1.6 seconds after expiry. The controller had zero assignments,
+pending operations and unreleased ownership records.
+
+The separate operator trial uses the signed RC20 CLI and the source
+helper in cells-cli `792dc6a`. Run the offline checks with `./check` in
+cells-cli. The live command below requires an approved empty pilot,
+a verified CLI, a public CA bundle, worker SSH access and a sandboxed
+Chromium installation. It creates three private VMs with ten-minute
+leases and uses outbound network access.
+
+```sh
+python3 -Bu tests/project_live.py --live --ctl "$CLI" --ca "$PUBLIC_CA_PEM"
+```
+
+1. Provision Ubuntu on two AMD64 hosts. Download packages through the
+   proxy and check signature verification. Verify denial of loopback,
+   private IPs, metadata, a protected name and a non-443 port. Remove the
+   proxy and check refusal from all three VMs.
+2. Attach a private network with just web to API on port 8000 and API
+   to PostgreSQL on 5432. Verify short-lived DNS answers, hidden names in a
+   different project, no reverse access and no direct web to database
+   connection. Both links cross hosts through the operator Mac.
+3. Fetch only the frontend and render the exact response in offline
+   Chromium. Verify one order, insert another on the database VM, then
+   fetch again and verify two. This checks a fresh page per read.
+4. Remove the network before deleting any VM. Verify failed lookups
+   and TCP connections from the running guests. Check each transient
+   unit and runtime directory is gone, require all three disk and unit
+   receipts, then check empty inventory and the controller ledger.
+
+The operator stages the temporary helpers. The launcher checks Cell
+identity and generation, and workers monitor local VM state and a short
+heartbeat. The project name supplies a DNS suffix. It is not tenant
+authorization. No standing task plan, MCP identity, public route or
+worker installation gains these permissions.
