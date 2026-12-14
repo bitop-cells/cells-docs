@@ -88,6 +88,23 @@ RC32 adds a read-only check for existing project grants. Keep runner access, quo
 
 Have a linked runner call [`list_project_streams({})`](/docs/agents/compute#check-open-project-streams). Expect an empty `projects` list if it has no outstanding grants. For an existing grant, check that an idle rule reports `0` and the expiry stays the same. [Investigate unknown counts](/docs/operators/management#diagnose-project-stream-counts) before relying on the reading.
 
+### Install the local sync helper
+
+The [foreground file sync command](/docs/agents/compute#sync-selected-files) runs on a trusted laptop with the existing compute launcher. It uses `sandbox_status`, `upload_chunk` and `exec_cell`. Keep the same runner identity and journal. No controller change, worker restart or additional network approval is needed.
+
+1. Obtain `cells-sync.pyz` and `cells-sync.json` from the same RC33 client release. Work from a trusted `cells-mcp` checkout at its published revision. Use the public verification keys you already trust.
+2. Verify both signatures and compare the archive to the pinned source. The verifier requires the same Python cryptography dependency as the other release checks. Set `EXPECTED_COMMIT` to the full release commit ID and `PUBLIC_KEYS` to the absolute path of the public key directory.
+
+```sh
+python3 -B deploy/sync_release.py \
+  --mcp "$EXPECTED_COMMIT" \
+  --binary cells-sync.pyz --release cells-sync.json \
+  --verify-with "$PUBLIC_KEYS"
+```
+
+3. Store the verified archive in a private directory outside the project you intend to sync. Check `python3 -I -B /path/to/cells-sync.pyz --help`. Keep the helper separate from the agent's MCP server registration.
+4. Stop the foreground command to disable sync. Check [interrupted sessions](/docs/operators/management#troubleshoot-local-file-sync) before removing any guest copies.
+
 ### Enable two-worker project connections
 
 By default every project connection stays on one worker. From RC29 you can let one dedicated runner connect two members that run on two approved workers. The controller relays that traffic and can read it, so tell the people using the runner to encrypt sensitive data with TLS inside their applications.

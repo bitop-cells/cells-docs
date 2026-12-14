@@ -57,6 +57,23 @@ For requests over an hour, the grant must have more than the requested lease plu
 
 File transfers use 48 KiB chunks. A full 8 MiB upload needs 171 requests. Keep fixtures small, especially on short leases.
 
+## Local file sync
+
+These limits apply to one foreground session of the [RC33 sync helper](/docs/agents/compute#sync-selected-files) with a running Ubuntu Cell.
+
+| Measure | Limit |
+| --- | --- |
+| Selected files | 1–64 exact relative paths |
+| Duration (`--seconds`) | 5–300 seconds, capped by the remaining lease |
+| Polling interval | Every second after the initial copy |
+| File contents per selection | 8 MiB total before compression |
+| Compressed archive | 8 MiB per version |
+| Cumulative file contents | 32 MiB before compression per session |
+| Published versions | 32 including the initial copy |
+| Mutating tool calls | 256 per session |
+
+Each version counts the full selection toward the 32 MiB limit. Changing one byte in a 2 MiB selection counts another 2 MiB. A single upload can take several mutating calls.
+
 ## Project and output
 
 - Include up to 4,096 regular files, 32 MiB of source before compression and an 8 MiB compressed archive. Use plain ASCII names compatible with USTAR.

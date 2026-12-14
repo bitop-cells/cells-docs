@@ -49,7 +49,7 @@ Public HTTPS access needs a separate approval. See [enable public HTTPS access](
 
 ## The tools
 
-The RC32 multi-Cell launcher offers **24 tools**. After an upgrade, start a fresh session and check which tools your agent sees.
+The multi-Cell launcher offers **24 tools**. The [RC33 sync helper](#sync-selected-files) runs locally and adds no MCP tool. After an upgrade, start a fresh session and check which tools your agent sees.
 
 | Tool | What it does |
 | --- | --- |
@@ -230,7 +230,48 @@ For a source tree, explicitly select a trusted local directory with the client r
 python3 -I -B tools/cell_tree.py pack --git ./project ./source.tar.gz
 ```
 
-This packs tracked files at a clean Git HEAD. Omit `--git` for an ordinary directory without Git metadata. Upload the archive and extract it inside the guest into an empty directory. For a return trip, download and verify the archive, then use `python3 -I -B tools/cell_tree.py unpack ./result.tar.gz ./new-results`. The destination must be new. The helper limits the archive to 4,096 files and 32 MiB of file contents. It rejects links and unsafe paths. Each transfer is a snapshot. There is no automatic synchronization or access to a remote Git server.
+This packs tracked files at a clean Git HEAD. Omit `--git` for an ordinary directory without Git metadata. Upload the archive and extract it inside the guest into an empty directory. For a return trip, download and verify the archive, then use `python3 -I -B tools/cell_tree.py unpack ./result.tar.gz ./new-results`. The destination must be new. The helper limits the archive to 4,096 files and 32 MiB of file contents. It rejects links and unsafe paths. Each `cell_tree.py` transfer is a single snapshot and needs no remote Git access.
+
+## Sync selected files
+
+Use the RC33 helper `tools/cell_sync.py` to send local edits one way to an **existing, running Ubuntu Cell**. Check its generation and remaining lease with `sandbox_status`.
+
+Run it yourself on macOS or Linux with Python 3.9 or later. Use your [existing dedicated compute environment](#enable-it-as-an-operator). The helper adds no credentials, services or network access and gives agents no access to host paths.
+
+**Review each file for secrets.** The helper reads file contents from disk, including uncommitted edits. Set `--root` to the real absolute path of your project directory. Repeat `--file` for 1–64 ordinary files, each named by its exact relative path. The helper rejects hidden paths, symbolic links, hard links, sensitive names and files under journal or credential directories.
+
+From a trusted `cells-mcp` checkout, point `--mcp` at your compute launcher binary. If you installed the [signed helper](/docs/operators/deployment#install-the-local-sync-helper), replace `tools/cell_sync.py` with the path to `cells-sync.pyz`. Replace the example paths, Cell ID and generation with your own.
+
+```sh
+python3 -I -B tools/cell_sync.py \
+  --mcp /absolute/path/to/cells-mcp \
+  --root /absolute/project \
+  --file src/main.py \
+  --file README.md \
+  --cell-id c-0123456789abcdef0123456789abcdef \
+  --generation 1 \
+  --seconds 120
+```
+
+The helper runs in the foreground for 5–300 seconds, capped by the remaining lease. It copies the full selection once, then checks local content hashes every second. Only a change in file bytes triggers another full copy. Each version gets a fresh guest directory. The helper prints its path, for example `/work/sync-<session>-0001`, then `/work/sync-<session>-0002`. Run checks in the directory for the version you want.
+
+For example, a successful publication prints one line like this.
+
+```json
+{"event":"published","version":1,"path":"/work/sync-0123456789abcdef-0001","files":2,"bytes":3176}
+```
+
+Have the agent run its command in the printed directory. Each copy contains regular files with private permissions. Write logs and build output outside the published directory. A running app keeps using the version it opened until you point it at the new one.
+
+Press `Ctrl-C` to stop future writes. The helper also stops in these cases.
+
+- You remove or rename a selected file.
+- The last published directory contains a guest edit when the next local change is ready.
+- The runner's identity or permissions change, or the Cell's generation changes.
+- A write has an uncertain outcome. Never replay it blindly.
+- Another copy would exceed a [session limit](/docs/reference/limits#local-file-sync).
+
+The helper never deletes earlier versions or copies guest edits back. An interruption can also leave a partial upload in the guest. [Clean up manually](/docs/operators/management#troubleshoot-local-file-sync) or delete the Cell when finished.
 
 ## Stop, start and generations
 

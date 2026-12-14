@@ -46,6 +46,7 @@ For deletion, verify both disk and unit removal and check that the reservation h
 | Power unknown | Check the time of the last reading and the worker connection. Refresh the workspace. Confirm the Cell with the linked agent before replacing it. |
 | Missing workspace assignments | Check the runner's member link, the signed-in account and the workspace read route. Test with a second member to verify separation. |
 | Stale generation | Read live status again. Confirm that the current boot is the one you intend to change. |
+| Local file sync stops early | [Check the session and the last guest copy](#troubleshoot-local-file-sync) before starting another sync. |
 | HTTPS request fails | Check the guest proxy, public hostname, port 443 and remaining worker policy lifetime. See [network limits](/docs/reference/limits#public-https-access). |
 | The first project request works and the next one stalls | Verify the worker and guest came from the same [RC27 or later bundle](/docs/operators/deployment#upgrade-a-private-project-worker). Check whether the service is still waiting for the previous client to close its write side. |
 | A project name resolves but the connection fails | Check the rule direction and port, the returned expiry, and whether the destination accepts connections on its own loopback address. DNS gives no guarantee that the process is ready. |
@@ -54,6 +55,16 @@ For deletion, verify both disk and unit removal and check that the reservation h
 | A two-worker connection ends early | Check both workers' control links to the controller. A dropped link closes the streams and a reconnect restores nothing. Withdraw the old grant and request a new one. |
 | A fourth two-worker connection is refused | The link carries three connections at once. Wait for one to close. |
 | Service missing in **Services** | Check the [task grant and expiry](/docs/operators/deployment#review-services). This table does not list arbitrary processes or compute project connections. |
+
+## Troubleshoot local file sync
+
+The owner runs the [RC33 sync helper](/docs/agents/compute#sync-selected-files) in a local terminal with their existing dedicated compute runner. Pressing `Ctrl-C` there stops future writes. There is no sync service to restart.
+
+1. Preserve the runner journal and the last printed guest path. [Reconcile any uncertain write](#reconcile-an-uncertain-operation) before starting a new session. Never replay it blindly.
+2. Confirm the runner still has access. Have the owner use `sandbox_status` to check that the Ubuntu Cell is running at the expected generation with time left on its lease.
+3. Check for a removed or renamed source file, conflicting edits in the last published directory or a [session limit](/docs/reference/limits#local-file-sync). Save any guest edits separately. Sync only sends files to the Cell.
+
+Earlier versions and interrupted uploads can remain in `/work`. Confirm which files belong to the session and that no process still uses them before removing them manually. Deleting the Cell removes all versions with its disk.
 
 ## Diagnose project stream counts
 
