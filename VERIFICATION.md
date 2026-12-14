@@ -7,6 +7,35 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Private project connections RC27
+
+On December 14 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.27)
+and [AMD64 worker bundle](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.27)
+shipped together. The RC26 Mac launcher remained unchanged. Framed
+guest streams now carry TCP half-close across Firecracker 1.18.0.
+Upgrade the supervisor and guest together with project guests drained.
+
+The 28 isolated stack checks passed, including withdrawal across a
+controller restart. Two additional Linux hosts each passed 19 guest
+and 11 worker project tests. The isolated PostgreSQL application exercised
+the framed path with simulated VM endpoints.
+
+A single authorized retest used two real Ubuntu VMs on one worker with
+a serial test server on port 5432. Four consecutive calls succeeded.
+The client then sent an HTTP request, shut down writes and received
+the full response. The reverse name and port 5433 were unavailable.
+Disconnect and a separate 14-second grant expiry each ended a held stream.
+The source could no longer reach the old name or address. The destination
+still accepted local connections after each cutoff.
+
+The harness then omitted the required `command_id` on `stop_process`.
+The launcher rejected that call and the harness exited nonzero.
+Its cleanup path verified both disks, units and assignments removed
+and retired the group. The original quota and HTTPS policy were restored,
+and the worker marker and temporary Secret were removed. The primary
+reported zero assignments, unreleased ownership rows, active projects,
+connection holds and dispatched operations. No additional trial was run.
+
 ## Private project connections RC26
 
 On December 14, 2026 the pilot deployed the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.26),
@@ -19,9 +48,8 @@ and project networking, then enabled a single worker. Two real Ubuntu Cells
 ran there. The source resolved its peer and read one TCP greeting on port
 5432. The reverse name was hidden and port 5433 was closed. The destination
 was a test service. The next stream timed out waiting for its greeting.
-Withdrawal was requested during cleanup. Live teardown of a held stream
-remains unverified. Before enabling this again, trace the first service EOF
-and the second accept across the guest and Firecracker boundaries.
+Withdrawal was requested during cleanup. The RC27 trial above covered
+stream teardown and the second connection.
 
 Both deletions confirmed disk and unit removal. The project was retired,
 the worker marker and temporary policy removed, and the original roster

@@ -25,8 +25,8 @@ existing owned-Cell endpoints for repeated commands and file transfers.
 A disconnect leaves the VM under its original lease. There is no task
 submission or executor in this path. The dedicated runner can recover
 assignments by ID. [Compute projects](VERIFICATION.md#compute-projects-rc25)
-group assignments. [Private project networking](VERIFICATION.md#private-project-connections-rc26)
-remains experimental after a second connection timed out on live guests.
+group assignments. [Private project networking](VERIFICATION.md#private-project-connections-rc27)
+passed a temporary two-VM trial on one worker. It requires separate approval.
 
 For the deployed task workflow, a coding agent calls the local `cells-mcp` submitter over standard input
 and output. A separate executor holds the runner credential and project

@@ -46,12 +46,12 @@ client, separation between runners with the same owner, release,
 name reuse and refusal of stale edits. A project is a list of named
 assignments. It has no network effects.
 
-[RC26](VERIFICATION.md#private-project-connections-rc26) tested directed
-private DNS and TCP on two real Cells sharing one worker. The first
-connection and negative checks passed. A second stream timed out before
-live withdrawal could be verified. The temporary approval was removed.
-Next, diagnose the repeated connection, verify withdrawal and expiry on
-real VMs, then address service registration and cross-worker delivery.
+[RC27](VERIFICATION.md#private-project-connections-rc27) fixed the second
+connection failure seen in RC26. Two real Cells on one worker verified
+directed private DNS, repeated TCP requests, a reply after write shutdown,
+explicit withdrawal and automatic expiry. The test approval was removed.
+Next, let a reconnected runner recover its grants and address cross-worker
+delivery. Service health and open stream counts need separate observations.
 
 ### December 14 pilot checkpoint
 
@@ -205,13 +205,13 @@ permissions and disposable Cells. Their test routes have been removed.
 | Controller to host | Live. Authenticated, encrypted worker links. |
 | Host to host | Verified private connectivity in both directions on AMD64 workers 01 and 02. |
 | Isolated private Cell networking | Live on AMD64 by explicit request. Spark stays offline. |
-| Agent project networking | RC26 temporary two-Cell trial. Initial DNS and TCP passed. Second stream and live withdrawal remain open. Access removed. |
+| Agent project networking | RC27 verified repeated connections, withdrawal and expiry on one worker. Temporary access removed. |
 | Operator same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
 | Operator cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
 | Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
 | Client to Cell | One-use text preview verified with an HTTP client and then Chromium on private AMD64 Cells. |
 | Agent to Cell | RC21–22 provide interactive commands, processes and file transfers. One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
-| Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. Automatic peer DNS registration remains open. |
+| Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. RC27 registers peer names for the duration of each directed grant. Application readiness is separate. |
 | Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. RC20 adds agent and operator requests among the latest 20 fleet operations. Bandwidth and peer traffic remain open. |
 | Interactive application previews | RC20 operator CLI renders one reviewed document offline. Multi-file applications remain open. |
 | Scoped port forwarding | RC20 operator CLI supports 1–8 authenticated GETs of the service root via loopback. No TCP tunnel. |
@@ -235,8 +235,9 @@ permissions and disposable Cells. Their test routes have been removed.
      in each trial. Unknown names, direct IP and the wrong port failed.
      Destination revocation returned HTTP 403 and removing the source grant
      returned NXDOMAIN. All four Cells, temporary units and credentials
-     were removed. Controller-issued Cell-to-Cell grants, automatic DNS
-     registration and visibility into peer connections remain open.
+     were removed. RC27 verified controller-issued grants and automatic DNS for
+     same-worker compute projects. Cross-worker grants and visibility
+     into open streams remain open.
      A subsequent [isolated controller test](VERIFICATION.md#paired-task-policy)
      checks two task approvals against PostgreSQL and withdraws DNS
      visibility on use. Worker observations and dispatch are simulated.

@@ -46,6 +46,8 @@ For deletion, verify both disk and unit removal and check that the reservation h
 | Missing workspace assignments | Check the runner's member link, the signed-in account and the workspace read route. Test with a second member to verify separation. |
 | Stale generation | Read live status again. Confirm that the current boot is the one you intend to change. |
 | HTTPS request fails | Check the guest proxy, public hostname, port 443 and remaining worker policy lifetime. See [network limits](/docs/reference/limits#public-https-access). |
+| The first project request works and the next one stalls | Verify the worker and guest came from the same [RC27 or later bundle](/docs/operators/deployment#upgrade-a-private-project-worker). Check whether the service is still waiting for the previous client to close its write side. |
+| A project name resolves but the connection fails | Check the rule direction and port, the returned expiry, and whether the destination accepts connections on its own loopback address. DNS gives no guarantee that the process is ready. |
 | Service missing in **Services** | Check the [task grant and expiry](/docs/operators/deployment#review-services). This table does not list arbitrary processes or compute project connections. |
 
 ## Maintain a worker
@@ -61,7 +63,7 @@ Choose one worker and set `HOST_ALIAS` to its enrolled alias. Record its initial
 
 Before reassigning a runner, have the current owner disconnect project rules, remove membership and release the Cells. Every launcher with the same runner identity can control its assignments. A lower quota limits future allocations and does not evict current ones.
 
-Removing a network approval blocks new use after the controller reloads its roster. Existing connections can survive that change. For immediate cutoff, stop the affected guest or withdraw the corresponding worker policy after checking which other guests share it. Verify the cutoff and reconcile cleanup. See [deployment rollback](/docs/operators/deployment#roll-back-a-release) and [browser access revocation](/docs/operators/identity#sign-out-and-revoke-access).
+Removing a network approval blocks new use after the controller reloads its roster. Existing connections can survive that change. For a project rule, the linked runner can still call `disconnect_project` with the project name, revision and a fresh request ID. Verify the closed connection and test that the previous address no longer reaches the service. If the runner is unavailable, stop the affected guest or withdraw the worker policy after checking which other guests share it. Confirm cleanup. See [deployment rollback](/docs/operators/deployment#roll-back-a-release) and [browser access revocation](/docs/operators/identity#sign-out-and-revoke-access).
 
 ## Rehearse recovery
 

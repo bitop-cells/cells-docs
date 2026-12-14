@@ -7,7 +7,7 @@ For an app and its database, start with [one Cell and guest loopback](/docs/agen
 
 - **Isolated.** Request `isolated` to keep traffic inside the guest. The reply reports `none`.
 - **Public HTTPS.** On approved runners, AMD64 Ubuntu defaults to `internet`. Use the [guest proxy](/docs/agents/compute#how-the-access-works) to reach public IPv4 destinations on port 443.
-- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. The [same-worker trial](/docs/agents/compute#what-has-been-tested) verified one TCP response. A second connection timed out.
+- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. The [same-worker trial](/docs/agents/compute#what-has-been-tested) verified repeated TCP requests and automatic removal of private names and connections on withdrawal or expiry.
 
 A runner can have only one network approval. Approved task plans and the operator's local preview commands have separate rules.
 

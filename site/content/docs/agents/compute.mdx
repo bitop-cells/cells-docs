@@ -345,7 +345,7 @@ To withdraw access for a runner, remove the approval and restart the controller.
 
 ## Connect project members
 
-> **Scoped pilot.** Project connections are part of release candidate RC26. An operator must approve them separately for one dedicated compute runner. They are not enabled on the standing pilot runner. Ask your operator before relying on them.
+> **Scoped pilot.** Use the matching RC27 worker and guest for private connections. An operator must approve them separately for one dedicated compute runner. They are not enabled on the standing pilot runner. Ask your operator before relying on them.
 
 With this approval, one member of a [project](#group-cells-by-project) can open TCP connections to another member for up to 300 seconds. For example, an `api` Cell can query PostgreSQL in a `db` Cell. The agent requests temporary rules with `connect_project`. Multiple connections can use the rules until access ends. Nothing stays open by default.
 
@@ -394,7 +394,7 @@ In the `api` Cell, this illustrative command reaches the database.
 psql -h db.store.cells.internal -p 5432 -U app -d shop -At -c 'SELECT count(*) FROM orders'
 ```
 
-The destination service must accept connections on `127.0.0.1` inside its own Cell. Keep database credentials in the guests. The machine running your agent, such as your Mac, gets no route, port or credential for either Cell.
+The destination service must accept connections on `127.0.0.1` inside its own Cell. Use `check_port` in the destination Cell before connecting from the source. A DNS answer confirms that the rule is visible. The application might still be starting. Keep database credentials in the guests. The machine running your agent, such as your Mac, gets no route, port or credential for either Cell.
 
 ### When access ends
 
@@ -403,6 +403,7 @@ Access ends at the earliest of these moments.
 - `expires_at` passes. There is no automatic renewal.
 - The agent calls `disconnect_project` with a fresh `request_id`, the project name and its revision. A confirmed reply has `expires_at` set to 0 and an empty rule list.
 - A member stops, restarts, is deleted or reaches the end of its lease.
+
 Open connections close when access ends.
 
 If an operator removes network approval, new allowances are refused. A runner that still owns the project can call `disconnect_project` to close existing access. Removing approval alone does not close an open connection. Status, stop and delete remain available. Starting a project Cell, running commands and transferring files require current approval.
@@ -413,7 +414,7 @@ If a `connect_project` or `disconnect_project` reply is lost or uncertain, never
 
 ### What has been tested
 
-A two-VM trial verified private DNS and one TCP response. Reverse lookup and a second port were refused. A subsequent stream timed out before live withdrawal could be checked. The trial ended and access was removed.
+Two Ubuntu VMs on one worker completed four consecutive connections to a test service. A client closed its write side and still received the complete HTTP response. The reverse DNS lookup and a different port were denied. Both explicit withdrawal and automatic expiry ended an open stream and blocked the old name and address while the service stayed healthy. The operator then removed the temporary approval.
 
 An isolated acceptance test ran a three-service application, a web frontend calling an API that queried a private, disposable PostgreSQL database. Every name lookup, connection and withdrawal went through the worker's actual relay code. The test simulated the VM endpoints on one machine and used no live VMs, deployment or credentials. It shows the relay's behavior and gives no access to the feature on your runner.
 

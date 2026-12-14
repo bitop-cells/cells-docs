@@ -66,7 +66,17 @@ Start with one isolated slot. This example shows two entries in the controller a
 - Run [the first Cell walkthrough](/docs/first-cell). Confirm reconnect, the expected file contents, both removal fields and restored quota. Check that an unrelated runner cannot list or use the test Cell while it exists.
 - For personal inventory, allow only the authenticated `GET /api/workspace` route for that read. Verify the result through the member portal. Keep the controller endpoint private.
 
-Leave `compute_network` absent for isolation. To enable [public HTTPS](/docs/agents/compute#enable-public-https-access), deploy compatible workers and an expiring worker policy first. Only then add `"compute_network": "internet"` to a linked runner. This changes the default for AMD64 Ubuntu. Check an explicitly isolated launch separately. The experimental `project` approval is mutually exclusive with `internet`. [Repeated connections still need live verification](/docs/agents/compute#what-has-been-tested).
+Leave `compute_network` absent for isolation. To enable [public HTTPS](/docs/agents/compute#enable-public-https-access), deploy compatible workers and an expiring worker policy first. Only then add `"compute_network": "internet"` to a linked runner. This changes the default for AMD64 Ubuntu. Check an explicitly isolated launch separately.
+
+### Upgrade a private project worker
+
+Use a dedicated runner with a linked member and enough quota for the whole group. The `project` and `internet` approvals are mutually exclusive. Keep the private profile disabled until the worker is ready.
+
+1. Drain the worker, disconnect active grants and confirm that all project Cells have been released. Save the signed supervisor and guest bundle so you can restore them together.
+2. Install the matching supervisor and guest image. RC27 carries stream endings inside the guest protocol. Mixing these versions with older helpers prevents connections.
+3. On an approved worker, verify its identity and available capacity. Enable the worker profile, then set `"compute_network": "project"` on the dedicated runner. Launch each member with `"network": "project"`. Omitting the setting still gives an isolated Cell.
+4. In a disposable project, [open a single directed rule](/docs/agents/compute#connect-project-members). Check repeated requests, a denied reverse lookup and the wrong port. Hold a connection open during withdrawal and verify that both DNS and the old address stop working while the destination service stays healthy.
+5. Verify automatic expiry separately. Delete the test Cells, check disk and unit removal, retire the project and confirm quota release. Remove any temporary approval and worker setting.
 
 ## Approve one plan
 

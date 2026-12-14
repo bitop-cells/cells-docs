@@ -107,7 +107,7 @@ These limits apply only to [project connections](/docs/agents/compute#connect-pr
 - One allowance per project at a time. It holds 1 to 32 unique directed rules between distinct members.
 - Each rule names one TCP port from 1,024 to 65,535, excluding 3128.
 - The controller keeps an allowance on record for up to five seconds after it expires. New allowances and membership changes wait for that margin.
-- Each connection can send up to 32 MiB and receive up to 128 MiB. It closes after 45 seconds without traffic.
+- Each connection can send up to 32 MiB and receive up to 128 MiB. Both limits include the two-byte header on each frame. It closes after 45 seconds without traffic.
 - A source Cell can hold 10 connections at once and a worker 16. A busy worker can refuse a connection.
 - No external access, inbound ports or UDP beyond the guest's loopback resolver.
 
