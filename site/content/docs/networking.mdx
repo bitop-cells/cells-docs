@@ -3,7 +3,7 @@ title: Private networking
 description: What a Cell can reach, the bounded ways to read a service inside it and what stays closed.
 ---
 
-Tasks start with networking disabled. The pilot opens a connection only through a reviewed, time-limited permission. Nothing in this guide creates a public route to a Cell.
+Tasks start with networking disabled. The pilot opens a connection only through a reviewed, time-limited permission. Nothing in this guide creates a public route to a Cell, and no inbound port is ever opened.
 
 This guide covers controller-managed tasks and three operator commands. An agent controls none of the operator commands. Operator-managed development Cells follow separate policies.
 
@@ -16,9 +16,10 @@ This guide covers controller-managed tasks and three operator commands. An agent
 | Operator text preview | One plain-text read on the operator's own machine. |
 | Operator forward | Up to eight plain-text reads of `/` through a loopback address. |
 | Operator app preview | One reviewed, self-contained document in an offline browser window. |
-| On-demand agent Cell | No network at all. See [agent compute](/docs/agents/compute#networking). |
+| On-demand agent Cell | Isolated by default. See [agent compute](/docs/agents/compute#networking). |
+| On-demand Cell to public HTTPS | Optional. An approved dedicated compute runner with a valid worker policy can reach public IPv4 hosts on port 443 through a guest proxy. See [public HTTPS access](/docs/agents/compute#public-https-access). |
 | Task to another Cell | Unavailable. Trials used temporary permissions that were removed. |
-| Task to the internet | Unavailable. |
+| Task to the internet | Unavailable. Approval for public HTTPS is separate from task plans. |
 | Public or shared preview links | Unavailable. |
 | Arbitrary TCP forwarding | Unavailable. |
 
@@ -163,6 +164,8 @@ Members see task results in [My work](/docs/my-work). Service responses go only 
 - More than one service port in a plan.
 - A service plan with a two-hour lease.
 - Network policies that a project or agent can configure.
+- Internet access for tasks, service plans, placement preview or ARM64 Cells.
+- Plain HTTP, other ports or IPv6 from an on-demand Cell.
 - Full traffic history and bandwidth monitoring.
 
 Plan checks that need these as offline tasks for now.

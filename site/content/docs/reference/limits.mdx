@@ -12,7 +12,7 @@ description: Size a controller-managed task and check its placement, quota, runt
 
 Use `busybox` or `ubuntu` as the image. Bring the commands, dependencies and test data that your image lacks. Executor policy permits only these two classes.
 
-[On-demand agent Cells](/docs/agents/compute) use the same two classes and 1 vCPU. Their launch input can also set memory from 512 to 1,024 MiB in 128 MiB steps and disk from 1 to 4 GiB, with a lease of 15 to 3,600 seconds. They are offline and have no two-hour option.
+[On-demand agent Cells](/docs/agents/compute) use the same two classes and 1 vCPU. Their launch input can also set memory from 512 to 1,024 MiB in 128 MiB steps and disk from 1 to 4 GiB, with a lease of 15 to 3,600 seconds. They are isolated by default and have no two-hour option. An approved runner can add [public HTTPS access](#public-https-access) for Ubuntu on AMD64.
 
 ## Placement
 
@@ -21,7 +21,7 @@ The controller chooses the host. A task request carries only a class, image and 
 - Tasks run on private AMD64 hosts with networking disabled. This is the default for every request, including a [placement preview](/docs/agents/mcp#preview-placement).
 - A submitter cannot name a host, pool or architecture.
 - ARM64 capacity is opt-in. An operator must request the architecture explicitly outside the task tools. Naming a pool or a host is not enough.
-- ARM64 Cells are offline only. The controller rejects any other network mode there, so a [service plan](/docs/networking) always lands on AMD64.
+- ARM64 Cells are offline only. The controller rejects any other network mode there, so a [service plan](/docs/networking) and [public HTTPS access](/docs/agents/compute#public-https-access) always land on AMD64.
 - A request that matches no host is refused. It never falls back to another site.
 
 Build offline projects for AMD64 unless your operator has arranged an ARM64 run.
@@ -82,6 +82,20 @@ The [operator commands](/docs/networking#preview-from-an-operator-machine) have 
 | `preview` | 1 | 64 KiB of text |
 | `forward` | 1 to 8 | 64 KiB of text each |
 | `preview-app` | 1 | One 64 KiB self-contained document |
+
+## Public HTTPS access
+
+These limits apply only to an on-demand Cell with [public HTTPS access](/docs/agents/compute#public-https-access) on an approved runner.
+
+- Ubuntu 24.04 on a private AMD64 host, 1 vCPU and the standard on-demand sizes and lease of up to 3,600 seconds.
+- The lease must end before the worker policy expires.
+- `CONNECT` only, to a public hostname on port 443 that resolves to public IPv4 addresses.
+- DNS requests and connections share five slots per Cell and eight per worker. A busy worker can refuse a request.
+- Each connection can send up to 4 MiB and receive up to 128 MiB.
+- A blocked socket read or write times out after 30 seconds. A connection attempt to the destination times out after five seconds.
+- No inbound ports, plain HTTP, IPv6 or UDP beyond the guest's loopback resolver.
+
+For a larger input, bring the file in with [chunked transfers](/docs/agents/compute#transfer-larger-files).
 
 ## Queue and history
 

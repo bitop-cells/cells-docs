@@ -358,8 +358,9 @@ if any plan contains the new field.
 Viewer can see fleet metadata, not execute. Runner is restricted to its own
 API allocations, 1 vCPU, 1024 MiB RAM, 4 GiB disk, 3600 seconds per
 Cell by default, private-trust hosts and network none. The [extended
-lease](#extended-offline-task-leases) requires separate plan approval. The only network
-exception is the [one-use task service](#one-use-task-service). Account quotas count both running
+lease](#extended-offline-task-leases) requires separate plan approval. Network access requires either
+a [one-use task service](#one-use-task-service) or a dedicated
+[compute runner approval](#internet-access-for-interactive-compute). Account quotas count both running
 and stopped allocations, including uncertain pending creates. Ownership and
 quota reservations are durable and claimed before dispatch. Verified delete
 or complete owning-host inventory refresh releases confirmed allocations.
@@ -369,11 +370,11 @@ worker refusal before allocation (name, capacity or admission) can release
 the quota claim. Lost replies and boot failures remain uncertain. The operator is
 unrestricted by account quota but still subject to host admission limits.
 
-A manager is a trusted human with fleet-wide permission to start, stop or
-delete **any** Cell and drain or resume **any** enrolled host. Managers cannot
+A manager can stop or delete any Cell and drain or resume any enrolled
+host. Starting an internet Cell, an inherited clone or a Cell with
+unconfirmed assignment requires additional authority. Managers cannot
 execute guest commands. New placements require a site map and private trust.
-They use the normal host resource and lease bounds, including the choice of
-network policy. The 1–8 allocation cap counts the manager's own creates and
+They use the normal host resource and lease bounds, excluding internet. The 1–8 allocation cap counts the manager's own creates and
 runs, including stopped Cells and uncertain reservations. The cap does not
 restrict which existing Cells a manager can manage.
 
@@ -422,3 +423,27 @@ cannot authorize another launch after a lost reply. Inventory returns 503
 on ledger failure or overflow. No additional lifecycle rights are granted.
 The MCP client derives the controller key from the principal and the
 agent's launch ID and only returns the Cell ID and name in its list.
+
+## Internet access for interactive compute
+
+Only a dedicated runner with an explicit member owner and an approved
+`compute_network` receives `"compute_network":"internet"` in `GET /v1/me`.
+The multi-Cell MCP chooses internet by default for that runner's AMD64
+Ubuntu launches. `network: "isolated"` requests loopback only. All other
+defaults stay offline. Passing null or an unknown choice is an error.
+
+The private API still defaults to `none`. For internet access the client
+sends an explicit `"network":"internet"` with `"start":true`, a private
+AMD64 Ubuntu target and the sandbox name derived from the operation key.
+The controller records the launch name and network with the intent.
+The worker must independently approve the whole lease. The guest can
+request a public hostname on TCP 443 through its loopback proxy.
+The worker checks the destination addresses. It does not authenticate
+the service behind a shared IP or inspect tunnel contents.
+
+Removing the runner approval denies start, execution and file transfer
+after controller restart. It leaves status, stop and deletion available.
+Stop or delete the Cell to end existing connections. For immediate
+worker-wide withdrawal remove the worker policy. Confirm deletion of
+all internet Cells before downgrading any component. See the
+[worker policy](https://github.com/bitop-cells/cells-runtime#trusted-compute-internet-profile).

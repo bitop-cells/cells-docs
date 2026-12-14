@@ -1,17 +1,17 @@
 ---
 title: On-demand agent compute
-description: Let a local coding agent launch, use, stop and delete its own offline Cell. An opt-in pilot for a dedicated, trusted runner.
+description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access on approved runners.
 ---
 
 Controller-managed [tasks](/docs/quickstart) run an approved plan and keep the history for you. On-demand compute is the other way to use a Cell. Your local agent launches one leased machine, runs shell commands in it across several tool calls and deletes it when finished. No project plan, digest or task ID is involved.
 
-> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Every Cell is offline. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
+> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
 
 When an administrator links the runner to your account, [My work](/docs/my-work#find-a-cell) shows its assigned Cells and quota. You can copy an ID there and ask the agent to check that machine.
 
 ## What your agent gets
 
-Each Cell is a private Linux microVM with **1 vCPU**, no network access and a fixed lease. The Cell stays up after the agent disconnects until it is deleted or its lease ends.
+Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has no network access unless the runner is approved for [public HTTPS access](#public-https-access). The Cell stays up after the agent disconnects until it is deleted or its lease ends.
 
 | Setting | Default | Allowed |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ Each Cell is a private Linux microVM with **1 vCPU**, no network access and a fi
 | `disk_gib` | From the class | 1 to 4. |
 | `image` | `ubuntu` (24.04) | `ubuntu` or `busybox`. |
 | `arch` | `amd64` | `amd64`, or `arm64` where an operator has arm64 capacity. |
+| `network` | See [public HTTPS access](#public-https-access) | `isolated` (loopback only) or `internet` (public HTTPS through a guest proxy). |
 
 Pick a class and override memory or disk only when you need a smaller or intermediate size. These sizes describe the current pilot limits. The controller can still refuse a launch that does not fit.
 
@@ -42,6 +43,8 @@ CELLS_COMPUTE_DIR=/private/cells-compute
 
 The values above are examples for documentation. Substitute your provisioned paths, runner name and private controller address. Do not give the agent access to the credential directory or the launcher directory. The runner has broader authority than these tools expose. Keep `CELLS_COMPUTE_DIR` fixed across restarts so an interrupted call can be reconciled. Remove temporary registrations after testing.
 
+Public HTTPS access needs a separate approval. See [enable public HTTPS access](#enable-public-https-access).
+
 ## The tools
 
 The compute launcher includes [placement preview](/docs/agents/mcp#preview-placement) and the tools below. Check tool discovery before using the newer process and chunked file tools.
@@ -49,8 +52,8 @@ The compute launcher includes [placement preview](/docs/agents/mcp#preview-place
 | Tool | What it does |
 | --- | --- |
 | `list_cells` | Lists the Cells recorded for this runner. Read-only. |
-| `create_cell` | Launches one offline Cell. |
-| `sandbox_status` | Returns one Cell's state, current generation and expiry. |
+| `create_cell` | Launches one Cell, isolated or with public HTTPS access. |
+| `sandbox_status` | Returns one Cell's state, network mode, current generation and expiry. |
 | `exec_cell` | Runs one shell command in `/work`. |
 | `upload_file` | Writes a new UTF-8 file in `/work`. |
 | `download_file` | Reads a UTF-8 file from `/work`. |
@@ -90,7 +93,7 @@ A successful reply describes the Cell. Save the `id`, and always use the `genera
 }
 ```
 
-`expires_at` is in Unix seconds. The Cell is `network: "none"` and the first generation is always 1. If the reply is lost or the tool reports an uncertain launch, do not try again with a new `request_id`. Call `list_cells` with the original launch ID to find its confirmed assignment.
+`expires_at` is in Unix seconds. A BusyBox Cell always reports `network: "none"`, which means isolated. An Ubuntu Cell with public HTTPS access reports `network: "internet"`. The first generation is always 1. If the reply is lost or the tool reports an uncertain launch, do not try again with a new `request_id`. Call `list_cells` with the original launch ID to find its confirmed assignment.
 
 ```json
 { "request_id": "3f9c2a7d41be48e6a05c19d7b2e8f604" }
@@ -162,6 +165,8 @@ This packs tracked files at a clean Git HEAD. Omit `--git` for an ordinary direc
 
 The `generation` counts how many times the guest has booted. A new Cell starts at 1. `stop_cell` asks managed Ubuntu jobs to exit and keeps the disk under the original lease. If other processes keep the guest busy, the stop can be refused even after managed jobs have ended. Check status and end detached jobs before trying again. `start_cell` boots the same Cell again with the next generation and **does not extend the expiry**.
 
+A Cell keeps its network mode across restarts. Starting a stopped Cell with public HTTPS access requires current approval for the runner.
+
 Commands, uploads and downloads must name the current generation of a running Cell. A stale generation, or a stopped Cell, is refused. Read `sandbox_status` before acting after a restart, and use the generation in its reply. A stopped Cell still holds its quota.
 
 ## Delete when finished
@@ -213,9 +218,60 @@ With a quota of 1, delete or let the current Cell end before launching another. 
 
 ## Networking
 
-Cells launched this way have no network. There is no internet access, no inbound route and no general agent networking. The agent cannot open a port, choose a host or publish a preview link. Install dependencies by uploading small files or by choosing an image that already has what you need, and keep inputs within the transfer limits.
+A Cell is isolated by default. It has loopback only, with no outbound route, no inbound route and no general agent networking. The agent cannot open a port to the outside, choose a host or publish a preview link. [Placement preview](/docs/agents/mcp#preview-placement) always stays offline.
 
 The [one-use service request](/docs/networking) belongs to approved task plans only. It does not apply to on-demand Cells.
+
+## Public HTTPS access
+
+An operator can approve one more option for a trusted, dedicated compute runner. With that approval and a valid policy on the worker, an Ubuntu Cell on AMD64 can open outbound HTTPS connections to public hostnames. Nothing gains this access by default. Existing runners, tasks, service plans and placement preview keep their current behavior.
+
+### Choose the network mode
+
+Set `network` in `create_cell`, or leave it out.
+
+| Runner | Image and architecture | `network` omitted | `isolated` | `internet` |
+| --- | --- | --- | --- | --- |
+| Approved for public HTTPS | Ubuntu on AMD64 | Public HTTPS (`internet`) | Isolated (`none`) | Public HTTPS (`internet`) |
+| Approved for public HTTPS | BusyBox, or ARM64 | Isolated (`none`) | Isolated (`none`) | Refused |
+| Not approved | Any | Isolated (`none`) | Isolated (`none`) | Refused |
+
+Ask for `isolated` when the work needs no network. An explicit `internet` request is never quietly downgraded. The launch fails when the image, architecture or runner does not qualify, or when the worker policy would expire before the lease ends. The launch reply and `sandbox_status` always report the mode the Cell actually has.
+
+### How the access works
+
+The guest has a loopback HTTP proxy at `127.0.0.1:3128` and a loopback DNS resolver at `127.0.0.1`. The worker vets each request before it opens a connection.
+
+- The proxy accepts only `CONNECT` to a public hostname on port 443. Plain HTTP requests, other ports and raw IP addresses are refused.
+- Private and reserved names, such as `localhost` or names ending in `.internal`, are refused.
+- The worker resolves the name to IPv4 addresses. If any IPv4 answer is private, reserved, on a directly connected network or blocked by the worker policy, the whole request is refused. IPv6 is not used.
+- The proxy relays the encrypted stream as it is. It does not decrypt or inspect TLS, so check certificates in the guest as usual.
+- No inbound port is opened, and the Cell gets no network device of its own. Other Cells, the host and private addresses stay unreachable.
+
+Point HTTPS clients in the guest at the proxy. This sample command is illustrative.
+
+```sh
+curl --proxy http://127.0.0.1:3128 https://pypi.org/simple/ -o /dev/null -w '%{http_code}\n'
+```
+
+Tools that honor `https_proxy` can use `https_proxy=http://127.0.0.1:3128`. Package sources configured with `http://` URLs will not work through the proxy. See the [connection limits](/docs/reference/limits#public-https-access).
+
+### When access ends
+
+Access ends when the Cell stops, its lease ends or it is deleted. The worker also closes open connections when its policy is withdrawn or expires. If the runner's approval is withdrawn, the runner keeps status, stop and delete for existing Cells. Starting them, running commands and transferring files are refused. Delete a Cell to end its network use.
+
+Treat everything fetched from the internet as untrusted, exactly like other guest output. Keep credentials out of the Cell.
+
+### Enable public HTTPS access
+
+An operator enables this for one runner at a time. It is separate from the compute launcher setup and from any [task plan](/docs/agents/projects) permission.
+
+1. Use a dedicated compute runner set up as described above and linked to a member account. A runner with a task grant cannot receive this approval.
+2. Deploy workers and a controller that support public HTTPS access, and install a valid worker policy on each private AMD64 worker that may host these Cells.
+3. Add the internet approval to that runner's account and restart the controller.
+4. Check that the runner's identity now reports the approval and that other runners do not.
+
+To withdraw access for a runner, remove the approval and restart the controller. Stop or delete its existing internet Cells to end their connections. Removing the worker policy closes connections for all internet Cells on that worker. Drain those Cells before rotating the policy. A replacement policy cannot restart them.
 
 ## Limits to remember
 
@@ -223,5 +279,6 @@ The [one-use service request](/docs/networking) belongs to approved task plans o
 - `exec_cell` has a ten-second limit. Use a background process for longer work and chunked transfers for files over 16 KiB.
 - The runner and the controller choose the host. The agent cannot select a host, pool or address.
 - Disconnecting leaves the Cell running until deletion or expiry.
+- Public HTTPS access needs an approved runner, a valid worker policy and Ubuntu on AMD64. It reaches only public IPv4 addresses on port 443.
 
 For approved, repeatable checks with reports that outlive the chat, use [controller-managed tasks](/docs/agents/mcp) instead.
