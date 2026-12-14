@@ -16,8 +16,9 @@ for approved jobs.
 Seven of eight interactive compute milestones are verified. The remaining
 item is a terminal with a pseudoterminal (PTY) for an agent. A Linux
 [guest test](VERIFICATION.md#interactive-terminal-rc34) confirmed the
-shell accepts Ctrl-C. Resizing, automatic idle cleanup, reconnect and an
-authorized path from the launcher are still open. A browser terminal for
+shell accepts Ctrl-C. A separate prototype resized the terminal and
+closed an idle shell. Integration, reconnect and an authorized path
+from the launcher are still open. A browser terminal for
 people is a separate milestone in Human access.
 
 ### Continuous file sync RC33

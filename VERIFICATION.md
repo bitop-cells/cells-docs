@@ -22,6 +22,13 @@ These checks have yet to run through the agent and controller. The guest
 test used a real Linux PTY inside a network-disabled container without
 Firecracker or a live worker.
 
+A separate disposable build used `rustix` to set the PTY to 36 rows by
+119 columns. The shell reported that size. A readiness check using a
+Unix socket detected input, then timed out when idle. Dropping the
+session reaped the shell without a subsequent request. This prototype
+did not test vsock readiness or cleanup of child process groups. The
+shipped runtime is unchanged.
+
 ## File sync RC33
 
 On December 14, all 30 checks in `cells-web/check stack` passed. With a

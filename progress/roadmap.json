@@ -3,7 +3,7 @@
   "current": {
     "release": "RC34",
     "title": "Interactive terminals",
-    "summary": "The guest shell accepted Ctrl-C in an isolated Linux test. Resizing and automatic idle cleanup still need work. The agent launcher currently accepts line input.",
+    "summary": "The guest shell accepted Ctrl-C. An isolated prototype also resized the terminal and closed an idle shell without another request. These changes still need integration with the agent launcher.",
     "repos": [
       "cells-runtime",
       "cells-controller",
