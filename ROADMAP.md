@@ -164,6 +164,9 @@ permissions and disposable Cells. Their test routes have been removed.
      returned NXDOMAIN. All four Cells, temporary units and credentials
      were removed. Controller-issued Cell-to-Cell grants, automatic DNS
      registration and visibility into peer connections remain open.
+     A subsequent [isolated controller test](VERIFICATION.md#paired-task-policy)
+     checks two task approvals against PostgreSQL and withdraws DNS
+     visibility on use. Worker observations and dispatch are simulated.
    - **Client to Cell.** The [RC11 Mac CLI](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.11)
      served a one-use loopback text preview from one private AMD64 Cell.
      A wrong token, foreign Host, Origin and cookie were refused. The

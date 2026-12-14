@@ -17,6 +17,33 @@ the cluster controller can issue commands. The relay and the selected Talos
 node are single points of failure. Losing either interrupts management,
 not already-running VMs or their deadlines.
 
+## How a coding agent gets a Cell
+
+A coding agent calls the local `cells-mcp` submitter over standard input
+and output. A separate executor holds the runner credential and project
+files. The host daemon called `cells-agent` runs on the physical worker.
+
+1. The agent reads `cell_task_info` and submits a task ID, approved plan
+   digest and resource request with `submit_cell_task`.
+2. The controller authenticates the submitter and records the request
+   in PostgreSQL. The agent can disconnect. A separate `task-worker`
+   claims the task, journals its intent and requests a new Cell.
+3. The controller selects a host and sends commands over its authenticated
+   worker link. The host uses the guest serial console for commands and
+   Firecracker vsock for file transfers. These channels work on an
+   offline Cell without an IP address accessible to the coding agent.
+4. The executor runs the reviewed steps, reports progress, collects
+   results and requests deletion. The agent calls `cell_task_status`
+   with the saved ID to read the result and cleanup status. A disconnect
+   never authorizes resubmission under a new ID.
+
+An approved service plan also offers a single `fetch_task_service` read.
+The submitter supplies the task ID alone. The controller finds the exact
+private Cell, boot and approved port. The host reads the service root
+inside the private network namespace. A requesting agent receives at most
+4 KiB of untrusted text. This capability is absent from the standing
+offline plan. See the [MCP guide](site/content/docs/agents/mcp.mdx).
+
 ## Operator interface
 
 Run these with a provisioned operator identity, not a general-purpose web client.

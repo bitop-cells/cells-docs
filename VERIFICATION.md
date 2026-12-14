@@ -311,3 +311,26 @@ generation checks. With Playwright Chromium installed, run
 `cargo test --locked --bin cells-ctl preview::app:: -- --include-ignored`
 there for the offline document and deadline. These use local fixture
 content. Neither operator command has been exercised on a live guest.
+
+## Paired task policy
+
+Run `./check` in cells-controller with PostgreSQL tooling available.
+Only the isolated database fixture installs the peer approval table.
+Each runner can hold one running task, so two concurrent tasks need
+distinct runners and independently verified plan digests. A trusted
+caller approves one direction between two exact tasks in the same
+project with the same owner, revision and archive. The permit lasts at
+most 300 seconds and cannot outlive either assignment or grant.
+
+The fixture exercises same-host and cross-host ledger entries, zero-TTL
+DNS replies, stale boots, missing observations, reader exhaustion, denial
+of direct-IP requests, competing reads, cancellation, loss of assignment,
+expiry during dispatch and explicit revocation. The destination agent and
+the peer share one read. The receipt binds the two task IDs to the
+existing consumption key. A revoked destination cannot be paired again.
+A failed response after dispatch still consumes the read.
+
+Runtime observations and guest dispatch are simulated. No wire method,
+host listener, controller grant file or public route enables this policy.
+Production integration still needs a trusted source TAP observation, a
+bounded request rate and an approved deployment of the separate table.
