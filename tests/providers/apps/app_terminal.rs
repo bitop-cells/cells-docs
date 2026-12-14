@@ -422,14 +422,28 @@ mod app_terminal_fixture {
         read_until(&mut session, &mut cursor, &mut out, 3, deadline, |b| {
             b.windows(7).any(|w| w == b"ONCE=X\r" || w == b"ONCE=X\n")
         })?;
+        // Wait for another complete command before checking the side effect.
+        // Echoing the literal command cannot produce this formatted marker.
+        let fence = B64.encode(b"printf 'DRAINED=%s\\n' ok\n");
+        check(
+            call(
+                &mut session,
+                &["tty", "agent-input", KEY, "4", &fence],
+                deadline,
+            )? == json!({"sequence": 4}),
+            "terminal barrier rejected",
+        )?;
+        read_until(&mut session, &mut cursor, &mut out, 4, deadline, |b| {
+            b.windows(10).any(|w| w == b"DRAINED=ok")
+        })?;
         check(
             fs::read(Path::new("/work").join(ONCE_FILE))? == b"X",
             "side effect did not run once",
         )?;
 
         check(
-            call(&mut session, &["tty", "agent-close", KEY, "4"], deadline)?
-                == json!({"sequence": 4}),
+            call(&mut session, &["tty", "agent-close", KEY, "5"], deadline)?
+                == json!({"sequence": 5}),
             "agent-close failed",
         )?;
         check(
@@ -441,10 +455,10 @@ mod app_terminal_fixture {
             "shell process not reaped",
         )?;
         for bad in [
-            &["tty", "agent-close", KEY, "4"][..],
-            &["tty", "agent-close", KEY, "5"],
-            &["tty", "agent-input", KEY, "5", &once_b64],
-            &["tty", "agent-resize", KEY, "5", "24", "80"],
+            &["tty", "agent-close", KEY, "5"][..],
+            &["tty", "agent-close", KEY, "6"],
+            &["tty", "agent-input", KEY, "6", &once_b64],
+            &["tty", "agent-resize", KEY, "6", "24", "80"],
         ] {
             expect_rejected(&mut session, bad, deadline)?;
         }
@@ -456,7 +470,7 @@ mod app_terminal_fixture {
                     &["tty", "agent-read", KEY, &final_cur],
                     deadline,
                 )?,
-                4,
+                5,
                 cursor,
                 true,
             )?;

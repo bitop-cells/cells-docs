@@ -31,6 +31,17 @@ class Progress(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 track.validate_steps(invalid)
 
+    def test_focus_follows_the_first_unfinished_milestone(self):
+        plan = json.loads((track.HERE / "roadmap.json").read_text())
+        remaining = [item for stage in plan["stages"] for item in stage[5] if item[0] != "done"]
+        if remaining:
+            self.assertEqual([item for item in remaining if item[0] == "active"], remaining[:1])
+            self.assertEqual(remaining[0][2], plan["current"]["release"])
+        for item in plan.get("queued", []):
+            track.validate_steps(item["steps"])
+            self.assertFalse(any(step[0] == "active" for step in item["steps"]))
+            self.assertIn(item["release"], [step[2] for step in remaining if len(step) == 3])
+
     def test_release_and_stage_counts_have_checklists(self):
         plan = json.loads((track.HERE / "roadmap.json").read_text())
         track.validate_steps(plan["current"]["steps"])

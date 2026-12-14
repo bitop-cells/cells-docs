@@ -232,6 +232,36 @@ function meter(items, title, unit = "milestones") {
   </span>`;
 }
 
+function workByRelease(ref) {
+  const p = data.plan;
+  return [p.current, ...(p.queued || [])].find((work) => work.release === ref);
+}
+function stepStatus(state) {
+  if (state === "done") return pill("pass", "Verified");
+  if (state === "active") return pill("live", "In progress");
+  return pill("", state === "partial" ? "Partial" : "Planned");
+}
+function workDetails(work) {
+  modal(
+    work.title,
+    "<p>" + esc(work.summary) + "</p>" +
+      meter(work.steps, work.title, "checks") +
+      work.steps.map(([state, label]) =>
+        "<p>" + stepStatus(state) + " " + esc(label) + "</p>"
+      ).join("") +
+      "<p>" + work.repos.map((n) => link(org + n, n)).join(" · ") +
+      "</p><p>Roadmap review · " + esc(data.plan.reviewed) + "</p>",
+  );
+}
+function reference(ref) {
+  if (!ref) return "";
+  const work = workByRelease(ref);
+  if (!work) return `<small>${esc(ref)}</small>`;
+  const done = work.steps.filter(([state]) => state === "done").length;
+  return `<button class="checks" data-checks="${esc(ref)}" aria-haspopup="dialog"
+    aria-label="${esc(work.title)} · ${done} of ${work.steps.length} checks verified">
+    ${esc(ref)} · ${done}/${work.steps.length} checks →</button>`;
+}
 function checklist(items, index, open) {
   return `<details class="milestones" ${open ? "open" : ""}>
     <summary data-stage="${index}">Milestones</summary>
@@ -239,8 +269,8 @@ function checklist(items, index, open) {
       .map(
         ([state, label, ref]) => `<li>
     <span>${esc(label)}</span>
-    ${ref ? `<small>${esc(ref)}</small>` : ""}
-    ${state === "done" ? pill("pass", "Verified") : state === "active" ? pill("live", "In progress") : pill("", "Planned")}
+    ${reference(ref)}
+    ${stepStatus(state)}
     </li>`,
       )
       .join("")}</ul>
@@ -291,32 +321,11 @@ function paint() {
     "</p>" +
     meter(work.steps, work.title, "steps") +
     '<button id="showWork">View work details &nbsp; →</button>';
-  $("showWork").onclick = () =>
-    modal(
-      work.title,
-      work.steps
-        .map(
-          ([s, t]) =>
-            "<p>" +
-            pill(
-              s === "done" ? "pass" : s === "active" ? "live" : "",
-              s === "done"
-                ? "Verified"
-                : s === "active"
-                  ? "In progress"
-                  : "Next",
-            ) +
-            " " +
-            esc(t) +
-            "</p>",
-        )
-        .join("") +
-        "<p>" +
-        work.repos.map((n) => link(org + n, n)).join(" · ") +
-        "</p><p>Roadmap review · " +
-        esc(p.reviewed) +
-        "</p>",
-    );
+  $("showWork").onclick = () => workDetails(work);
+  $("roadmap").onclick = (event) => {
+    const target = event.target.closest("button[data-checks]");
+    if (target) workDetails(workByRelease(target.dataset.checks));
+  };
   $("commits").innerHTML =
     data.repos
       .filter((r) => r.local.sha)
@@ -457,6 +466,10 @@ window.updateCells = (next) => {
   const focused = document.activeElement?.dataset;
   data = next;
   paint();
+  if (focused?.checks)
+    document
+      .querySelector(`button[data-checks="${CSS.escape(focused.checks)}"]`)
+      ?.focus({ preventScroll: true });
   if (focused?.stage)
     document
       .querySelector(`summary[data-stage="${focused.stage}"]`)

@@ -18,7 +18,8 @@ def stage(root, dest):
         for name in ("Cargo.toml", "Cargo.lock"):
             shutil.copyfile(source / name, dest / repo / name)
     src = dest / "cells-runtime/src"
-    for guest, extra in (("guest.rs", "app_terminal.rs"), ("guest/project.rs", "app_guest.rs")):
+    for guest, extra in (("guest.rs", "app_terminal.rs"), ("guest.rs", "app_scratch.rs"),
+                         ("guest/project.rs", "app_guest.rs")):
         with (src / guest).open("ab") as target:
             target.write(b"\n" + (HERE / extra).read_bytes())
     with (src / "guest.rs").open("a") as target:
@@ -31,7 +32,11 @@ pub fn app_dispatch() -> Result<()> {
         Some("terminal") => app_terminal(),
         Some(role) => {
             app_terminal_fixture::verify_disposable_env()?;
-            project::app_guest(role)
+            match role {
+                "fill" => scratch_fixture::test(true),
+                "reuse" => scratch_fixture::test(false),
+                _ => project::app_guest(role),
+            }
         }
         None => Err(invalid()),
     }

@@ -60,6 +60,22 @@ def exercise(browser, out, mock):
     page.evaluate("window.updateCells({...data, at: new Date(Date.now()+1000).toISOString()})")
     assert page.locator("details[open]").count() == 2
     assert page.locator("#step0 summary:focus").count() == 1
+    plan = json.loads((track.HERE / "roadmap.json").read_text())
+    assert page.locator(".milestones .pill.live").count() == 1
+    for work in [plan["current"], *plan.get("queued", [])]:
+        button = page.locator(f'button[data-checks="{work["release"]}"]')
+        details = button.locator("xpath=ancestor::details")
+        if not details.evaluate("el => el.open"):
+            details.locator("summary").click()
+        count = sum(step[0] == "done" for step in work["steps"])
+        assert f'{count}/{len(work["steps"])} checks' in button.inner_text()
+        button.click()
+        assert page.locator("dialog h2").inner_text() == work["title"]
+        assert page.locator("dialog progress").get_attribute("value") == str(count)
+        for state, label in work["steps"]:
+            assert label in page.locator("dialog").inner_text()
+        page.keyboard.press("Escape")
+        assert button.evaluate("el => document.activeElement === el")
     for width in (1440, 1024, 768, 390, 320):
         page.set_viewport_size({"width":width,"height":860})
         for tab in ("roadmap","github","overview"):

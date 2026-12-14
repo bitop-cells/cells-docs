@@ -1,45 +1,108 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC36",
-    "title": "Container Cells",
-    "summary": "Two offline Ubuntu containers ran terminals, moved files and exchanged HTTP through the shared project policy. Storage limits and recovery are next. Live Cells still use microVMs.",
+    "release": "RC35",
+    "title": "Interactive terminals",
+    "summary": "Agents resized a Linux terminal, interrupted a command and reconnected without repeating input. The pilot still needs verification on a Firecracker VM.",
     "repos": [
-      "cells-docs",
-      "cells-core",
-      "cells-runtime"
+      "cells-runtime",
+      "cells-controller",
+      "cells-mcp",
+      "cells-web"
     ],
     "steps": [
       [
         "done",
-        "Test explicit isolation and shared capacity without fallback"
+        "Test the existing guest shell, control keys and idle behavior"
       ],
       [
         "done",
-        "Run a disposable offline container through stop, restart and expiry"
+        "Add resizing, bounded input and automatic cleanup in the guest"
       ],
       [
         "done",
-        "Verify shared DNS and TCP policy with simulated provider attachments"
+        "Recover output after reconnect without repeating keystrokes"
       ],
       [
         "done",
-        "Verify interactive tools and private TCP with real isolated container workloads"
+        "Check ownership, generation and lease on every agent request"
+      ],
+      [
+        "done",
+        "Test the complete session in the disposable stack and document usage"
       ],
       [
         "active",
-        "Enforce scratch limits and recover cleanup after a worker restart"
-      ],
-      [
-        "pending",
-        "Connect managed launch, status, reconnect and deletion to the same APIs"
-      ],
-      [
-        "pending",
-        "Verify mixed networking and access withdrawal before pilot rollout"
+        "Verify Firecracker transport and guest compatibility before pilot rollout"
       ]
     ]
   },
+  "queued": [
+    {
+      "release": "RC30",
+      "title": "Local port forwarding",
+      "summary": "The operator CLI accepts up to eight authenticated HTTP reads on loopback. The service stays private. A live VM check remains open.",
+      "repos": [
+        "cells-cli",
+        "cells-controller",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Limit the local listener to authenticated requests for the service root"
+        ],
+        [
+          "done",
+          "Reject stale responses and stopped services through the encrypted test stack"
+        ],
+        [
+          "pending",
+          "Verify the bounded HTTP forward against an approved service on a live microVM"
+        ]
+      ]
+    },
+    {
+      "release": "RC36",
+      "title": "Container Cells",
+      "summary": "Two isolated Ubuntu containers ran terminals and exchanged private HTTP. Temporary storage limits passed. Retained storage and recovery on a managed worker still need verification.",
+      "repos": [
+        "cells-docs",
+        "cells-core",
+        "cells-runtime"
+      ],
+      "steps": [
+        [
+          "done",
+          "Test explicit isolation and shared capacity without fallback"
+        ],
+        [
+          "done",
+          "Run a disposable offline container through stop, restart and expiry"
+        ],
+        [
+          "done",
+          "Verify shared DNS and TCP policy with simulated provider attachments"
+        ],
+        [
+          "done",
+          "Verify interactive tools and private TCP with real isolated container workloads"
+        ],
+        [
+          "partial",
+          "Enforce scratch limits and recover cleanup after a worker restart"
+        ],
+        [
+          "pending",
+          "Connect managed launch, status, reconnect and deletion to the same APIs"
+        ],
+        [
+          "pending",
+          "Verify mixed networking and access withdrawal before pilot rollout"
+        ]
+      ]
+    }
+  ],
   "stages": [
     [
       "Interactive compute",
@@ -85,7 +148,8 @@
         ],
         [
           "active",
-          "Attach an interactive terminal with a PTY"
+          "Attach an interactive terminal with a PTY",
+          "RC35"
         ]
       ]
     ],
@@ -93,7 +157,7 @@
       "Connectivity",
       "Partial",
       "Private DNS and TCP passed on one and two workers. Agents see per-rule stream counts and members see project totals. Missing readings stay unknown.",
-      "Finish local forwarding and revocable previews. Check private connections between real container and microVM workloads.",
+      "Verify bounded HTTP forwarding on a live VM, then add revocable previews. Mixed container and microVM networking remains open.",
       "RC24–29, RC32, RC34",
       [
         [
@@ -127,8 +191,9 @@
           "RC29"
         ],
         [
-          "active",
-          "Forward an approved service to a local port"
+          "partial",
+          "Forward an approved service to a local port",
+          "RC30"
         ],
         [
           "pending",
@@ -306,9 +371,9 @@
     ],
     [
       "Capacity and durability",
-      "In progress",
-      "AMD64 and ARM64 workers host VMs. Offline containers passed restart, cleanup, file, PTY and private TCP checks. Encrypted ledger restore drills have passed.",
-      "Verify storage limits, recovery, managed launches and mixed networking before offering containers. Longer leases and offsite recovery remain open.",
+      "Partial",
+      "AMD64 and ARM64 workers host VMs. Offline containers passed restart, file, PTY, private HTTP and temporary storage tests. Encrypted ledger restore drills have passed.",
+      "Verify retained storage limits, worker recovery, managed launches and mixed networking before offering containers.",
       "",
       [
         [
@@ -327,7 +392,7 @@
           "Pilot"
         ],
         [
-          "active",
+          "partial",
           "Run container Cells with the same API, MCP tools, lifecycle and private networking as microVMs",
           "RC36"
         ],

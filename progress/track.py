@@ -52,7 +52,7 @@ def validate_steps(steps):
     labels = set()
     for step in steps:
         if (not isinstance(step, list) or len(step) not in (2, 3)
-                or step[0] not in ("done", "active", "pending")
+                or step[0] not in ("done", "active", "partial", "pending")
                 or not all(isinstance(v, str) and v.strip() for v in step[1:])
                 or step[1] in labels):
             raise ValueError("Invalid or repeated milestone")
@@ -70,7 +70,12 @@ def render(folder, remote, watch, syncing):
     plan = json.loads((HERE / "roadmap.json").read_text())
     if not plan["stages"] or not plan["current"]["steps"] or not plan["releases"]:
         raise ValueError("Roadmap incomplete")
-    validate_steps(plan["current"]["steps"])
+    releases = set()
+    for item in [plan["current"], *plan.get("queued", [])]:
+        validate_steps(item["steps"])
+        if item["release"] in releases:
+            raise ValueError("Repeated work checklist")
+        releases.add(item["release"])
     for stage in plan["stages"]:
         if not isinstance(stage, list) or len(stage) != 6:
             raise ValueError("Missing stage details")

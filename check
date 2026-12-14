@@ -190,6 +190,7 @@ if __name__ == "__main__":
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_workspace.py")], check=True)
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_worker_links.py")], check=True)
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_progress_sources.py")], check=True)
+    subprocess.run(["python3", "-B", str(ROOT / "tests/providers/test_driver.py")], check=True)
     if scope in ("all", "release"):
         subprocess.run(["python3", "-B", str(ROOT / "tests/test_private_service.py")], check=True)
     if scope != "docs":

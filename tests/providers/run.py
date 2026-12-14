@@ -51,17 +51,32 @@ def run(*args, **kw):
     return out.decode().strip()
 
 
-def exercise_apps(invoke, docker, image, names, token, env):
+def volume_of(invoke, docker, cid):
+    volume = invoke(*docker, "inspect", "--format",
+                    '{{range .Mounts}}{{if eq .Destination "/work"}}{{.Name}}{{end}}{{end}}', cid)
+    assert re.fullmatch("[a-f0-9]{64}", volume)
+    return volume
+
+
+def launch(invoke, docker, image, token, name, *storage):
+    cid = invoke(
+        *docker, "run", "--detach", "--pull=never", "--name", name,
+        "--label", "cells.test=" + token, "--network=none", "--read-only",
+        "--cap-drop=ALL", "--user=65534:65534", "--security-opt=no-new-privileges",
+        "--pids-limit=64", "--memory=512m", "--memory-swap=512m", "--cpus=1",
+        *storage, "--init", image, "180",
+    )
+    assert re.fullmatch("[a-f0-9]{64}", cid)
+    return cid
+
+
+def exercise_apps(invoke, docker, names, env, allocated, start):
     ids = []
     for name in names:
-        cid = invoke(*docker, "run", "--detach", "--pull=never", "--name", name,
-                     "--label", "cells.test=" + token, "--network=none", "--read-only",
-                     "--cap-drop=ALL", "--user=65534:65534", "--security-opt=no-new-privileges",
-                     "--pids-limit=64", "--memory=512m", "--memory-swap=512m", "--cpus=1",
-                     "--volume", "/work", "--init", image, "180")
-        assert re.fullmatch("[a-f0-9]{64}", cid)
+        cid = start(name, "--volume", "/work")
+        allocated[name] = (cid, volume_of(invoke, docker, cid))
         ids.append(cid)
-    assert ids[0] != ids[1]
+    assert ids[0] != ids[1] and allocated[names[0]][1] != allocated[names[1]][1]
     for cid in ids:
         assert invoke(*docker, "exec", cid, "/usr/local/bin/cells-provider-lab", "terminal",
                       timeout=18) == ""
@@ -70,25 +85,33 @@ def exercise_apps(invoke, docker, image, names, token, env):
     return dict(env, CELLS_PROVIDER_SOURCE=ids[0], CELLS_PROVIDER_DEST=ids[1])
 
 
-def remove_owned(invoke, docker, name, token):
-    query = (*docker, "ps", "-aq", "--no-trunc", "--filter", "name=^/" + name + "$",
-             "--filter", "label=cells.test=" + token)
-    owned = invoke(*query)
-    if not owned:
-        return
-    assert re.fullmatch("[a-f0-9]{64}", owned)
-    # Inspect only the anonymous scratch volume. Never delete storage by name.
-    try:
-        volume = invoke(*docker, "inspect", "--format",
-                        '{{range .Mounts}}{{if eq .Destination "/work"}}{{.Name}}{{end}}{{end}}', owned)
-    finally:
+def remove_owned(invoke, docker, name, token, allocation=None, volatile=False):
+    # Fall back to a scoped search only when interrupted during allocation.
+    cid, volume = allocation or (None, None)
+    scope = "id=" + cid if cid else "name=^/" + name + "$"
+    query = (*docker, "ps", "-aq", "--no-trunc", "--filter", scope)
+    owned = invoke(*query, "--filter", "label=cells.test=" + token)
+    if owned:
+        assert re.fullmatch("[a-f0-9]{64}", owned)
+        assert cid is None or cid == owned
+        if not volatile:
+            current = volume_of(invoke, docker, owned)
+            assert volume is None or current == volume
+            volume = current
         invoke(*docker, "rm", "-fv", owned)
+    # A label mismatch, renamed allocation or volume leak must never pass.
     assert not invoke(*query)
-    assert re.fullmatch("[a-f0-9]{64}", volume)
-    assert not invoke(*docker, "volume", "ls", "-q", "--filter", "name=" + volume)
+    if volume:
+        assert not invoke(*docker, "volume", "ls", "-q", "--filter", "name=" + volume)
 
 
-def main(archive, apps=None):
+def require_test(output, case):
+    if (output.splitlines().count(f"test {case} ... ok") != 1
+            or "test result: ok. 1 passed; 0 failed" not in output):
+        raise RuntimeError(f"Expected exactly one passing {case} test")
+
+
+def main(archive, apps=None, scratch=None):
     if not __debug__:
         raise SystemExit("Run without Python optimization to keep assertions enabled")
     os.umask(0o077)
@@ -109,7 +132,9 @@ def main(archive, apps=None):
     token = secrets.token_hex(12)
     name = "cells-provider-test-" + token
     tag = "cells-ubuntu-test:" + token
-    names = [name + "-web", name + "-api"] if apps else [name]
+    allocated = {}
+    suffixes = ("-a", "-b") if scratch else (("-web", "-api") if apps else ("",))
+    names = [name + suffix for suffix in suffixes]
     with tempfile.TemporaryDirectory(prefix="cells-provider-") as tmp:
         folder = Path(tmp)
         local = folder / "ubuntu.tar.gz"
@@ -124,10 +149,11 @@ def main(archive, apps=None):
             raise SystemExit("Wrong Ubuntu Base digest for the local engine")
         # Only the pinned base and the optional test binary enter the image.
         dockerfile = DOCKERFILE
-        if apps:
-            if not apps.is_file() or apps.is_symlink() or apps.stat().st_size > 64 << 20:
+        helper = apps or scratch
+        if helper:
+            if not helper.is_file() or helper.is_symlink() or helper.stat().st_size > 64 << 20:
                 raise SystemExit("Pass a locally built static guest fixture")
-            binary = apps.read_bytes()
+            binary = helper.read_bytes()
             machine = {"linux/arm64": 183, "linux/amd64": 62}[platform]
             if binary[:6] != b"\x7fELF\x02\x01" or int.from_bytes(binary[18:20], "little") != machine:
                 raise SystemExit("Guest fixture must match the engine architecture")
@@ -142,11 +168,20 @@ def main(archive, apps=None):
             assert re.fullmatch(r"sha256:[a-f0-9]{64}", image)
             test_env = dict(env, CELLS_PROVIDER_LOCAL=host, CELLS_PROVIDER_IMAGE=image,
                             CELLS_PROVIDER_NAME=name)
-            if apps:
-                test_env = exercise_apps(invoke, docker, image, names, token, test_env)
-            test = "app_host" if apps else "oci"
-            print(run("cargo", "test", "--offline", "--locked", "--test", test,
-                      "--", "--ignored", "--nocapture", cwd=HERE, env=test_env, timeout=180))
+            start = partial(launch, invoke, docker, image, token)
+            if scratch:
+                from scratch import exercise
+                exercise(invoke, docker, image, names, token, allocated, start)
+            else:
+                if apps:
+                    test_env = exercise_apps(invoke, docker, names, test_env, allocated, start)
+                test, case = (("app_host", "container_project_http") if apps
+                              else ("oci", "real_container_lifecycle"))
+                output = run("cargo", "test", "--offline", "--locked", "--test", test,
+                             "--", "--ignored", "--exact", case, "--color", "never",
+                             cwd=HERE, env=test_env, timeout=180)
+                print(output)
+                require_test(output, case)
         finally:
             # Finish both bounded cleanup attempts even on repeated interrupts.
             failed = sys.exc_info()[0] is not None
@@ -155,7 +190,8 @@ def main(archive, apps=None):
             errors = []
             for owned_name in names:
                 try:
-                    remove_owned(invoke, docker, owned_name, token)
+                    remove_owned(invoke, docker, owned_name, token,
+                                 allocated.get(owned_name), volatile=bool(scratch))
                 except (AssertionError, OSError, sp.SubprocessError) as exc:
                     errors.append(exc)
             try:
@@ -169,13 +205,14 @@ def main(archive, apps=None):
                 if not failed:
                     raise errors[0]
 
-
-    print("PASS cleanup of disposable containers, anonymous scratch and test image")
+    print("PASS cleanup of disposable containers, scratch and test image")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="pinned local Ubuntu Base 24.04.5 archive")
-    parser.add_argument("--apps", type=Path, help="run two containers with a trusted test-only guest binary")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apps", type=Path, help="run two containers with a trusted test-only guest binary")
+    mode.add_argument("--scratch", type=Path, help="test capped tmpfs and interrupted cleanup")
     args = parser.parse_args()
-    main(args.archive, args.apps)
+    main(args.archive, args.apps, args.scratch)

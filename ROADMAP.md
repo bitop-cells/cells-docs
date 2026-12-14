@@ -11,6 +11,11 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+Work follows the stage order on the local tracker. The agent terminal is
+the first unfinished milestone. Local forwarding follows in Connectivity.
+Container parity belongs to Capacity and durability. Later experiments
+retain their evidence while the team finishes the earlier stages.
+
 ### Interactive terminal RC35
 
 Seven of eight interactive compute milestones are delivered. The
@@ -46,8 +51,10 @@ used for microVMs let the web client reach the API on port 8000, denied
 8001 and admitted a second request. A test adapter carried the frames.
 No worker, controller or MCP launch path offers a container yet.
 
-Next, prove scratch limits and cleanup after a worker restart. The
-managed path also needs allocation and generation checks, fresh-client
+Two separate 8 MiB temporary filesystems enforced their limits.
+A disposable cleanup process recovered after interruption before and
+after removal. The fifth check remains open for retained storage limits
+and recovery after a real worker restart. The managed path also needs allocation and generation checks, fresh-client
 recovery, real mixed networking, withdrawal and explicit approval.
 
 ### Member project streams RC34

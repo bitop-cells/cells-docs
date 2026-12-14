@@ -900,6 +900,18 @@ dialog p {
 .milestones li > span:first-child {
   flex: 1;
 }
+.milestones .checks {
+  color: #2154c8;
+  font-weight: 550;
+  text-align: left;
+  padding: 4px 0;
+}
+.milestones .checks:hover {
+  text-decoration: underline;
+}
+dialog .meter {
+  margin: 16px 0;
+}
 .milestones li > .pill {
   justify-self: end;
 }
@@ -946,7 +958,8 @@ dialog p {
     grid-template-columns: 1fr auto;
     gap: 3px 8px;
   }
-  .milestones li small {
+  .milestones li small,
+  .milestones li .checks {
     grid-column: 1;
   }
   .milestones li .pill {

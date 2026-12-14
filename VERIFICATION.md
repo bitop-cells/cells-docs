@@ -116,6 +116,30 @@ selection and the initial connection handshake are supplied by the
 fixture. This exercise does not prove managed launch, live DNS
 discovery, a mixed microVM and container pair, or cross-worker TLS.
 
+### Temporary storage and interrupted cleanup
+
+Use the staged ARM64 helper from the preceding test and run the separate
+[scratch exercise](tests/providers/scratch.py) from the docs checkout.
+
+```sh
+python3 -B tests/providers/run.py /path/to/ubuntu-base-24.04.5-base-arm64.tar.gz \
+  --scratch "$tmp/target/$target/debug/cells-provider-lab"
+```
+
+On December 14 two unprivileged containers each filled an independent
+8 MiB tmpfs. Both refused one extra byte with `ENOSPC`. The guest checked
+every byte before and after replacing a 5 MiB file. A fresh cleanup
+process resumed from a synced deletion record after interruption before
+removal and again after removal. It refused a different generation or
+allocation ID and verified absence before marking the allocation released.
+A second pass left the other allocation intact. The driver checked
+container and test image removal.
+
+The parent process supplied the expected allocation. No worker restarted
+and tmpfs does not survive a stop. The earlier volume test covered
+retention separately. A single managed allocation still needs both a
+retained storage limit and recovery after worker failure.
+
 ## Interactive terminal RC35
 
 The optional [terminal API](API.md#experimental-agent-terminal) and
@@ -134,7 +158,7 @@ terminal dispatch and a network-disabled Linux shell. A Unix listener
 answers `CONNECT 8000` in place of Firecracker. VM lifecycle, storage
 receipts and network mode are simulated.
 
-Two runs passed with the managed dispatch. The fixture verified a
+Three runs passed with the managed dispatch. The fixture verified a
 17,000-digit result with NUL and non-UTF-8 bytes, Ctrl-C, window resize,
 lost input, output and close replies, duplicate refusal, a fresh launcher
 directory, a controller restart and stale generation rejection. A separate
@@ -167,8 +191,21 @@ cleanup of background jobs. Ctrl-C interrupted the foreground job in
 the operator shell. The agent also observed EOF
 after the shell exited. The test used a regular file to select the disk
 path, util-linux and GNU tools for session and chroot setup, and Unix
-sockets for the protocol. The guest initrd, BusyBox, guest mounts,
-Firecracker kernel and vsock still need verification.
+sockets for the protocol.
+
+A further test extracted BusyBox 1.37.0 from the verified signed RC32
+AMD64 initrd. Its applets ran with the native ARM64 test helper in three
+consecutive offline terminal and file tests. Three additional runs used
+those same `setsid` and `chroot` applets with the Ubuntu disk fixture.
+Each run started interactive Bash with a controlling terminal, resized it,
+interrupted the foreground job and removed background jobs on close.
+The Ubuntu fixture used a read-only root, a temporary work directory,
+no network and only the chroot capability. The mixed-architecture test
+exercised applet behavior on the local Linux engine.
+The emulated AMD64 helper refused to open a terminal because
+`pidfd_open` returned `ENOSYS`. The process safety check stayed enabled.
+These tests do not boot the initrd or verify the guest mounts, Firecracker
+kernel or vsock.
 
 ### Earlier guest experiments
 
@@ -992,6 +1029,9 @@ Two authorized reads and one browser visit succeed. Replaying the browser
 link fails. A fourth fetch reaches the service but the CLI withholds the
 response after a simulated restart. Stopping the Cell prevents another
 fetch. The test verifies four ledger receipts and zero remaining assignments.
+The December 14 rerun passed. The operator forward remains limited to
+one through eight HTTP reads on IPv4 loopback. The live microVM check
+is still open.
 The expiry test now checks the original queued client for closure without
 data, avoiding a race with another test reusing the port.
 
