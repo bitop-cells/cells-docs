@@ -33,6 +33,24 @@ prompts issue short independent commands. Use `cells-ctl terminal ID` for a
 real PTY. See [development](DEVELOPMENT.md) for opt-in package egress,
 transfers, exports, custom images and templates. No secrets or untrusted workloads.
 
+## Reading Hosts and Pools
+
+The sidebar groups hosts by region, then shows the zone and pool together.
+In `homelab`, the `lan / coders` group contains three AMD64 workers.
+`lan / spark` contains one ARM64 worker. The operator assigns each enrolled
+host its region, zone, pool, architecture and trust level in the controller
+inventory. The Pools page adds up available capacity across accepting hosts.
+Each Cell must fit on one host. Two hosts with 1 vCPU free each cannot
+accept a single 2 vCPU Cell.
+
+For an ordinary launch the controller starts with private AMD64 hosts,
+applies any requested placement filters, then checks admission and capacity.
+It prefers the host with the most free vCPU, then free memory, then free
+scratch space. Configured host order breaks a final tie. The controller
+records the assignment so later commands reach the same host. Draining a
+host prevents new placements and leaves its existing Cells in place.
+An offline console shows the last snapshot until it reconnects.
+
 ## ARM64 placement
 
 Unqualified creates, runs, clones and project previews use AMD64. A host

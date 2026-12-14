@@ -7,7 +7,8 @@ design. This page separates live evidence from work still to do.
 ## Running in the private pilot
 
 1. **Compute.** Four Firecracker workers accept leased Cells. The three
-   AMD64 hosts handle default placements. The [RC8 controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.8)
+   AMD64 hosts handle [default placements](FLEET.md#reading-hosts-and-pools).
+   The [RC13 controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.13)
    requires explicit ARM64 placement for the [Spark worker](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.8).
    Local KVM checks on Spark covered Ubuntu and BusyBox, file transfers,
    clone boot, restart, expiry and cleanup. The controller refused a pinned
@@ -153,11 +154,13 @@ design. This page separates live evidence from work still to do.
      the live trial. Browser compatibility, scoped port forwards and
      interactive previews on separate origins remain open.
    - **Agent to Cell.** The [one-use task service](API.md#one-use-task-service)
-     passed isolated tests with a real HTTP exchange inside a container
-     and a simulated worker. Only an approved plan exposes the MCP tool.
-     The test verified one audited GET, replay refusal, revocation before
-     first use and cleanup. Live microVM verification and administrator
-     visibility into active services and their lifetime remain open.
+     passed a [live RC13 trial](VERIFICATION.md#agent-to-cell-service)
+     on two private AMD64 microVMs. The approved agent retrieved the
+     root on port 8080 once. The controller refused a duplicate and
+     revoked unused access on the second task when it was stopped.
+     Both Cells and the temporary access were removed. The permanent
+     plan stays offline. Administrator visibility into active services
+     and their lifetime remains open.
 6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
    credentials, encryption, digest verification, owner-only downloads,
    retention and quotas. Test access after expiry and from another account.

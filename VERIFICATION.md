@@ -167,3 +167,24 @@ AMD64 Cell, checks denied requests and one successful text response,
 then verifies that the listener closed and removes the Cell. Do not save
 the URL in logs. Confirm a single fetch in the controller ledger and
 verified disk and unit removal before recording success.
+
+## Agent to Cell service
+
+The December 13 RC13 trial used the signed controller and macOS MCP
+client with two successive private BusyBox microVMs on one AMD64 worker.
+The temporary project allowed one running Cell. The only service action
+was [a single GET of the root on port 8080](API.md#one-use-task-service)
+of the submitter's own running task.
+
+The first task returned the expected text. The controller denied the
+member, the ordinary offline submitter and the executor. It rejected
+port and path overrides and refused a duplicate request. Cancelling the
+second task revoked access before its first GET. The ledger showed one
+service dispatch and completion across both tasks. Both had successful
+deletion receipts, released ownership and no remaining VM unit or disk.
+
+After the controller returned to its original access policy, fresh
+connections from both temporary identities failed before expiry. The
+original submitter and executor still authenticated. The temporary pins,
+keys and grant were removed. The signed controller update remains live.
+Any repeat requires a newly approved project and fresh identities.
