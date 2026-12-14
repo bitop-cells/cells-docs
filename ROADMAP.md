@@ -11,6 +11,13 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+### Member status and leases RC31
+
+The [member status test](VERIFICATION.md#member-status-rc31) verifies
+power state, generation and remaining lease time. The controller is live. A missing worker
+reading leaves the assignment visible. Roll out the controller before
+the portal. Members keep read-only access to their own assignments.
+
 ### Local forwarding and previews RC30
 
 The [isolated forwarding suite](VERIFICATION.md#bounded-http-and-app-previews)
@@ -84,7 +91,7 @@ records the restrictions and cleanup.
 | Protected outbound access | Passed for the explicit CONNECT proxy. The guests downloaded signed Ubuntu packages over HTTPS. Private destinations and other ports were refused. There was no default route. |
 | Project DNS and private connections | Passed across two workers. Only the allowed names resolved. The frontend could not reach PostgreSQL directly. Withdrawal closed both paths and removed DNS answers while the VMs were still running. |
 | Three-Cell application | Passed. The web server called the API, which queried PostgreSQL using a read-only application role. The offline browser preview showed the change from one order to two. |
-| Personal cloud console | Partial. My work shows agent assignments, quota, a map, a searchable list and task history. Live guest status, terminal, files, logs, lifecycle and lease controls remain open. |
+| Personal cloud console | Partial. My work shows agent assignments, quota, a map, a searchable list and task history. RC31 verifies power and lease readings in the isolated portal. Terminal, files, logs, lifecycle and lease controls remain open. |
 
 The operator Mac is still required for the three-Cell private network
 trial. Its preview displays one fetched document. The client-independent

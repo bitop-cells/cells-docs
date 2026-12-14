@@ -1,31 +1,34 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC30",
-    "title": "Local forwarding and app previews",
-    "summary": "The CLI and browser passed isolated tests through the encrypted worker link. The remaining check is a disposable VM trial for forwarding and offline app previews.",
+    "release": "RC31",
+    "title": "Cell status and leases",
+    "summary": "The controller is live. Both workspace reads passed owner and role checks. The signed portal and docs images are ready for the final GitHub check and deployment.",
     "repos": [
-      "cells-cli",
       "cells-controller",
       "cells-web",
-      "cells-runtime"
+      "cells-docs"
     ],
     "steps": [
       [
         "done",
-        "Check request limits, generation and expiry on loopback"
+        "Verify sign-in with a generic OpenID Connect provider"
       ],
       [
         "done",
-        "Check browser isolation and shutdown with disposable HTML"
+        "Match each reading to the assigned worker, Cell ID and name"
       ],
       [
         "done",
-        "Verify bounded reads, one-use browser access and stop or restart during forwarding"
+        "Test the signed-in workspace across launch, stop, restart and deletion"
       ],
       [
-        "pending",
-        "Test forwarding and offline app preview on a disposable VM, then verify deletion"
+        "done",
+        "Deploy the controller and verify both member endpoints and seven unrelated identities"
+      ],
+      [
+        "active",
+        "Verify the portal build on GitHub, deploy it with the guide and check the public assets"
       ]
     ]
   },
@@ -130,7 +133,7 @@
     ],
     [
       "Human access",
-      "Partial",
+      "In progress",
       "OpenID Connect sign-in protects personal assignments, quota and task history. Administrators can inspect fleet capacity and host health.",
       "Add live status, terminal, files, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
       "RC23",
@@ -151,7 +154,7 @@
           "RC23"
         ],
         [
-          "pending",
+          "active",
           "Show live power state and lease time to members"
         ],
         [

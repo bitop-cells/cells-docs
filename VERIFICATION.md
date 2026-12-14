@@ -7,6 +7,32 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Member status RC31
+
+Run `./check` in cells-controller for worker session, ownership, invalidation
+and freshness checks. The PostgreSQL fixture checks that only the assigned
+worker can supply a reading and that the worker identity stays private.
+Run `./check` and `./check stack` in cells-web for the responsive workspace
+and the signed member flow. Compare the member response to the simulated
+worker after launch, stop, restart and deletion. Check the second member's
+response and verify that reading status changes no assignment or operation.
+
+The December 14 isolated run passed 20 workspace reads with two member
+identities, a temporary OIDC issuer, PostgreSQL, a real encrypted worker
+link and a simulated supervisor. The owner saw generation 1 running and
+stopped, generation 2 after restart and an empty assignment list after
+deletion. The other member saw no Cell ID or name. Reads changed no guest,
+operation, assignment, ownership record or activity count. Browser fixtures
+also checked unknown power, stale observations, expiry and invalid replies
+at widths from 320 to 1440 pixels.
+
+The signed controller passed a live check on both member endpoints.
+The linked member saw the existing one-Cell quota with no assignments.
+Each endpoint refused seven other identities. All four workers reconnected
+and the existing HTTPS approval was unchanged. No VM was launched.
+The Linux release builds passed all 19 portal tests and three worker
+observation tests.
+
 ## OpenID Connect sign-in
 
 The portal uses the configured OIDC issuer. The Rust suite exercises a

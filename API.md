@@ -17,6 +17,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /me | authenticated account, kind, role and Cell cap |
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
 | GET | /workspace | member, explicitly linked compute agents and assignments only |
+| GET | /workspace/observed | same member scope with optional power and lease readings |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
 | GET | /compute/connections | linked runner, own unexpired connection receipts |
 | POST | /compute/connections | opening requires project approval, linked runner can still withdraw |
@@ -74,7 +75,18 @@ Only dedicated runners explicitly mapped by `compute_owner` participate.
 The count includes all unreleased reservations, even if a launch is
 unconfirmed or the quota was lowered. The list shows confirmed sandbox
 assignments without probing the worker. No power or connectivity state
-can be inferred. The member portal rechecks session and owner, validates
+can be inferred from an assignment.
+
+`GET /v1/workspace/observed` has the same request restrictions. Each listed
+Cell may also have an `observation` with `state` (`running` or `stopped`),
+positive `generation`, and `expires_at` and `observed_at` in Unix seconds.
+The controller checks the worker session, assignment, ID and name. It can
+request a list from idle workers that host the member's assigned Cells.
+It omits readings 30 seconds old or within five seconds of lease expiry.
+A missing reading gives no indication of power state. Use a fresh status
+check through the runner before changing a Cell.
+
+The member portal uses the observed route, rechecks session and owner, validates
 freshness and removes `task_owner` before replying to `GET /api/workspace`.
 
 ## Delegated tasks
