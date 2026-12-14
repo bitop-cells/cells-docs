@@ -1,26 +1,34 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC30",
-    "title": "Local port forwarding",
-    "summary": "The operator CLI allows up to eight authenticated HTTP reads on loopback. The remaining check is to run the service in a real, isolated microVM.",
+    "release": "RC37",
+    "title": "Revocable application previews",
+    "summary": "The operator can already view a private app locally. Next, let an agent share a preview with the linked member for a short time and withdraw it early.",
     "repos": [
-      "cells-cli",
       "cells-controller",
+      "cells-mcp",
       "cells-web"
     ],
     "steps": [
       [
-        "done",
-        "Limit the local listener to authenticated requests for the service root"
-      ],
-      [
-        "done",
-        "Reject stale responses and stopped services through the encrypted test stack"
-      ],
-      [
         "active",
-        "Verify the bounded HTTP forward against an approved service on a live microVM"
+        "Bind a preview to the linked member, Cell, generation, port and lease"
+      ],
+      [
+        "pending",
+        "Let the agent issue and revoke a short-lived preview"
+      ],
+      [
+        "pending",
+        "Authenticate the member with OIDC and allow one read"
+      ],
+      [
+        "pending",
+        "Verify expiry, revocation, replay and cross-member isolation"
+      ],
+      [
+        "pending",
+        "Exercise a real app over the encrypted disposable stack"
       ]
     ]
   },
@@ -103,6 +111,30 @@
           "Verify terminal interrupts, reconnects and disk retention on an isolated ARM64 Firecracker VM"
         ]
       ]
+    },
+    {
+      "release": "RC30",
+      "title": "Local port forwarding",
+      "summary": "An isolated Ubuntu microVM served authenticated reads and a one-use browser preview. A stopped guest could not return a stale response. Only a new listener could read the new generation.",
+      "repos": [
+        "cells-cli",
+        "cells-controller",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Limit the local listener to authenticated requests for the service root"
+        ],
+        [
+          "done",
+          "Reject stale responses and stopped services through the encrypted test stack"
+        ],
+        [
+          "done",
+          "Verify a private service, a restart and a 64 KiB read on an isolated Firecracker VM"
+        ]
+      ]
     }
   ],
   "stages": [
@@ -158,9 +190,9 @@
     [
       "Connectivity",
       "In progress",
-      "Private DNS and TCP passed on one and two workers. Agents see per-rule stream counts and members see project totals. Missing readings stay unknown.",
-      "Verify bounded HTTP forwarding on a live VM, then add revocable previews. Mixed container and microVM networking remains open.",
-      "RC24–29, RC32, RC34",
+      "Private DNS, TCP, grant recovery and stream counts work across workers. Authenticated local HTTP reads passed on a disposable Firecracker VM.",
+      "Share a short-lived app preview with the linked member. Test one-use access and early revocation.",
+      "RC24–30, RC32, RC34, RC37",
       [
         [
           "done",
@@ -193,13 +225,14 @@
           "RC29"
         ],
         [
-          "active",
+          "done",
           "Forward an approved service to a local port",
           "RC30"
         ],
         [
-          "pending",
-          "Share authenticated, revocable application previews"
+          "active",
+          "Share authenticated, revocable application previews",
+          "RC37"
         ],
         [
           "done",

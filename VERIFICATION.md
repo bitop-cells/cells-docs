@@ -1059,10 +1059,44 @@ link fails. A fourth fetch reaches the service but the CLI withholds the
 response after a simulated restart. Stopping the Cell prevents another
 fetch. The test verifies four ledger receipts and zero remaining assignments.
 The December 14 rerun passed. The operator forward remains limited to
-one through eight HTTP reads on IPv4 loopback. The live microVM check
-is still open.
+one through eight HTTP reads on IPv4 loopback.
 The expiry test now checks the original queued client for closure without
 data, avoiding a race with another test reusing the port.
+
+### Private HTTP on Firecracker
+
+On December 14, the [optional VM path](https://github.com/bitop-cells/cells-web#exercise-a-service-inside-firecracker)
+passed with `CELLS_TEST_FIRECRACKER` set and the lab built with
+`--with-forward`. The test booted Ubuntu 24.04 on Firecracker inside a
+diskless Linux KVM host. A guest process bound the service to its private
+interface. A TAP joined only these two machines. The outer host had no
+external adapter, default route, shared filesystem or IP forwarding.
+
+The CLI, controller, PostgreSQL and encrypted worker link ran with
+disposable identities. Six successful fetches appeared in the ledger.
+
+1. Two authenticated reads reached the service. It checked the request
+   line and curl headers. Bad tokens, an alternate path and a browser
+   cookie were refused before dispatch.
+2. Chromium consumed a text link once. Replay failed. The fourth read
+   delivered a self-contained page. The offline viewer rendered it in
+   an opaque frame, handled a click and made no external request.
+3. The guest halted after the fifth fetch. The CLI withheld the body
+   when its final status check failed. After restart the original listener
+   refused another read without dispatch. A new listener received 64 KiB
+   from generation two under the same lease.
+4. Stopping the Cell before a read prevented dispatch. The guest unmounted,
+   the test removed its scratch disk and no assignments remained.
+
+The test machine runs ARM64 with a fixture placement record. The test
+build uses the private network configuration directly. Managed ARM64
+admission still requires networking off. The isolated host runs pinned
+curl as an unprivileged user with the same arguments as the worker.
+It substitutes for systemd, namespace entry and service unit receipts.
+The TAP lives until the outer VM exits. This proves the bounded HTTP
+path in isolation and does not certify a fleet rollout.
+
+### Other preview checks
 
 RC20 uses a reviewed nonprivileged HTTP port per task service. The
 isolated stack uses port 3001 with a simulated worker and container
@@ -1077,7 +1111,9 @@ generation checks. With Playwright Chromium installed, run
 `python3 -B tests/app_preview.py` and
 `cargo test --locked --bin cells-ctl preview::app:: -- --include-ignored`
 there for the offline document and deadline. These use local fixture
-content. Neither operator command has been exercised on a live guest.
+content. The VM test calls the embedded viewer headlessly with a document
+from the authenticated forward. The separate CLI tests cover viewer
+startup and shutdown. No pilot application was published.
 
 ## Paired task policy
 

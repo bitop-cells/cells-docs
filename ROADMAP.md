@@ -12,7 +12,8 @@ defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
 Work follows the stage order on the local tracker. The first open
-milestone is local forwarding in Connectivity. Container parity belongs
+milestone is sharing authenticated, revocable application previews in
+Connectivity. Container parity belongs
 to Capacity and durability. The tracker identifies milestones verified
 only in an isolated lab separately from pilot availability.
 
@@ -93,11 +94,19 @@ The member view is read-only. The lifecycle test used a simulated worker.
 
 ### Local forwarding and previews RC30
 
-The [isolated forwarding suite](VERIFICATION.md#bounded-http-and-app-previews)
-now follows both the CLI and a browser through the encrypted controller and
-worker link. A stale response is discarded and a stopped service receives no
-request. A disposable VM trial for bounded HTTP reads and the offline app
-viewer remains open. Shared, revocable previews also remain open.
+All three forwarding checks passed. The [isolated Firecracker test](VERIFICATION.md#private-http-on-firecracker)
+ran a real Ubuntu service behind a private interface and used the CLI
+over an encrypted worker link. It verified an authenticated loopback
+forward, one-use browser link, offline document interaction and refusal
+of stale reads. The new generation served the full 64 KiB response.
+Operator access remains local. This feature does not publish an app.
+
+### Authenticated application previews RC37
+
+Next, let an agent share a short-lived preview with its linked member.
+Bind it to a single running generation and service. Verify identity,
+one-use delivery, expiry and early revocation with disposable credentials.
+Keep the pilot unchanged while this path is under test.
 
 ### Cross-worker networking RC29
 

@@ -96,6 +96,8 @@ The three commands below belong to an operator with a controller link. They read
 
 Each command takes the full Cell ID and a port from 1,024 to 65,535. Each lasts 60 seconds or the remaining lease, whichever is shorter. The controller fetches only `/` from the Cell.
 
+Start the service on the Cell's private interface. A service bound only to the guest's `127.0.0.1` is unreachable from the worker. The operator's listener stays on the operator's own machine.
+
 ### Read one response as text
 
 ```sh
@@ -135,6 +137,8 @@ printf 'Authorization: Bearer %s\n' "$TOKEN" | curl --disable --noproxy '*' --si
 ```
 
 The CLI forwards only the root request. It discards local headers and never opens a TCP tunnel. Treat the token like the preview link and keep it out of logs and chat.
+
+If the VM stops while a read is in progress, the CLI checks the generation and withholds the response. After a restart, run the command again to get a fresh address and token. In an isolated Firecracker test, the old listener refused the new generation and the new listener returned a full 64 KiB response.
 
 ### Preview a reviewed app
 
