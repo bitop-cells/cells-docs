@@ -18,6 +18,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
 | GET | /workspace | member, explicitly linked compute agents and assignments only |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
+| POST | /compute/connections | opening requires project approval, linked runner can still withdraw |
 | GET, POST | /compute/projects | dedicated service runner explicitly linked to a member, own compute groups only |
 | GET | /services | controller operator or manager |
 | GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
@@ -465,6 +466,50 @@ exhausted name capacity return 409. A Cell outside the confirmed inventory
 returns 403. Re-read the inventory after any ambiguous write. Losing an
 assignment hides that member without advancing the project revision.
 Grouping creates no DNS records or network access and changes no leases.
+
+## Private TCP for compute projects
+
+An explicit `compute_network` value of `project` authorizes a dedicated
+member-linked runner to request the project profile. It is mutually
+exclusive with `internet`. The default remains isolated on this runner.
+Use `network: "project"` at launch for each member. AMD64 Ubuntu on a
+worker that advertises the matching project alias is required. The scheduler
+tries the first eligible host in alias order. It cannot guarantee capacity
+for a whole group. The caller cannot select the host.
+
+`POST /v1/compute/connections` requires the current project revision and
+a new Idempotency-Key. A sample request follows.
+
+```json
+{"name":"store","revision":1,"seconds":60,"rules":[{"from":"api","to":"db","port":5432}]}
+```
+
+Each of 1 to 32 distinct rules names two different current members
+and one TCP port from 1024 to 65535 except 3128. The source can resolve
+`db.store.cells.internal` and reach the destination service on loopback.
+The destination and other members receive no reciprocal authority. The
+project must fit on one worker and every assignment must be running
+with a lease covering the full grant of 5 to 300 seconds.
+
+A 200 response contains exactly `name`, `revision`, `rules` and
+`expires_at` in Unix seconds. It confirms installation. Applications must
+still check service readiness. To disconnect use a fresh key, the same
+name and revision, zero seconds and an empty list of rules. A confirmed
+withdrawal returns zero expiry. The linked runner may still withdraw after
+network approval is removed. Removing approval alone does not revoke an
+active grant. The controller reserves one second inside the requested
+lifetime for clock differences. Use the returned expiry. Grants do not renew.
+
+A committed dispatch holds the membership until confirmed withdrawal or
+expiry plus five seconds of clock margin. Invalid inputs return 400,
+unauthorized actors return 403, and split placement, stale revisions, used
+keys or conflicting grants return 409. Treat missing replies and 5xx as
+unconfirmed. Never replay. Request withdrawal with a fresh key or await
+expiry. The worker independently checks each VM generation, socket and
+lease. Stop or delete a member to cut communication immediately if
+the runner has lost project authority. Removing the worker marker cuts
+all grants there. No UDP application traffic, client forwarding, public
+route or cross-host transport is provided by this endpoint.
 
 ## Internet access for interactive compute
 

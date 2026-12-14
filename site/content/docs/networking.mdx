@@ -18,6 +18,7 @@ This guide covers controller-managed tasks and three operator commands. An agent
 | Operator app preview | One reviewed, self-contained document in an offline browser window. |
 | On-demand agent Cell | Isolated by default. See [agent compute](/docs/agents/compute#networking). |
 | On-demand Cell to public HTTPS | Optional. An approved dedicated compute runner with a valid worker policy can reach public IPv4 hosts on port 443 through a guest proxy. See [public HTTPS access](/docs/agents/compute#public-https-access). |
+| On-demand Cell to a project member | Scoped pilot on a separately approved runner only. Members on one worker can connect for up to 300 seconds at a time. See [connect project members](/docs/agents/compute#connect-project-members). |
 | Task to another Cell | Unavailable. Trials used temporary permissions that were removed. |
 | Task to the internet | Unavailable. Approval for public HTTPS is separate from task plans. |
 | Public or shared preview links | Unavailable. |
@@ -157,13 +158,13 @@ Members see task results in [My work](/docs/my-work). Service responses go only 
 
 ## Not available yet
 
-- Standing Cell-to-Cell permissions and peer DNS names.
+- Standing Cell-to-Cell permissions, and project connections across workers or for tasks.
 - Public routes to a Cell.
 - Previews of applications that load several files, call an API or use other paths.
 - Forwarding of arbitrary TCP, other methods or custom headers.
 - More than one service port in a plan.
 - A service plan with a two-hour lease.
-- Network policies that a project or agent can configure.
+- Standing network policies that a project or agent can configure.
 - Internet access for tasks, service plans, placement preview or ARM64 Cells.
 - Plain HTTP, other ports or IPv6 from an on-demand Cell.
 - Full traffic history and bandwidth monitoring.

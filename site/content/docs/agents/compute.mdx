@@ -1,17 +1,17 @@
 ---
 title: On-demand agent compute
-description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access on approved runners.
+description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or same-worker project connections on separately approved runners.
 ---
 
 Controller-managed [tasks](/docs/quickstart) run an approved plan and keep the history for you. On-demand compute is the other way to use a Cell. Your local agent launches one leased machine, runs shell commands in it across several tool calls and deletes it when finished. No project plan, digest or task ID is involved.
 
-> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
+> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) or [project connections](#connect-project-members) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
 
 When an administrator links the runner to your account, [My work](/docs/my-work#find-a-cell) shows its assigned Cells and quota. You can copy an ID there and ask the agent to check that machine.
 
 ## What your agent gets
 
-Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has no network access unless the runner is approved for [public HTTPS access](#public-https-access). The Cell stays up after the agent disconnects until it is deleted or its lease ends.
+Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has no network access unless the runner is approved for [public HTTPS access](#public-https-access) or [project connections](#connect-project-members). The Cell stays up after the agent disconnects until it is deleted or its lease ends.
 
 | Setting | Default | Allowed |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has n
 | `disk_gib` | From the class | 1 to 4. |
 | `image` | `ubuntu` (24.04) | `ubuntu` or `busybox`. |
 | `arch` | `amd64` | `amd64`, or `arm64` where an operator has arm64 capacity. |
-| `network` | See [public HTTPS access](#public-https-access) | `isolated` (loopback only) or `internet` (public HTTPS through a guest proxy). |
+| `network` | See [public HTTPS access](#public-https-access) | `isolated` (loopback only), `internet` (public HTTPS through a guest proxy) or `project` (leased connections to other project members). |
 
 Pick a class and override memory or disk only when you need a smaller or intermediate size. These sizes describe the current pilot limits. The controller can still refuse a launch that does not fit.
 
@@ -53,6 +53,7 @@ The compute launcher includes [placement preview](/docs/agents/mcp#preview-place
 | --- | --- |
 | `list_cells` | Lists the Cells recorded for this runner. Read-only. |
 | `list_projects`, `set_project` | Read or replace [project membership](#group-cells-by-project) on a runner linked to a member account. |
+| `connect_project`, `disconnect_project` | Open or withdraw a [leased connection](#connect-project-members) between members on a runner approved for project networking. |
 | `create_cell` | Launches one Cell, isolated or with public HTTPS access. |
 | `sandbox_status` | Returns one Cell's state, network mode, current generation and expiry. |
 | `exec_cell` | Runs one shell command in `/work`. |
@@ -146,6 +147,9 @@ above the old one, so a stale edit cannot change the new group.
 Removing a member or deleting a project leaves its Cells running.
 Use `delete_cell` to release a machine.
 
+Grouping alone gives no network access. To let one member reach another,
+see [connect project members](#connect-project-members).
+
 ## Run commands
 
 `exec_cell` takes the Cell ID, the current `generation`, a fresh `command_id` and a command.
@@ -189,6 +193,23 @@ For example, an agent can start a long check, close its connection and return fo
 Omit `command` from `start_process` to keep a Bash shell open. Use `send_process` with one `line` of up to 480 bytes and a fresh `command_id` for each write. The shell remembers variables and its working directory. It has no terminal. A program reading standard input can consume later lines. A successful write confirms delivery to the input pipe. Read output separately to check what ran.
 
 Use `inspect_cell` to check CPU count, memory, disk space and up to 24 process names and IDs. Use `check_port` with a port from 1 through 65535 to attempt a TCP connection to loopback inside the Ubuntu guest. An open port alone cannot tell you whether the application works. A process cannot extend its Cell's lease, and a reboot ends the session.
+
+### Run an app and its database in one Cell
+
+The simplest way to test an application with PostgreSQL is to run both in one Ubuntu Cell. This works on any compute runner, including an isolated one. Bring PostgreSQL and your code into the guest like any other dependency, for example with [chunked transfers](#transfer-larger-files).
+
+1. Start the database and then the app with `start_process`. Have each listen on `127.0.0.1` inside the guest.
+2. Use `check_port` to confirm both ports accept connections.
+3. Query the database with `psql` through `exec_cell` or a shell kept open with `send_process`.
+
+These commands are illustrative. They run inside the guest.
+
+```sh
+runuser -u postgres -- psql -At -c 'SELECT count(*) FROM orders'
+curl -s http://127.0.0.1:3000/
+```
+
+The database, its credentials and the app stay inside the Cell. The machine running your agent, such as your Mac, gets no route, port or database credential. The agent sees only the command output and should treat it as untrusted. To read the app from an operator machine, see the [operator preview commands](/docs/networking#preview-from-an-operator-machine).
 
 ## Transfer larger files
 
@@ -267,6 +288,8 @@ A Cell is isolated by default. It has loopback only, with no outbound route, no 
 
 The [one-use service request](/docs/networking) belongs to approved task plans only. It does not apply to on-demand Cells.
 
+A runner can receive one of two separate network approvals. [Public HTTPS access](#public-https-access) reaches public hosts on port 443. [Project connections](#connect-project-members) let members of one project reach each other on the same worker for a few minutes at a time. A runner cannot hold both.
+
 ## Public HTTPS access
 
 An operator can approve one more option for a trusted, dedicated compute runner. With that approval and a valid policy on the worker, an Ubuntu Cell on AMD64 can open outbound HTTPS connections to public hostnames. Nothing gains this access by default. Existing runners, tasks, service plans and placement preview keep their current behavior.
@@ -318,6 +341,80 @@ An operator enables this for one runner at a time. It is separate from the compu
 
 To withdraw access for a runner, remove the approval and restart the controller. Stop or delete its existing internet Cells to end their connections. Removing the worker policy closes connections for all internet Cells on that worker. Drain those Cells before rotating the policy. A replacement policy cannot restart them.
 
+## Connect project members
+
+> **Scoped pilot.** Project connections are part of release candidate RC26. An operator must approve them separately for one dedicated compute runner. They are not enabled on the standing pilot runner. Ask your operator before relying on them.
+
+With this approval, one member of a [project](#group-cells-by-project) can open TCP connections to another member for up to 300 seconds. For example, an `api` Cell can query PostgreSQL in a `db` Cell. The agent requests temporary rules with `connect_project`. Multiple connections can use the rules until access ends. Nothing stays open by default.
+
+### Launch the members
+
+1. Launch each member with `"network": "project"` in `create_cell`. A Cell launched without it stays isolated, and its network mode cannot change later.
+2. Use Ubuntu on AMD64. Other images and architectures are refused.
+3. Group the Cells with `set_project`, for example `api` and `db` in a project called `store`.
+
+The controller places project Cells on an eligible worker and keeps consecutive launches on the same worker while it has capacity. The agent cannot choose the worker. Members on different workers cannot be connected, and `connect_project` is refused for them. Connections across workers are future work.
+
+### Open a connection
+
+Call `connect_project` with a fresh 32-character lowercase hex `request_id`, the project name, its current revision, a duration and the directed rules. This input is illustrative.
+
+```json
+{
+  "request_id": "5d2e8c41a9f047b3b6e1c07a4f9d2b18",
+  "name": "store",
+  "revision": 1,
+  "seconds": 60,
+  "rules": [{"from": "api", "to": "db", "port": 5432}]
+}
+```
+
+A successful reply repeats the name, revision and rules and adds `expires_at` in Unix seconds. This sample result is illustrative.
+
+```json
+{
+  "name": "store",
+  "revision": 1,
+  "rules": [{"from": "api", "to": "db", "port": 5432}],
+  "expires_at": 1798761720
+}
+```
+
+Each rule allows one direction. The rule above lets `api` open connections to port 5432 on `db`. It gives `db` no way to reach `api`.
+
+### Use it in the guest
+
+After the reply, the source Cell can resolve each allowed destination as `MEMBER.PROJECT.cells.internal` through its loopback resolver. Allow a second or two for the guest to pick up the rules. Use the returned expiry because clock rounding can shorten the usable interval. Only names for allowed destinations resolve.
+
+In the `api` Cell, this illustrative command reaches the database.
+
+```sh
+psql -h db.store.cells.internal -p 5432 -U app -d shop -At -c 'SELECT count(*) FROM orders'
+```
+
+The destination service must accept connections on `127.0.0.1` inside its own Cell. Keep database credentials in the guests. The machine running your agent, such as your Mac, gets no route, port or credential for either Cell.
+
+### When access ends
+
+Access ends at the earliest of these moments.
+
+- `expires_at` passes. There is no automatic renewal.
+- The agent calls `disconnect_project` with a fresh `request_id`, the project name and its revision. A confirmed reply has `expires_at` set to 0 and an empty rule list.
+- A member stops, restarts, is deleted or reaches the end of its lease.
+Open connections close when access ends.
+
+If an operator removes network approval, new allowances are refused. A runner that still owns the project can call `disconnect_project` to close existing access. Removing approval alone does not close an open connection. Status, stop and delete remain available. Starting a project Cell, running commands and transferring files require current approval.
+
+The controller keeps each allowance on record for up to five seconds after it expires to cover clock differences between machines. During that margin, a new `connect_project` call and any membership change for the project are refused. Wait a few seconds and try again with a fresh request ID.
+
+If a `connect_project` or `disconnect_project` reply is lost or uncertain, never repeat it. Call `disconnect_project` with a fresh `request_id`, or wait up to 300 seconds after the attempt for any allowance to expire. See the [connection limits](/docs/reference/limits#project-connections).
+
+### What has been tested
+
+A two-VM trial verified private DNS and one TCP response. Reverse lookup and a second port were refused. A subsequent stream timed out before live withdrawal could be checked. The trial ended and access was removed.
+
+An isolated acceptance test ran a three-service application, a web frontend calling an API that queried a private, disposable PostgreSQL database. Every name lookup, connection and withdrawal went through the worker's actual relay code. The test simulated the VM endpoints on one machine and used no live VMs, deployment or credentials. It shows the relay's behavior and gives no access to the feature on your runner.
+
 ## Limits to remember
 
 - Leases are 15 to 3,600 seconds with no automatic renewal or replacement.
@@ -325,5 +422,6 @@ To withdraw access for a runner, remove the approval and restart the controller.
 - The runner and the controller choose the host. The agent cannot select a host, pool or address.
 - Disconnecting leaves the Cell running until deletion or expiry.
 - Public HTTPS access needs an approved runner, a valid worker policy and Ubuntu on AMD64. It reaches only public IPv4 addresses on port 443.
+- Project connections need a separately approved runner and members on one worker. Each allowance lasts 5 to 300 seconds with no automatic renewal.
 
 For approved, repeatable checks with reports that outlive the chat, use [controller-managed tasks](/docs/agents/mcp) instead.

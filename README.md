@@ -29,7 +29,8 @@ It boots a Linux microVM on a prepared x86-64 KVM host. The [original release
 plan](PLAN.md) records the early design and demo.
 
 For development, start with the [verification guide](VERIFICATION.md).
-Run `./check all` here to exercise all eight sibling repositories.
+Run `./check all` here for engineering docs and the seven code repositories.
+Use `./check release` to include exact sibling pins and both public sites.
 
 ## Project map
 
@@ -43,9 +44,10 @@ controller. The offline lease simulator has its own SQLite database.
 | [cells-controller](https://github.com/bitop-cells/cells-controller) | Authoritative API, policy, reservations, leases and reconciliation |
 | [cells-agent](https://github.com/bitop-cells/cells-agent) | Per-host inventory, admission and execution supervision |
 | [cells-runtime](https://github.com/bitop-cells/cells-runtime) | Local workload isolation and runtime adapters |
-| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | Read-only placement by default, optional pinned jobs, durable task submission and executor |
+| [cells-mcp](https://github.com/bitop-cells/cells-mcp) | On-demand agent compute, project tools, task submission and execution |
 | [cells-web](https://github.com/bitop-cells/cells-web) | Loopback console and authenticated [personal and admin portal](REMOTE.md) |
-| cells-docs | Design decisions, contracts and experiments |
+| cells-docs | Engineering contracts, experiments and public guides under `site/` |
+| cells-website | Static product site and interactive examples |
 
 ## Try the planner
 

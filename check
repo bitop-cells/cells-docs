@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import time
 from pathlib import Path
@@ -53,7 +54,58 @@ def docs():
     print("PASS cells-docs: local links and JSON examples", flush=True)
 
 
-def architecture():
+def affected(changed):
+    """Include every consumer of an edited sibling, in dependency order."""
+    selected = set(changed or EDGES)
+    for name, dependencies in EDGES.items():
+        if selected & dependencies:
+            selected.add(name)
+    return [name for name in EDGES if name in selected]
+
+
+def check_pins(repo, workflow, expected):
+    entries = re.findall(
+        r"^ +repository: bitop-cells/(cells-[a-z]+)\s+ref: (\S+)",
+        workflow, re.MULTILINE,
+    )
+    pins = dict(entries)
+    if (len(pins) != len(entries) or pins.keys() != expected.keys()
+            or any(not re.fullmatch("[0-9a-f]{40}", rev) for rev in pins.values())):
+        raise SystemExit(f"{repo}: pin each sibling exactly once in CI: {sorted(expected)}")
+    for name, head in expected.items():
+        if head and pins[name] != head:
+            raise SystemExit(
+                f"{repo}: CI pins {name} at {pins[name]}, local HEAD is {head}. "
+                "Check the intended sibling revision before release."
+            )
+
+
+def connection_examples():
+    # The Rust test reads and re-serializes this fixture using the shared
+    # request type. Compare parsed examples so formatting may vary.
+    example = ROOT.parent / "cells-core/examples/project-connection.json"
+    if not example.is_file():
+        raise SystemExit(f"Missing shared wire example: {example}")
+    expected = json.dumps(json.loads(example.read_text()), sort_keys=True)
+    for path in (ROOT / "API.md", ROOT / "site/content/docs/agents/compute.mdx"):
+        requests = []
+        for raw in re.findall(r"^```json\n(.*?)^```", path.read_text(), re.M | re.S):
+            value = json.loads(raw)
+            if isinstance(value, dict) and {"seconds", "rules"} <= value.keys():
+                requests.append(value)
+        if len(requests) != 1:
+            raise SystemExit(f"{path}: expected one connect_project example")
+        request = requests[0]
+        if path.suffix == ".mdx":
+            key = request.pop("request_id", None)
+            if not isinstance(key, str) or not re.fullmatch("[0-9a-f]{32}", key):
+                raise SystemExit(f"{path}: invalid example request_id")
+        if json.dumps(request, sort_keys=True) != expected:
+            raise SystemExit(f"{path}: connection example differs from {example}")
+    print("PASS project connection examples match the shared wire contract", flush=True)
+
+
+def architecture(exact=False):
     for project, expected in EDGES.items():
         repo = ROOT.parent / ("cells-" + project)
         if not (repo / "check").is_file():
@@ -84,42 +136,53 @@ def architecture():
                 f"{repo.name}: expected sibling dependencies {allowed}, got {deps}"
             )
         workflow = (repo / ".github/workflows/verify.yml").read_text()
-        pinned = set(
-            re.findall(
-                r"repository: bitop-cells/(cells-[a-z]+)\s+ref: [0-9a-f]{40}\b",
-                workflow,
-            )
-        )
-        if pinned != set(allowed):
-            raise SystemExit(
-                f"{repo.name}: pin the same sibling sources in CI: {sorted(allowed)}"
-            )
+        heads = {
+            dep: subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=folder, text=True
+            ).strip() if exact else None
+            for dep, folder in allowed.items()
+        }
+        check_pins(repo.name, workflow, heads)
     print("PASS sibling dependencies and CI pins", flush=True)
 
 
-def check_all(mode):
-    architecture()
-    for name in EDGES:
-        repo = ROOT.parent / ("cells-" + name)
-        start = time.monotonic()
-        print(f"Checking {repo.name}", flush=True)
-        result = subprocess.run(["./check", mode], check=False, cwd=repo)
-        if result.returncode:
-            raise SystemExit(
-                f"FAIL {repo.name}. Reproduce with cd {repo} && ./check {mode}"
-            )
-        print(f"PASS {repo.name} in {time.monotonic() - start:.1f}s", flush=True)
+def run(repo, *command):
+    start = time.monotonic()
+    label = f"{repo.relative_to(ROOT.parent)} {shlex.join(command)}"
+    print(f"Checking {label}", flush=True)
+    result = subprocess.run(command, check=False, cwd=repo)
+    elapsed = time.monotonic() - start
+    if result.returncode:
+        raise SystemExit(
+            f"FAIL after {elapsed:.1f}s. Reproduce with cd {shlex.quote(str(repo))} && {shlex.join(command)}"
+        )
+    print(f"PASS {label} in {elapsed:.1f}s", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "scope", choices=["docs", "fast", "all"], default="docs", nargs="?"
+        "scope", choices=["docs", "fast", "all", "pins", "release"], default="docs", nargs="?"
     )
-    scope = parser.parse_args().scope
+    parser.add_argument("--affected", nargs="+", choices=list(EDGES),
+                        help="run selected code projects and their consumers")
+    args = parser.parse_args()
+    scope = args.scope
+    if args.affected and scope not in ("fast", "all"):
+        parser.error("--affected requires fast or all")
     docs()
+    subprocess.run(["python3", "-B", str(ROOT / "tests/test_workspace.py")], check=True)
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_worker_links.py")], check=True)
-    if scope == "all":
+    if scope in ("all", "release"):
         subprocess.run(["python3", "-B", str(ROOT / "tests/test_private_service.py")], check=True)
     if scope != "docs":
-        check_all("full" if scope == "all" else "fast")
+        architecture(exact=scope in ("pins", "release"))
+        connection_examples()
+    if scope in ("fast", "all", "release"):
+        for name in affected(args.affected):
+            run(ROOT.parent / ("cells-" + name), "./check", "fast" if scope == "fast" else "full")
+    if scope == "release":
+        run(ROOT / "site", "./check")
+        run(ROOT / "site", "python3", "-B", "scripts/browser.py")
+        run(ROOT.parent / "cells-website", "./check")
+        run(ROOT.parent / "cells-website", "npm", "test")

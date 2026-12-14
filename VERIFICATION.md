@@ -7,6 +7,35 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Private project connections RC26
+
+On December 14, 2026 the pilot deployed the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.26),
+[AMD64 supervisor and guest](https://github.com/bitop-cells/cells-agent/releases/tag/v0.2.0-rc.26)
+and [Mac launcher](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.26).
+The downloaded assets matched the builds. All 27 isolated stack checks passed.
+
+For one trial the operator temporarily changed the linked runner to quota two
+and project networking, then enabled a single worker. Two real Ubuntu Cells
+ran there. The source resolved its peer and read one TCP greeting on port
+5432. The reverse name was hidden and port 5433 was closed. The destination
+was a test service. The next stream timed out waiting for its greeting.
+Withdrawal was requested during cleanup. Live teardown of a held stream
+remains unverified. Before enabling this again, trace the first service EOF
+and the second accept across the guest and Firecracker boundaries.
+
+Both deletions confirmed disk and unit removal. The project was retired,
+the worker marker and temporary policy removed, and the original roster
+restored. The verified identity reported quota one and internet approval.
+All four hosts were empty and accepting, the ledger had no pending work or
+active ownership, and an encrypted backup restored in isolation.
+
+Follow-up source checks are separate from the signed builds. The Linux
+guest test `sequential_server_first_streams_release_and_withdraw` exercises
+both guest relays and the worker using Unix socket pairs in place of vsock.
+It passes, including EOF on withdrawal. From cells-runtime, run
+`python3 -B tests/project_app.py` for the separate web, API and PostgreSQL
+test. It requires PostgreSQL 17 and local network isolation.
+
 ## Compute projects RC25
 
 On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.25)
@@ -223,17 +252,30 @@ establish that an application port is open or that guests can connect.
 
 ## Local loop
 
-Run these from the directory containing the eight separate checkouts.
+Run these from the directory containing the nine separate checkouts.
 
 ```sh
 ./cells-mcp/check fast       # example for a single code repository
 ./cells-mcp/check            # include Clippy and all feature combinations
 ./cells-docs/check           # local documentation links and JSON examples
 ./cells-docs/site/check      # separate Fumadocs export, search and links with Node 22
-./cells-docs/check fast      # dependency boundaries and fast checks in every repo
+./cells-docs/check fast --affected runtime    # runtime, agent and CLI
+./cells-docs/check fast --affected controller mcp
+./cells-docs/check fast      # dependency boundaries and fast checks across code
 ./cells-docs/check all       # full local suite, including PostgreSQL and Chromium
+./cells-docs/check pins     # match workflow pins to local sibling commits
+./cells-docs/check release  # full code checks, exact pins, both sites and their browser tests
 python3 cells-docs/tests/mutations.py
 ```
+
+Use `--affected` with `fast` or `all` and one or more names. The dependency
+graph selects downstream consumers. Select `core` for every code repository.
+The runner checks the graph, pin format and project connection examples
+across the workspace even on a focused run. The pin check compares commit
+IDs and cannot detect uncommitted changes or verify remote availability.
+The release check installs locked npm dependencies for both public sites
+and rebuilds their exports. It does not publish, contact the fleet or run
+the separate Docker stack. Use disposable checkouts for release builds.
 
 The workspace commands check direct Cargo dependencies, including Linux-only
 ones, against the allowed project graph and sibling checkout pins. They report
@@ -251,6 +293,12 @@ Run the affected repositories directly when testing a single change.
   The database test creates its own cluster on a private Unix socket.
   The console test uses a temporary production build with intercepted HTTP.
   No live controller, worker, browser session or production credentials are needed.
+
+For changes spanning compute, identity or task handling, use
+`./cells-web/check stack` with a trusted local PostgreSQL 18 image and
+a curl that supports X25519MLKEM768. The [stack prerequisites](https://github.com/bitop-cells/cells-web#verify-the-combined-compute-stack)
+include Docker, cached Cargo dependencies and Chromium. This exercises
+both API authorization and the MCP client after a policy change.
 
 For project transfer changes, also run the [isolated project stack](https://github.com/bitop-cells/cells-web#include-a-pinned-project)
 with `CELLS_TEST_PROJECT=1` and a local PostgreSQL 18 image. The normal
@@ -290,6 +338,12 @@ pagination, rejected delivery, damaged journals and mobile layouts.
 The optional mutation suite makes temporary source copies and requires a
 passing baseline followed by a specific failure for each seeded defect.
 It never edits the original checkouts. Run it after warming the caches.
+The current cases cover 16 defects, including expiry, withdrawal,
+personal-to-fleet imports, direct browser requests and stored workspace
+data. The core model enumerates all 64 directed graphs over three members
+and compares DNS, listener routes and access on both sides of the grant
+boundaries. The model uses one port per edge. The examples also exercise
+multiple ports per pair.
 When a refactor moves a mutation site, update the example to test the same
 behavior. These finite cases cover selected invariants. They cannot establish
 all possible production outcomes.

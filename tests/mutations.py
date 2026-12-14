@@ -42,9 +42,11 @@ with tempfile.TemporaryDirectory() as td:
         if project == "docs":
             # Engineering notes link to the standalone site guides. Copy only
             # Markdown, never dependencies, generated pages or private settings.
-            (dest / "site").mkdir()
-            for guide in (src / "site").glob("*.md"):
-                shutil.copy2(guide, dest / "site" / guide.name)
+            site = src / "site"
+            for guide in (*site.glob("*.md"), *(site / "content/docs").rglob("*.mdx")):
+                target = dest / guide.relative_to(src)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(guide, target)
         for doc in src.glob("*.md"):
             shutil.copy2(doc, dest / doc.name)
     (base / "cells-web/node_modules").symlink_to(root / "cells-web/node_modules")
@@ -163,3 +165,38 @@ with tempfile.TemporaryDirectory() as td:
         "Some(true)",
         "artifact_must_match_size_and_checksum_across_chunks",
     )
+    check(
+        "core",
+        "src/project/network.rs",
+        "now < self.expires_at",
+        "now <= self.expires_at",
+        "every_three_member_graph_agrees_on_dns_routes_and_access",
+    )
+    check(
+        "core",
+        "src/project/network.rs",
+        "0 if self.rules.is_empty()",
+        "0",
+        "connection_actions_have_one_unambiguous_wire_shape",
+    )
+    check(
+        "runtime",
+        "src/project.rs",
+        "self.revoked.store(true, Ordering::Release);",
+        "self.revoked.store(false, Ordering::Release);",
+        "source_controls_visibility_and_access",
+    )
+    for injected, message in [
+        ('import "../main";', "Keep personal UI independent of ui/main.tsx"),
+        ('void import("../main");', "Keep personal UI independent of ui/main.tsx"),
+        ('window["localStorage"].clear();', "Unexpected localStorage"),
+        ('window["fetch"]("/api/me");', "Route browser requests"),
+    ]:
+        check(
+            "web",
+            "ui/work/workspace.tsx",
+            "const epoch =",
+            injected + "\nconst epoch =",
+            "node tests/boundaries.mjs",
+            message,
+        )

@@ -44,9 +44,14 @@ pilot runner. It adds `list_projects` and `set_project`. The
 isolated stack verified two Cells in a group, recovery in a fresh
 client, separation between runners with the same owner, release,
 name reuse and refusal of stale edits. A project is a list of named
-assignments. It has no network effects. The next steps are explicit
-source-to-destination rules, service registration, private DNS and
-worker-enforced connections without a Mac relay.
+assignments. It has no network effects.
+
+[RC26](VERIFICATION.md#private-project-connections-rc26) tested directed
+private DNS and TCP on two real Cells sharing one worker. The first
+connection and negative checks passed. A second stream timed out before
+live withdrawal could be verified. The temporary approval was removed.
+Next, diagnose the repeated connection, verify withdrawal and expiry on
+real VMs, then address service registration and cross-worker delivery.
 
 ### December 14 pilot checkpoint
 
@@ -200,8 +205,9 @@ permissions and disposable Cells. Their test routes have been removed.
 | Controller to host | Live. Authenticated, encrypted worker links. |
 | Host to host | Verified private connectivity in both directions on AMD64 workers 01 and 02. |
 | Isolated private Cell networking | Live on AMD64 by explicit request. Spark stays offline. |
-| Same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
-| Cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
+| Agent project networking | RC26 temporary two-Cell trial. Initial DNS and TCP passed. Second stream and live withdrawal remain open. Access removed. |
+| Operator same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
+| Operator cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
 | Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
 | Client to Cell | One-use text preview verified with an HTTP client and then Chromium on private AMD64 Cells. |
 | Agent to Cell | RC21–22 provide interactive commands, processes and file transfers. One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
