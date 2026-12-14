@@ -66,12 +66,20 @@ File transfers use 48 KiB chunks. A full 8 MiB upload needs 171 requests. Keep f
 
 These limits apply only to an approved [service plan](/docs/networking).
 
-- One `GET /` on port 8080 per task, during the first boot of its Cell.
+- One port per plan, an integer from 1,024 to 65,535.
+- One `GET /` on that port per task, during the first boot of its Cell.
+- A one-hour lease at most. The two-hour option is for offline plans only.
 - Up to 4,096 bytes of UTF-8 text. A longer response is withheld, not truncated.
 - The controller waits up to 12 seconds for the reply.
 - Access expires at the earliest of grant expiry, task expiry, the task deadline and the launch lease.
 
-The operator's [local preview](/docs/networking#preview-from-an-operator-machine) has separate limits of one GET, 64 KiB of text and 60 seconds.
+The [operator commands](/docs/networking#preview-from-an-operator-machine) have separate limits. Each lasts 60 seconds or the remaining lease and reads only `/`.
+
+| Command | Reads | Size |
+| --- | --- | --- |
+| `preview` | 1 | 64 KiB of text |
+| `forward` | 1 to 8 | 64 KiB of text each |
+| `preview-app` | 1 | One 64 KiB self-contained document |
 
 ## Queue and history
 

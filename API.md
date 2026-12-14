@@ -111,7 +111,10 @@ checks the controller's certificate-derived `task_owner` on every read.
 
 Ordinary plans omit `service_port` and keep their original digest and
 disabled network. For a reviewed service plan, the executor manifest
-includes `"service_port":8080` after `artifacts` in the digest input.
+includes one integer `service_port` from 1024 through 65535 after `artifacts`
+in the digest input. For example, `"service_port":8080` keeps its original
+digest. Changing ports requires a new plan and grant. Remove non-8080
+grants before rolling back to a controller with fixed port validation.
 The controller permits this exception only for a cooperative task with
 the journaled launch key, generated job name, approved resources and a
 private AMD64 site. The guest has a private link without general egress.
@@ -127,7 +130,7 @@ Neither access value proves readiness or authorizes a retry.
 Wait for the approved script's readiness signal. Send the task ID as
 `Idempotency-Key` with the empty JSON object. The controller selects
 the current assignment, checks the runner's launch and ownership records,
-and requests `GET /` on port 8080 of generation 1. The caller supplies
+and requests `GET /` on the plan port of generation 1. The caller supplies
 no URL, headers, port or Cell reference. The controller rechecks access
 after dispatch. The grant, task and lease must still be active and a step must have been announced.
 Cancellation, deletion or lost ownership withholds the result.
@@ -148,7 +151,7 @@ Check task status and cleanup separately.
 `GET /v1/services` takes no body, query or idempotency key. The read
 uses a PostgreSQL snapshot and never contacts a guest or consumes a
 request. It returns `observed_at` in Unix seconds and a `services` array.
-Each entry has only `cell_id`, `host`, `port` (8080), `access` and
+Each entry has only `cell_id`, `host`, `port` (the approved port), `access` and
 `expires_at`. The earliest of grant expiry, task expiry, task deadline
 and launch lease wins, rounded down to whole seconds. Only a matching
 active service grant, running task with an announced step, ownership and assignment qualify.

@@ -49,11 +49,11 @@ This option requires a dedicated executor with support for longer leases and sto
 
 ## Declare a service port
 
-Most plans stay offline and need nothing more. If the agent must read a server that a script starts, add `--service-port 8080` to the prepare command. No other port is accepted.
+Most plans stay offline and need nothing more. If the agent must read a server that a script starts, add `--service-port` with one integer from 1,024 to 65,535 to the prepare command, for example `--service-port 3000`. A plan holds at most one port.
 
-- The port becomes part of the plan digest. Review and grant it as a separate plan.
+- The port becomes part of the plan digest. Review and grant it as a separate plan. A different port needs a new plan.
 - The plan needs a dedicated executor that supports stop requests and a private AMD64 host.
-- Local project mode refuses a plan with a service port.
+- Local project mode refuses a plan with a service port. So does a two-hour lease.
 - Serve a short plain-text answer at `/`. Print a line once the server is listening so the agent knows when to fetch.
 
 The agent gets [one request per task](/docs/networking). Keep the declared result files as the record of the run.

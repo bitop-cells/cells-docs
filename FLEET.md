@@ -122,8 +122,17 @@ a separate slot, outside this accounting; do not use them to bypass drain.
 id=$(cells-ctl run web-test --network private --class nano | jq -er .id)
 cells-ctl exec "$id" 'mkdir /www; echo hello >/www/index.html; httpd -h /www -p 8080'
 cells-ctl fetch "$id" 8080 | jq -r .body
+# Optional operator commands, each with a 60-second ceiling
+# cells-ctl forward "$id" 8080 3
+# cells-ctl preview-app "$id" 8080
 cells-ctl delete "$id"
 ```
+
+Use `forward` for 1–8 authenticated loopback reads of `GET /`. Keep the
+token out of logs. Use `preview-app` only for reviewed, self-contained
+HTML. It runs inline scripts in an offline browser. Both require a running
+private Cell and the v2 controller. The [networking guide](site/content/docs/networking.mdx)
+covers prerequisites and limits.
 
 Default network is none. Private adds a point-to-point TAP in a new systemd
 network namespace per VM. Each independent link uses 192.0.2.1/30 on the

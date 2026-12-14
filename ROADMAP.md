@@ -140,10 +140,10 @@ permissions and disposable Cells. Their test routes have been removed.
 | Client to Cell | One-use text preview verified with an HTTP client and then Chromium on private AMD64 Cells. |
 | Agent to Cell | One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
 | Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. Automatic peer DNS registration remains open. |
-| Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. Traffic monitoring remains open. |
-| Interactive application previews | Pending. |
-| Scoped port forwarding | Pending. |
-| Configurable network policies | Pending. The pilot enforces fixed, reviewed permissions. |
+| Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. RC20 adds agent and operator requests among the latest 20 fleet operations. Bandwidth and peer traffic remain open. |
+| Interactive application previews | RC20 operator CLI renders one reviewed document offline. Multi-file applications remain open. |
+| Scoped port forwarding | RC20 operator CLI supports 1–8 authenticated GETs of the service root via loopback. No TCP tunnel. |
+| Configurable network policies | RC20 allows one reviewed HTTP port (1024–65535) per service plan. Caller overrides, general egress and peer policy remain disabled. |
 
 ## Remaining work
 
@@ -174,8 +174,9 @@ permissions and disposable Cells. Their test routes have been removed.
      and local error reporting. It passed local tests without repeating
      the live trial. The [RC16 browser trial](VERIFICATION.md#local-operator-preview)
      verified cookie refusal, literal text rendering and refusal of a
-     second visit on a disposable Cell. Scoped port forwards and
-     interactive previews on separate origins remain open.
+     second visit on a disposable Cell. [RC20 fixtures](VERIFICATION.md#bounded-http-and-app-previews)
+     exercise bounded forwarding and an interactive offline document.
+     Both new operator commands still need a live trial.
    - **Agent to Cell.** The [one-use task service](API.md#one-use-task-service)
      passed a [live RC13 trial](VERIFICATION.md#agent-to-cell-service)
      on two private AMD64 microVMs. The approved agent retrieved the
@@ -187,6 +188,8 @@ permissions and disposable Cells. Their test routes have been removed.
      [RC15](VERIFICATION.md#task-service-discovery) adds automatic
      discovery on the submitting agent's task status. The isolated
      test covered cancellation with both used and unused access.
+     RC20 binds the service port to the plan. An isolated stack test
+     verified a request on port 3001 and denial of overrides and replay.
    - **Long offline tasks.** RC17 adds an [opt-in two-hour ceiling](API.md#extended-offline-task-leases)
      for one supervised task. Approval applies to a specific offline plan.
      Existing grants keep their limits. A [virtual clock test](VERIFICATION.md#extended-offline-tasks)

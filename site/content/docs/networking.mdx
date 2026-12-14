@@ -1,25 +1,27 @@
 ---
 title: Private networking
-description: What a Cell can reach, the one-use ways to read a service inside it and what stays closed.
+description: What a Cell can reach, the bounded ways to read a service inside it and what stays closed.
 ---
 
 Tasks start with networking disabled. The pilot opens a connection only through a reviewed, time-limited permission. Nothing in this guide creates a public route to a Cell.
 
-This guide covers controller-managed tasks and the operator preview. Operator-managed development Cells follow separate policies.
+This guide covers controller-managed tasks and three operator commands. An agent controls none of the operator commands. Operator-managed development Cells follow separate policies.
 
 ## What is available
 
 | Connection | Status in the pilot |
 | --- | --- |
 | Offline task | Default for every approved plan. |
-| Agent to its own task | One `GET /` on port 8080, for a separately approved service plan. |
-| Operator to a private Cell | One text preview on the operator's own machine. |
+| Agent to its own task | One `GET /` on the single port pinned in a separately approved service plan. |
+| Operator text preview | One plain-text read on the operator's own machine. |
+| Operator forward | Up to eight plain-text reads of `/` through a loopback address. |
+| Operator app preview | One reviewed, self-contained document in an offline browser window. |
 | Task to another Cell | Unavailable. Trials used temporary permissions that were removed. |
 | Task to the internet | Unavailable. |
 | Public or shared preview links | Unavailable. |
-| Port forwarding | Unavailable. |
+| Arbitrary TCP forwarding | Unavailable. |
 
-The standing pilot plan is offline. Access to a task service requires a separate review, grant and executor.
+The standing pilot plan is offline. Access to a task service requires a separate review, grant and executor. The pilot verified that path with a temporary grant for port 8080, and that grant has been retired.
 
 ## Offline by default
 
@@ -29,18 +31,32 @@ A script can still start a server and test it over `127.0.0.1` inside the same C
 
 ## Let an agent read a task service
 
-A service plan declares port 8080 when the operator [prepares the project](/docs/agents/projects#declare-a-service-port). The port is part of the plan digest, so an offline plan cannot gain it later.
+A plan is either offline or declares exactly one `service_port`. The operator chooses an integer from 1,024 to 65,535 when [preparing the project](/docs/agents/projects#declare-a-service-port). The port is part of the plan digest, so an offline plan cannot gain one later and a service plan cannot switch ports.
 
-During a running task the submitting agent can call [`fetch_task_service`](/docs/agents/mcp#fetch-a-task-service) once. The controller sends `GET /` to port 8080 of that task's Cell and returns up to 4,096 bytes of text.
+During a running task the submitting agent can call [`fetch_task_service`](/docs/agents/mcp#fetch-a-task-service) once. The controller sends `GET /` to the plan's port in that task's Cell and returns up to 4,096 bytes of text.
 
 - The agent supplies only the task ID. It cannot choose a URL, path, header, port or Cell.
 - The Cell gets a private link with no general outbound access.
 - The Cell runs on a private AMD64 host. [ARM64 hosts stay offline](/docs/reference/limits#placement).
+- A service plan cannot use the [two-hour lease](/docs/reference/limits#two-hour-offline-tasks).
 - Only the agent that submitted the task can make the request. The owner, other agents and the executor are refused.
 
 On supported versions, the agent can [check the service window](/docs/agents/mcp#fetch-a-task-service) in task status. That check never contacts the guest. An unused request can still fail if the server is starting.
 
 Write the service so its root path answers with a short plain-text result. Have the script print a line when the server is listening, then keep running long enough for the fetch.
+
+This sketch shows a step for a plan that pins port 3000. It uses BusyBox httpd and serves a fixed test response. Keep the whole step inside its [time limit](/docs/reference/limits#time-budgets).
+
+```sh
+mkdir -p /tmp/www
+echo ready >/tmp/www/index.html
+httpd -f -h /tmp/www -p 3000 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+until wget -q -O /dev/null http://127.0.0.1:3000/; do kill -0 "$server" || exit 1; sleep 1; done
+echo "service ready"
+sleep 5
+```
 
 ## When access ends
 
@@ -62,13 +78,23 @@ Treat every other outcome as final, including a timeout, a lost reply and an unc
 
 ## Preview from an operator machine
 
-An operator with a controller link can read one response from a running Cell that was started with private networking.
+The three commands below belong to an operator with a controller link. They read from a running Cell that was started with private networking. None of them is an MCP tool, and an agent cannot start, extend or steer them.
+
+| Command | What the operator gets |
+| --- | --- |
+| `cells-ctl preview CELL_ID PORT` | One response shown as plain text in a browser. |
+| `cells-ctl forward CELL_ID PORT COUNT` | Up to eight text responses for a local tool such as `curl`. |
+| `cells-ctl preview-app CELL_ID PORT` | One reviewed document rendered in an offline Chromium window. |
+
+Each command takes the full Cell ID and a port from 1,024 to 65,535. Each lasts 60 seconds or the remaining lease, whichever is shorter. The controller fetches only `/` from the Cell.
+
+### Read one response as text
 
 ```sh
 cells-ctl preview CELL_ID 8080
 ```
 
-Use the full Cell ID and a port from 1,024 to 65,535. The command prints a link on a random IPv4 loopback port. The link works for 60 seconds or the remaining lease, whichever is shorter.
+The command prints a link on a random IPv4 loopback port.
 
 - One valid GET uses the link, even if the guest fails to answer.
 - The controller fetches only `/` from the Cell.
@@ -77,20 +103,65 @@ Use the full Cell ID and a port from 1,024 to 65,535. The command prints a link 
 
 Open the link directly in a clean browser profile on the same machine. A cookie set by another local application can cause a refusal. Anyone on that machine who has the link can use it before it expires. Keep it out of logs and chat.
 
-The pilot verified the complete path in Chromium with a disposable private Cell. A request with a cookie was refused. A clean session displayed the Cell's markup as literal text, and a second visit failed. An isolated test also checked that scripts did not run and images were never requested.
+The pilot verified the complete path in Chromium with a disposable private Cell. A request with a cookie was refused. A clean session displayed the Cell's markup as literal text, and a second visit failed. An isolated test also checked that scripts did not run and images were never requested. That record covers only this text preview.
+
+### Forward a few reads
+
+Use `forward` when a script on the operator's machine needs the same text more than once, for example to watch a counter change.
+
+```sh
+cells-ctl forward CELL_ID 3000 3
+```
+
+`COUNT` is the number of reads, from 1 to 8. The command listens on an ephemeral loopback port and prints a URL and a random token.
+
+- A request must be exactly `GET /` with the header `Authorization: Bearer` followed by the token. Anything else is refused.
+- Every read goes to the same private, running generation of the Cell. A restarted Cell is never reached.
+- Each response is text of at most 64 KiB.
+- The listener closes when the reads are spent, the time runs out or a guest fetch fails. There is also a limit of 24 incoming connections.
+
+With `--json`, the command prints `url`, `token`, `cell`, `port`, `requests` and `seconds`. A wrapper can pass them to a client without printing the token.
+
+```sh
+printf 'Authorization: Bearer %s\n' "$TOKEN" | curl --disable --noproxy '*' --silent --header @- "$URL"
+```
+
+The CLI forwards only the root request. It discards local headers and never opens a TCP tunnel. Treat the token like the preview link and keep it out of logs and chat.
+
+### Preview a reviewed app
+
+The text preview never renders a page. To look at a small interface, use `preview-app` with a document you have already reviewed.
+
+```sh
+cells-ctl preview-app CELL_ID 3000
+```
+
+The command needs Python 3 with Playwright 1.48 or later and Chrome on macOS or sandboxed Chromium on Linux on the operator's machine. It fetches `/` once, accepts at most 64 KiB and opens the result in a fresh Chromium context that is offline.
+
+- The response must be one self-contained HTML document. Styles and scripts must be inline.
+- Linked stylesheets, scripts, images, fonts and API calls do not load. The viewer blocks outbound page requests.
+- The command never prints a raw URL for the app, so there is nothing to paste into another browser.
+- The window closes after 60 seconds or when the lease ends, whichever comes first.
+
+Inline scripts do run in that window. Open only a document whose source you have read. Never enter credentials. Use the text preview for anything unreviewed.
 
 ## See what is authorized
 
-Administrators can open **Services** in the Administration workspace. Each row shows a Cell with an active service grant, including grants whose request has already been used. The page shows the Cell, host, request, access state and time left. Opening it never contacts a service and never spends a request. See [Review Services](/docs/operators/deployment#review-services).
+Administrators can open **Services** in the Administration workspace. Each row shows a Cell with an active service grant, including grants whose request has already been used. The page shows the Cell, host, the port configured in the plan, access state and time left. It has no port controls. Opening it never contacts a service and never spends a request. See [Review Services](/docs/operators/deployment#review-services).
+
+**Recent requests** separates agent GETs and operator fetches in the latest 20 fleet operations. An unconfirmed request may have reached the guest. The panel hides counts and rows when either data source goes stale. It cannot show all traffic or measure bandwidth.
 
 Members see task results in [My work](/docs/my-work). Service responses go only to the requesting agent.
 
 ## Not available yet
 
-- Standing Cell-to-Cell permissions and automatic service names.
-- Interactive previews of web applications.
-- Scoped port forwarding.
-- Network policies that a project can configure.
-- Traffic monitoring for administrators.
+- Standing Cell-to-Cell permissions and peer DNS names.
+- Public routes to a Cell.
+- Previews of applications that load several files, call an API or use other paths.
+- Forwarding of arbitrary TCP, other methods or custom headers.
+- More than one service port in a plan.
+- A service plan with a two-hour lease.
+- Network policies that a project or agent can configure.
+- Full traffic history and bandwidth monitoring.
 
 Plan checks that need these as offline tasks for now.

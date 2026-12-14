@@ -26,7 +26,7 @@ A grant is the whole scope of an agent's access.
 - After `expires_at` the agent loses access, queued tasks are cancelled and live output is withheld. A task already claimed can still finish and report.
 - The member keeps read access to past tasks.
 
-Approve a [service port](/docs/agents/projects#declare-a-service-port) only as a separate plan with its own grant and a short expiry. Remove that grant when the work ends.
+Approve a [service port](/docs/agents/projects#declare-a-service-port) only as a separate plan with its own grant and a short expiry. Check the single port in the printed plan. Remove that grant when the work ends. The earlier trial grant for port 8080 has been retired.
 
 For a [two-hour offline plan](/docs/agents/projects#allow-a-longer-offline-test), upgrade the controller, submitter and executor first. Verify `max_lease_seconds` is `7200` in the printed plan and that the grant covers queue time, execution and cleanup. Configure `CELLS_TASK_STEP_SECONDS` on the dedicated executor for the longest script. Leave time for the executor to observe the result before the [lease ends](/docs/reference/limits#time-budgets).
 
@@ -79,7 +79,7 @@ Each row shows a running task with a private service grant. Check the Access col
 | Column | Meaning |
 | --- | --- |
 | Cell and Host | Where the task is running. |
-| Request | Always `GET /` on port 8080. |
+| Request | `GET /` on the port configured in the plan, from 1,024 to 65,535. |
 | Scope | Always Private. |
 | Access | **One request left** or **Consumed**. |
 | Expires in | Time until the permission ends. |
@@ -89,6 +89,8 @@ Each row shows a running task with a private service grant. Check the Access col
 - A stop request removes the row from the next snapshot. So does expiry.
 - If refreshes fail, the page keeps the last list and shows access as **Unknown**. **Retry** only reads the list again.
 - The controller returns an error instead of a partial list.
+
+The page shows ports and has no controls to change them. To read from a private Cell yourself, use the [operator commands](/docs/networking#preview-from-an-operator-machine) from your own machine.
 
 The list is empty while only offline plans are granted. An unexpected row means a service grant is active. Check its expiry and the grant roster.
 

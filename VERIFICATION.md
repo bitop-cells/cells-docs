@@ -294,3 +294,20 @@ object, including after a process restart with the same data directory.
 This is evidence for local persistence only. No cross-host recovery or
 production integration was tested. The controller remains authoritative
 for permissions, deadlines, quotas and cleanup.
+
+## Bounded HTTP and app previews
+
+RC20 uses a reviewed nonprivileged HTTP port per task service. The
+isolated stack uses port 3001 with a simulated worker and container
+HTTP server. It checks a single audited GET, denied overrides, sibling
+isolation, replay denial, cancellation and deletion. The controller's
+PostgreSQL fixture also lists grants with different ports together.
+The Services browser fixture checks recent requests and hides the sample
+if either the inventory or fleet data goes stale.
+
+Run `./check` in cells-cli for loopback authorization, limits and
+generation checks. With Playwright Chromium installed, run
+`python3 -B tests/app_preview.py` and
+`cargo test --locked --bin cells-ctl preview::app:: -- --include-ignored`
+there for the offline document and deadline. These use local fixture
+content. Neither operator command has been exercised on a live guest.
