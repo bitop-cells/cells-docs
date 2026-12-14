@@ -128,6 +128,10 @@ These limits apply only to [project connections](/docs/agents/compute#connect-pr
 - A source Cell can hold 10 connections at once and a worker 16. A busy worker can refuse a connection.
 - No external access, inbound ports or UDP beyond the guest's loopback resolver.
 
+### Member view
+
+[My work](/docs/my-work#check-project-connections) shows a linked member each unexpired, unclosed receipt and one stream total per project. Totals refresh about every 10 seconds while **Agents** is open. A receipt is hidden once it expires. Reading this view uses no Cell quota. When more than eight grants need sampling on the same worker in one request, its counts stay unknown.
+
 ### Two-worker projects
 
 These limits apply from RC29 when an operator has opted one dedicated runner in to [two-worker links](/docs/agents/compute#connect-members-on-two-workers). The limits above still apply unless a line here is tighter.

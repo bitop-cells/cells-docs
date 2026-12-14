@@ -29,6 +29,15 @@ If you already know part of a name or ID, open **Cells** and search by Cell name
 
 An administrator must link a dedicated runner to your account for its assignments to appear. A missing link leaves task history available. If inventory cannot refresh, the workspace hides assignments until a successful read. You can still use **Tasks**.
 
+## Check project connections
+
+For a linked runner with an open project connection, **Agents** also lists each current grant receipt with the project name and revision, its expiry and whether the opening request is confirmed. One figure gives the total of established TCP streams across every rule in that project. The workspace shows no rules, ports or endpoints.
+
+- **0** means the project was observed idle at that reading. The grant can still allow new connections.
+- **Unknown stream count** means the workspace has no trustworthy count. The receipt may be unconfirmed, the reading unavailable or stale, the runner's project approval withdrawn, the project not yet sampled, or two workers may disagree. Never read it as zero.
+
+Counts refresh about every 10 seconds while you are viewing **Agents**. If a refresh fails or the reading becomes more than 20 seconds old, the count disappears. Your Cell inventory refreshes separately. A receipt leaves the list once it is closed or expires. You cannot open, extend or withdraw a connection here. Ask the agent to [check each rule](/docs/agents/compute#check-open-project-streams) or to withdraw access.
+
 ## Find a task
 
 Choose **Tasks** for the full history. Each page loads up to 100 tasks, newest submissions first. The list sorts them into three groups.

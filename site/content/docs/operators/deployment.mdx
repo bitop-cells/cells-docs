@@ -209,6 +209,16 @@ Open **Administration** to see which hosts accept launches, what capacity is ava
 
 [My work](/docs/my-work) shows the member's own assignments. Link a dedicated compute runner only if the member should see all its sandbox assignments and quota usage. A task grant alone never creates a link. For power and lease readings, upgrade the controller before the portal. An older controller can leave the workspace inventory unavailable. If you roll back, restore the portal first. The workspace gives members no guest commands or file access.
 
+### Upgrade for member project stream visibility
+
+RC34 lets a member see their linked agents' open project receipts and one stream total per project under **Agents** in [My work](/docs/my-work#check-project-connections). The view is read-only. It leaves the agent inventory, runner permissions, quotas and public ingress unchanged. Member sign-in still uses your existing OIDC provider.
+
+1. Upgrade the controller first. Keep `GET /v1/workspace/streams` on the private controller API.
+2. Upgrade the portal next. It serves the read through the fixed `GET /api/workspace/streams` route for the signed-in member. Keep both workspace reads behind the existing session and CSRF checks.
+3. Sign in as a linked member and open **Agents**. Check that a second member sees none of these receipts.
+
+To downgrade, restore the previous portal before the controller. Counts need the [RC32 worker support](#upgrade-for-project-stream-counts). Without it they stay unknown.
+
 ## Roll back a release
 
 1. Pause new launches and submissions. Preserve the current journals, roster and ledger. Drain affected workloads and confirm cleanup before switching to a release that cannot manage them.

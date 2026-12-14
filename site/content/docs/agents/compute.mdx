@@ -474,6 +474,8 @@ On [two workers](#connect-members-on-two-workers), both workers must agree on th
 
 Neither `0` nor `null` means access has ended. Use `disconnect_project` to withdraw access.
 
+The runner's linked member sees a summary of the same grants under [Agents in My work](/docs/my-work#check-project-connections). It gives one total per project across all rules and never shows the rules or endpoints. Use this tool for per-rule counts.
+
 ### Recover connection grants
 
 If you lose the reply to `connect_project` or start a new session, call `list_project_connections({})`. It returns only the receipts for your runner’s outstanding grants. In this separate example, the opening request is unconfirmed, so `list_project_streams({})` would show `null` for every rule in the project.
