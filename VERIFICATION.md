@@ -7,6 +7,21 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Connection discovery RC28
+
+On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.28)
+and [Mac launcher](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.28)
+added read-only grant discovery. A fresh project client listed 23 tools
+and returned an empty grant inventory. The one-Cell HTTPS policy stayed
+in place. No live project network or new assignment was needed.
+
+All 28 isolated stack checks passed. The original and reconnected clients
+could still discover the grant after a controller restart removed project
+approval. The other runners could not see it. Listing contacted no worker
+and recorded no operation. Withdrawal from the new client removed the
+entry. Disposable PostgreSQL tests also covered a lost opening reply,
+expiry without the accounting margin, malformed rows and a released member.
+
 ## Private project connections RC27
 
 On December 14 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.27)

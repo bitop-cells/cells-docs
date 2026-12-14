@@ -18,6 +18,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
 | GET | /workspace | member, explicitly linked compute agents and assignments only |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
+| GET | /compute/connections | linked runner, own unexpired connection receipts |
 | POST | /compute/connections | opening requires project approval, linked runner can still withdraw |
 | GET, POST | /compute/projects | dedicated service runner explicitly linked to a member, own compute groups only |
 | GET | /services | controller operator or manager |
@@ -476,6 +477,20 @@ Use `network: "project"` at launch for each member. AMD64 Ubuntu on a
 worker that advertises the matching project alias is required. The scheduler
 tries the first eligible host in alias order. It cannot guarantee capacity
 for a whole group. The caller cannot select the host.
+
+`GET /v1/compute/connections` accepts no parameters, body or idempotency
+key. A linked runner can read its own grants even after project network
+approval is withdrawn. The controller uses one primary snapshot and makes
+no worker calls. It returns `observed_at` in Unix seconds and up to eight
+`connections` sorted by project name. Each contains `name`, `revision`,
+`rules`, `expires_at` and `state`. A `confirmed` open received a worker
+acknowledgment. An `unconfirmed` open has no confirmed outcome. Neither
+proves the worker or service is still running.
+
+An unconfirmed close leaves the original opening state visible. A stopped
+or released member can leave a grant visible for withdrawal. A confirmed
+close or the grant deadline removes it. The five-second hold on edits
+after expiry is separate. A failed read is never an empty inventory.
 
 `POST /v1/compute/connections` requires the current project revision and
 a new Idempotency-Key. A sample request follows.

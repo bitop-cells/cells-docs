@@ -50,8 +50,11 @@ assignments. It has no network effects.
 connection failure seen in RC26. Two real Cells on one worker verified
 directed private DNS, repeated TCP requests, a reply after write shutdown,
 explicit withdrawal and automatic expiry. The test approval was removed.
-Next, let a reconnected runner recover its grants and address cross-worker
-delivery. Service health and open stream counts need separate observations.
+
+[RC28](VERIFICATION.md#connection-discovery-rc28) lets the runner recover
+outstanding grants after reconnect. Open receipts do not measure service
+health or active streams. Next, deliver cross-worker connections without a
+Mac relay, then local forwarding and revocable application previews.
 
 ### December 14 pilot checkpoint
 
