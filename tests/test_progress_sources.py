@@ -124,7 +124,7 @@ def graphql(**overrides):
 
 
 def run(workflow, name, sha, conclusion="success", status="completed", updated="2026-12-14T12:05:00Z"):
-    return {"workflow_id": workflow, "name": name, "status": status, "conclusion": conclusion,
+    return {"id": 9000 + workflow, "workflow_id": workflow, "name": name, "status": status, "conclusion": conclusion,
             "html_url": "https://github.com/bitop-cells/cells-core/actions/runs/%d" % workflow,
             "updated_at": updated, "head_sha": sha, "display_title": "ignored"}
 
@@ -139,15 +139,16 @@ RUNS = {"workflow_runs": [
 class FakeGh:
     """Answer gh api calls from canned (returncode, stdout, stderr) replies."""
 
-    def __init__(self, graph=(0, graphql(), ""), runs=(0, RUNS, "")):
-        self.replies = {"graphql": graph, "runs": runs}
+    def __init__(self, graph=(0, graphql(), ""), runs=(0, RUNS, ""), jobs=(0, {"jobs": []}, "")):
+        self.replies = {"graphql": graph, "runs": runs, "jobs": jobs}
         self.calls = []
 
     def __call__(self, argv, cwd=None, env=None):
         self.calls.append(argv)
-        if isinstance(self.replies["graphql" if "graphql" in argv else "runs"], BaseException):
-            raise self.replies["graphql" if "graphql" in argv else "runs"]
-        code, body, err = self.replies["graphql" if "graphql" in argv else "runs"]
+        kind = "graphql" if "graphql" in argv else "jobs" if "/jobs?" in argv[-1] else "runs"
+        if isinstance(self.replies[kind], BaseException):
+            raise self.replies[kind]
+        code, body, err = self.replies[kind]
         out = body if isinstance(body, str) else json.dumps(body)
         return subprocess.CompletedProcess(argv, code, out, err)
 
@@ -188,8 +189,58 @@ class GitHub(unittest.TestCase):
         self.assertEqual(runs["Verify"]["status"], "in_progress")
         self.assertIsNone(runs["Verify"]["conclusion"])
         self.assertEqual(runs["Release"]["sha"], OLD)  # stale: not at HEAD
-        self.assertEqual(sorted(runs["Release"]), ["conclusion", "name", "sha", "status",
+        self.assertEqual(sorted(runs["Release"]), ["conclusion", "failure", "name", "sha", "status",
                                                     "updated_at", "url"])
+        self.assertIsNone(runs["Release"]["failure"])
+
+    def failing(self, steps, count=1, **fake):
+        runs = {"workflow_runs": [run(n, "W%d" % n, HEAD, conclusion="failure")
+                                  for n in range(1, count + 1)]
+                + [run(50, "Old", OLD, conclusion="failure")]}
+        jobs = {"jobs": [{"name": "setup", "conclusion": "success", "steps": []},
+                         {"name": "verify", "conclusion": "failure", "steps": steps}]}
+        gh = FakeGh(runs=(0, runs, ""), **({"jobs": (0, jobs, "")} if not fake else fake))
+        return gh, self.fetch(gh)
+
+    def test_private_access_failure_needs_exact_step_and_skipped_check(self):
+        access = {"name": "Check private sibling access", "conclusion": "failure"}
+        skipped = {"name": "Run ./check", "conclusion": "skipped"}
+        gh, state = self.failing([{"name": "Set up job", "conclusion": "success"}, access, skipped])
+        self.assertIsNone(state["error"])
+        self.assertEqual(state["runs"][-1]["failure"], {
+            "job": "verify", "step": "Check private sibling access", "private_access": True})
+        self.assertEqual(gh.calls[2][-1], "/repos/bitop-cells/cells-core/actions/runs/9001/jobs"
+                                          "?filter=latest&per_page=30")
+        self.assertEqual(gh.calls[2][5], "GET")
+        self.assertFalse(any("logs" in arg for call in gh.calls for arg in call))
+        for steps in ([access, {"name": "Run ./check", "conclusion": "failure"}],
+                      [access],
+                      [dict(access, name="Check private sibling access "), skipped],
+                      [{"name": "Build", "conclusion": "failure"}, skipped]):
+            failure = self.failing(steps)[1]["runs"][-1]["failure"]
+            self.assertFalse(failure["private_access"], steps)
+            self.assertEqual(failure["step"], steps[0]["name"].strip())
+
+    def test_failure_lookups_are_bounded_and_skip_stale_runs(self):
+        gh, state = self.failing([{"name": "x" * 500, "conclusion": "failure"}], count=5)
+        jobs = [call[-1] for call in gh.calls if "/jobs?" in call[-1]]
+        self.assertEqual(len(jobs), sources.FAILURE_PAGES)
+        self.assertFalse(any("/9050/" in url for url in jobs))  # the stale run
+        named = [r for r in state["runs"] if r["failure"]]
+        self.assertEqual(len(named), sources.FAILURE_PAGES)
+        self.assertEqual(len(named[0]["failure"]["step"]), sources.NAME_LIMIT)
+        self.assertEqual(len(self.fetch(FakeGh()) and FakeGh().calls), 0)
+
+    def test_unreadable_job_metadata_keeps_the_run_failing_without_error(self):
+        for reply in ((1, "", "gh: HTTP 403: token ghp_secret"), (0, "<html>", ""),
+                      (0, {"jobs": "no"}, ""), (0, {"jobs": [{"conclusion": "failure"}]}, ""),
+                      subprocess.TimeoutExpired("gh", 20)):
+            state = self.failing([], jobs=reply)[1]
+            self.assertIsNone(state["error"])
+            self.assertEqual(state["runs"][-1]["conclusion"], "failure")
+            failure = state["runs"][-1]["failure"]
+            self.assertIn(failure, (None, {"job": None, "step": None, "private_access": False}))
+            self.assertNotIn("ghp_secret", json.dumps(state))
 
     def test_no_release(self):
         state = self.fetch(FakeGh(graph=(0, graphql(releases={"nodes": []}), "")))

@@ -18,7 +18,12 @@ def exercise(browser, out, mock):
     repo = dict(**local, checked=track.stamp(), runs=[run], prs=1, issues=2, release="rc")
     remote = dict.fromkeys(track.REPOS, repo)
     remote["cells-core"] = dict(repo, runs=[dict(run, sha="b"*40)])
-    remote["cells-cli"] = dict(repo, runs=[dict(run, conclusion="failure")])
+    evil = 'Build <img src=x onerror="throw Error(2)">'
+    remote["cells-cli"] = dict(repo, runs=[
+        dict(run, conclusion="failure", failure=dict(job="verify", step="Check private sibling access", private_access=True)),
+        dict(run, name="Lint", conclusion="failure", failure=dict(job="lint", step=evil, private_access=False)),
+        dict(run, name="Docs", conclusion="failure", failure=None),
+        dict(run, name="Old", sha="b"*40, conclusion="failure", failure=dict(job="x", step="Stale step", private_access=True))])
     remote["cells-docs"] = dict(repo, error="Unable to refresh")
     remote["cells-web"] = dict(repo, checked="2020-01-01T00:00:00Z")
     track.write_page(out, remote, True)
@@ -29,6 +34,9 @@ def exercise(browser, out, mock):
     page.goto((out/"index.html").as_uri())
     assert page.locator(".repo").count() == 9
     assert page.locator(".repo .pass").count() == 5
+    assert page.locator(".repo .why").all_inner_texts() == [
+        "Private dependency access · tests skipped", "Failed at " + evil]
+    assert page.locator(".repo img").count() == 0
     for width in (1440, 1024, 768, 390, 320):
         page.set_viewport_size({"width":width,"height":860})
         for tab in ("roadmap","github","overview"):
@@ -41,6 +49,9 @@ def exercise(browser, out, mock):
     assert page.locator(".repo").count() == 1
     page.locator(".repo").click()
     assert "Tests" in page.locator(".detail").inner_text()
+    assert page.locator(".detail .why").all_inner_texts() == [
+        "Private dependency access · tests skipped", "Failed at " + evil]
+    assert page.locator(".detail img").count() == 0
     page.fill("#search","nothing")
     assert page.locator(".empty").is_visible()
     page.fill("#search","cli")

@@ -1,8 +1,10 @@
 """Read-only status sources for the progress view.
 
 ``local`` reads one sibling checkout with Git. ``github`` reads one repository
-with the authenticated ``gh`` CLI against github.com: one GraphQL query and one
-REST page of Actions runs. Neither function writes, caches or prints anything;
+with the authenticated ``gh`` CLI against github.com: one GraphQL query, one
+REST page of Actions runs and at most ``FAILURE_PAGES`` pages of job metadata
+for failed runs of the current commit (step names and conclusions, never
+logs). Neither function writes, caches or prints anything;
 the caller caches and parallelizes. Error strings are fixed phrases plus an
 HTTP status at most, never subprocess output, so nothing from ``gh`` (tokens,
 hosts, prompts) can leak into results.
@@ -27,6 +29,12 @@ REPOS = tuple(
 TIMEOUT = 20  # seconds per subprocess
 RUNS_PER_PAGE = 100  # one page only: workflows absent from the latest 100 runs are omitted
 RELEASES = 10  # newest releases scanned for the first non-draft
+FAILED = ("failure", "timed_out", "startup_failure", "action_required")
+FAILURE_PAGES = 3  # job metadata pages per repository per poll, one per failed run
+JOBS_PER_PAGE = 30
+NAME_LIMIT = 120  # characters kept of a job or step name
+ACCESS_STEP = "Check private sibling access"
+CHECK_STEP = re.compile(r"(?:Run )?\./check(?: .*)?")
 
 GRAPHQL = """
 query($owner: String!, $name: String!) {
@@ -176,12 +184,48 @@ def _gh(args, method="GET") -> tuple[object, str | None]:
     return data, "gh failed"
 
 
+def _label(value) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return " ".join(value.split())[:NAME_LIMIT]
+
+
+def _failure(name: str, run_id) -> dict | None:
+    """Name the first failed step of a run from one page of job metadata.
+
+    private_access is True only when that step is exactly ACCESS_STEP and the
+    same job reports its ./check step as skipped. Any doubt returns None or
+    False: the run stays failing, just without an explanation.
+    """
+    if type(run_id) is not int or run_id <= 0:
+        return None
+    data, error = _gh(["/repos/%s/%s/actions/runs/%d/jobs?filter=latest&per_page=%d"
+                       % (OWNER, name, run_id, JOBS_PER_PAGE)])
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    if error or not isinstance(jobs, list):
+        return None
+    for job in jobs:
+        if not isinstance(job, dict) or job.get("conclusion") not in FAILED:
+            continue
+        steps = [s for s in job.get("steps") or [] if isinstance(s, dict)]
+        failed = next((s for s in steps if s.get("conclusion") in FAILED), None)
+        step = _label(failed.get("name")) if failed else None
+        skipped = any(isinstance(s.get("name"), str) and CHECK_STEP.fullmatch(s["name"])
+                      and s.get("conclusion") == "skipped" for s in steps)
+        return {"job": _label(job.get("name")), "step": step,
+                "private_access": bool(failed) and failed.get("name") == ACCESS_STEP and skipped}
+    return None
+
+
 def github(repo: str) -> dict:
     """Return the default-branch state of ``bitop-cells/<repo>`` on github.com.
 
     Any field that could not be read stays None (runs None, not []) and error
     names every failed part, so a partial result never looks healthy. Each run
-    carries its own sha: a run whose sha differs from ``sha`` is stale.
+    carries its own sha: a run whose sha differs from ``sha`` is stale. A failed
+    run of the current commit carries ``failure`` (job, step, private_access)
+    when its job metadata could be read; otherwise ``failure`` is None, which
+    is not an error.
     """
     name = _name(repo)
     result = {"default_branch": None, "sha": None, "subject": None, "committed_at": None,
@@ -224,10 +268,11 @@ def github(repo: str) -> dict:
         if error or not isinstance(runs, list):
             errors.append(("runs: " + error) if error else "runs: unexpected response")
         else:
-            latest = {}
+            latest, ids = {}, {}
             for run in runs:  # newest first
                 key = run.get("workflow_id") or run.get("name")
                 if key not in latest:
+                    ids[key] = run.get("id")
                     latest[key] = {
                         "name": run.get("name"),
                         "status": run.get("status"),
@@ -235,7 +280,12 @@ def github(repo: str) -> dict:
                         "url": run.get("html_url"),
                         "updated_at": _iso(run.get("updated_at")),
                         "sha": run.get("head_sha"),
+                        "failure": None,
                     }
+            failed = [key for key, run in latest.items()
+                      if run["sha"] == result["sha"] and run["conclusion"] in FAILED]
+            for key in failed[:FAILURE_PAGES]:
+                latest[key]["failure"] = _failure(name, ids[key])
             result["runs"] = sorted(latest.values(), key=lambda r: (r["name"] or ""))
     else:
         errors.append("runs: skipped without a default branch")

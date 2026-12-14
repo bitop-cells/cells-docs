@@ -503,8 +503,11 @@ Each of 1 to 32 distinct rules names two different current members
 and one TCP port from 1024 to 65535 except 3128. The source can resolve
 `db.store.cells.internal` and reach the destination service on loopback.
 The destination and other members receive no reciprocal authority. The
-project must fit on one worker and every assignment must be running
-with a lease covering the full grant of 5 to 300 seconds.
+default placement is one worker. A separately enabled two-worker trial
+allows exactly two members and one directed rule. The controller can read
+the relayed bytes, and a lost worker control session cuts the stream.
+Every assignment must be running with a lease covering the full grant of
+5 to 300 seconds. Both workers must confirm a split withdrawal.
 
 A 200 response contains exactly `name`, `revision`, `rules` and
 `expires_at` in Unix seconds. It confirms installation. Applications must
@@ -517,7 +520,7 @@ lifetime for clock differences. Use the returned expiry. Grants do not renew.
 
 A committed dispatch holds the membership until confirmed withdrawal or
 expiry plus five seconds of clock margin. Invalid inputs return 400,
-unauthorized actors return 403, and split placement, stale revisions, used
+unauthorized actors return 403, and unsupported split placement, stale revisions, used
 keys or conflicting grants return 409. Treat missing replies and 5xx as
 unconfirmed. Never replay. Request withdrawal with a fresh key or await
 expiry. The worker independently checks each VM generation, socket and

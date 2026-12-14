@@ -3,7 +3,7 @@
   "current": {
     "release": "RC29",
     "title": "Cross-worker networking",
-    "summary": "Connect private services on separate workers without a laptop relay. The first tests use disposable identities and isolated streams.",
+    "summary": "Two encrypted worker links passed a bidirectional transfer and closed both sides in the test stack. Release checks are running before the two-VM trial.",
     "repos": [
       "cells-controller",
       "cells-core",
@@ -12,20 +12,20 @@
     ],
     "steps": [
       [
-        "active",
-        "Review transport and revocation on three machines"
+        "done",
+        "Verify TLS, worker identity and recovery"
+      ],
+      [
+        "done",
+        "Query PostgreSQL through both worker adapters"
       ],
       [
         "active",
-        "Bind each stream to two authenticated workers"
+        "Verify the release and GitHub checks"
       ],
       [
         "pending",
-        "Verify reconnect, withdrawal and expiry"
-      ],
-      [
-        "pending",
-        "Gate the live trial on isolated checks and approval"
+        "Run one approved two-worker trial and restore access"
       ]
     ]
   },

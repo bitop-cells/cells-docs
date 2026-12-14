@@ -7,6 +7,21 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Two-worker relay RC29
+
+The integration suite uses disposable certificates and a private
+PostgreSQL database. From the workspace root run
+`python3 -B cells-docs/tests/relay/run.py` for application traffic and
+`python3 -B cells-docs/tests/relay/links.py` for real worker connectors.
+The latter repeated three streams, then verified withdrawal and control
+loss with simulated supervisor sockets.
+
+In a separate disposable stack, `CELLS_TEST_RELAY=1` selects the two-host
+phase of `cells-web/tests/stack.py`. The real controller, MCP and both
+links transferred 40 kB in each direction with simulated supervisors.
+Both workers acknowledged the close. No assignment or live hold remained.
+These checks do not cover Firecracker or deployed systemd units.
+
 ## Connection discovery RC28
 
 On December 14, 2026 the signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.28)
@@ -394,12 +409,28 @@ all possible production outcomes.
 ## Hosted checks
 
 Each repository's Verify workflow runs its local entry point on Ubuntu.
-The six repositories with private siblings need a GitHub Actions secret
-named `CELLS_READ_TOKEN` with read-only contents access to their pinned
-siblings. The union is cells-core, cells-controller and cells-runtime.
-Limit availability to trusted repositories and branches. Checkout disables
-credential persistence. Never use a fleet credential or a developer's
-general-purpose token. The core and documentation workflows stand alone.
+Each consumer has a separate read-only GitHub deploy key for every
+private sibling it checks out. The public key belongs on the dependency.
+Store the private key only in the consumer's Actions secrets. Even when
+two consumers use the same secret name they must use different keys.
+
+| Consumer | Required repository secrets |
+| --- | --- |
+| cells-runtime, cells-controller, cells-mcp, cells-web | `CELLS_CORE_READ_KEY` |
+| cells-agent | `CELLS_CORE_READ_KEY`, `CELLS_RUNTIME_READ_KEY` |
+| cells-cli | `CELLS_CORE_READ_KEY`, `CELLS_RUNTIME_READ_KEY`, `CELLS_CONTROLLER_READ_KEY` |
+
+Keep deploy keys enabled in the organization. Limit workflow edits and
+repository write access to trusted contributors. Checkout pins each
+dependency to a commit and disables credential persistence. Never use
+a fleet credential or a developer's general-purpose token. To rotate a
+key, add a fresh read-only key to the dependency, replace the matching
+secret, verify the consumer's run and then remove the previous key.
+A failure in `Check private sibling access` means a secret was unavailable
+and the test suite did not run. Check the workflow event and the consumer's
+secret names. If checkout itself fails, verify the key pairing and pinned
+commit. Fork pull requests do not receive these credentials.
+
 When a change requires new sibling code, publish that dependency first,
 then update the consumer's pinned revision and test both together.
 

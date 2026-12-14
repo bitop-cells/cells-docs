@@ -80,6 +80,21 @@ def check_pins(repo, workflow, expected):
             )
 
 
+def check_deploy_keys(repo, workflow, dependencies):
+    """Check each sibling checkout against its dedicated Actions secret."""
+    steps = re.split(r"^ +-[ ]+uses: ", workflow, flags=re.MULTILINE)
+    for dep in dependencies:
+        key = "CELLS_" + dep.removeprefix("cells-").upper() + "_READ_KEY"
+        matches = [s for s in steps if f"repository: bitop-cells/{dep}\n" in s]
+        if len(matches) != 1:
+            raise SystemExit(f"{repo}: expected one checkout for {dep}")
+        lines = [line.strip() for line in matches[0].splitlines()]
+        if ("ssh-key: ${{ secrets." + key + " }}" not in lines
+                or "persist-credentials: false" not in lines
+                or any(line.startswith("token:") for line in lines)):
+            raise SystemExit(f"{repo}: use only {key} without persistence for {dep}")
+
+
 def connection_examples():
     # The Rust test reads and re-serializes this fixture using the shared
     # request type. Compare parsed examples so formatting may vary.
@@ -143,6 +158,7 @@ def architecture(exact=False):
             for dep, folder in allowed.items()
         }
         check_pins(repo.name, workflow, heads)
+        check_deploy_keys(repo.name, workflow, heads)
     print("PASS sibling dependencies and CI pins", flush=True)
 
 
@@ -183,6 +199,8 @@ if __name__ == "__main__":
         for name in affected(args.affected):
             run(ROOT.parent / ("cells-" + name), "./check", "fast" if scope == "fast" else "full")
     if scope == "release":
+        run(ROOT, "python3", "-B", "tests/relay/run.py")
+        run(ROOT, "python3", "-B", "tests/relay/links.py")
         run(ROOT / "site", "./check")
         run(ROOT / "site", "python3", "-B", "scripts/browser.py")
         run(ROOT, "python3", "-B", "tests/progress_browser.py")

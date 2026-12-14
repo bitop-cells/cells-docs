@@ -469,6 +469,19 @@ input {
   color: #087355;
   background: #e5f7f0;
 }
+.why {
+  color: #b33442;
+  overflow-wrap: anywhere;
+}
+.repo small.why {
+  margin-top: 5px;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .repo small.why {
+    max-width: 130px;
+  }
+}
 .fail {
   color: #b33442;
   background: #ffedef;

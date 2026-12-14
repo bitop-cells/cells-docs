@@ -1,0 +1,24 @@
+[package]
+name = "cells-relay-acceptance"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[test]]
+name = "project_app"
+path = "project_app.rs"
+
+[dev-dependencies]
+cells-core = { path = "../../../cells-core", features = ["link"] }
+cells-controller = { path = "../../../cells-controller", features = ["pg"] }
+cells-agent = { path = "../../../cells-agent" }
+cells-runtime = { path = "../../../cells-runtime" }
+postgres = "0.19"
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[test]]
+name = "links"
+path = "links.rs"

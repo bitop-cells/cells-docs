@@ -8,6 +8,21 @@ affected, check_pins = runner["affected"], runner["check_pins"]
 
 
 class Workspace(unittest.TestCase):
+    def test_each_checkout_uses_its_own_read_key(self):
+        check_keys = runner["check_deploy_keys"]
+        deps = ["cells-core", "cells-runtime"]
+        checkout = """  - uses: actions/checkout@sha
+      repository: bitop-cells/cells-core
+      ssh-key: ${{ secrets.CELLS_CORE_READ_KEY }}
+      persist-credentials: false
+"""
+        valid = checkout + checkout.replace("core", "runtime").replace("CORE", "RUNTIME")
+        check_keys("agent", valid, deps)
+        for bad in (checkout, valid.replace("RUNTIME", "CORE"),
+                    valid.replace("false", "true"), valid + "      token: shared\n"):
+            with self.subTest(bad=bad), self.assertRaises(SystemExit):
+                check_keys("agent", bad, deps)
+
     def test_changed_projects_include_consumers(self):
         self.assertEqual(affected(["runtime"]), ["runtime", "agent", "cli"])
         self.assertEqual(affected(["controller", "runtime", "cli"]),

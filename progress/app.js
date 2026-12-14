@@ -51,16 +51,32 @@ const labels = {
   error: "Unavailable",
   old: "Stale",
 };
+const failed = [
+  "failure",
+  "timed_out",
+  "startup_failure",
+  "action_required",
+];
+const why = (w) =>
+  w.failure?.private_access
+    ? "Private dependency access · tests skipped"
+    : w.failure?.step
+      ? "Failed at " + w.failure.step
+      : "";
+const reasons = (g) => [
+  ...new Set(
+    (g?.runs ?? [])
+      .filter((w) => w.sha === g.sha && failed.includes(w.conclusion))
+      .map(why)
+      .filter(Boolean),
+  ),
+];
 function ci(g) {
   if (!g || g.error || !g.sha || !g.runs) return "error";
   if (age(g.checked) > 630) return "old";
   const runs = g.runs.filter((x) => x.sha === g.sha);
   if (
-    runs.some((x) =>
-      ["failure", "timed_out", "startup_failure", "action_required"].includes(
-        x.conclusion,
-      ),
-    )
+    runs.some((x) => failed.includes(x.conclusion))
   )
     return "fail";
   if (runs.some((x) => x.status !== "completed")) return "wait";
@@ -95,7 +111,11 @@ function details(r) {
         (w.sha !== g.sha ? " (older commit)" : "") +
         " · " +
         ago(w.updated_at) +
-        "</span></div>",
+        "</span>" +
+        (w.sha === g.sha && failed.includes(w.conclusion) && why(w)
+          ? '<span class="why">' + esc(why(w)) + "</span>"
+          : "") +
+        "</div>",
     )
     .join("");
   return (
@@ -173,6 +193,11 @@ function list() {
           esc(state(r.local, g)) +
           "</small></span><span>" +
           pill(s, g ? labels[s] : "Loading") +
+          (s === "fail"
+            ? reasons(g)
+                .map((x) => '<small class="why">' + esc(x) + "</small>")
+                .join("")
+            : "") +
           '</span><span class="trunc">' +
           esc(g?.subject) +
           "<small>" +

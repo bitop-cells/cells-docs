@@ -11,6 +11,13 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+### Cross-worker networking RC29
+
+The isolated stack has paired two worker links through the controller,
+transferred data in both directions and confirmed withdrawal on both
+workers. The remaining milestone is a bounded two-VM trial, followed by
+verification that the original access policy is back in place.
+
 ### Interactive compute release
 
 [RC21](VERIFICATION.md#interactive-compute-rc21) is live in the private
