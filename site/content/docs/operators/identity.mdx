@@ -1,6 +1,6 @@
 ---
 title: Identity and access
-description: Bind an Authentik account to one member and give an agent narrowly scoped task access.
+description: Link a member to a compute runner, separate fleet privileges and revoke access.
 ---
 
 The personal portal uses OpenID Connect for browser sign-in. The controller identifies its clients through mutual TLS. Keep each person's portal credential separate from both agent and executor credentials.
@@ -12,7 +12,7 @@ The personal portal uses OpenID Connect for browser sign-in. The controller iden
 3. Map that subject explicitly to a unique controller principal of kind `user`, role `member` and quota zero. Use a dedicated certificate and trusted controller pins for each member. Keep credentials and client secrets outside the web distribution.
 4. Verify the user sees their own history. Try a saved task link under a second test account and confirm the report stays private.
 
-A member owns historical reports even after a grant expires. Never reassign a member principal to a different person. An agent needs an active [grant](/docs/operators/deployment#approve-one-plan) to see work scoped to its owner and plan.
+A member owns historical reports even after a grant expires. Never reassign a member principal to a different person. Link a [dedicated compute runner](/docs/operators/deployment#connect-a-compute-runner) to show its assignments and usage. This mapping gives the member read access only. A task submitter needs an active [grant](/docs/operators/deployment#approve-one-plan) to see work scoped to its owner and plan.
 
 ## Grant administration
 
@@ -23,9 +23,9 @@ Administration is off unless a member's mapping includes a fleet role. Add one o
 | `cells-operators` | `operator` | Inventory, metrics, activity and Cell create, start, stop and delete. |
 | `cells-admins` | `admin` | The same, plus host drain and resume and the read-only [Services](/docs/operators/deployment#review-services) page. |
 
-The group in the signed token must match the configured role exactly. A mismatch leaves only My work. Every user still needs `cells-users`. The member identity continues to scope task history, so an administrator sees only their own tasks in My work.
+The group in the signed token must match the configured role exactly. A mismatch leaves only My work. Every user still needs `cells-users`. The member identity scopes both assignments and task history in My work. An administrator must switch to Administration to inspect the fleet.
 
-Neither role can run guest commands or fetch a task service. If an action's outcome is uncertain, reconcile it against the journal, the controller and the host. Never replay a journal entry.
+Neither portal role can run guest commands or fetch a task service. Starting an internet or project Cell requires separate authority. See [fleet management](/docs/operators/management). If an action's outcome is uncertain, reconcile it against the journal, the controller and the host. Never replay a journal entry.
 
 ## Route the portal
 

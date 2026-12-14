@@ -1,6 +1,6 @@
 ---
 title: Private deployment
-description: Connect the controller, executor, compute hosts and personal portal for a small trusted deployment.
+description: Deploy the private control plane, connect compute runners, verify a release and roll back safely.
 ---
 
 Keep the control plane on a private network. The personal portal is the browser entry point for members. The documentation site is a separate static application and never needs controller credentials.
@@ -9,28 +9,10 @@ Keep the control plane on a private network. The personal portal is the browser 
 
 - **Controller and PostgreSQL** hold grants, task state, ownership and operation records. Configure a private placement inventory, authenticated worker links and distinct client identities.
 - **Compute hosts** run the worker agent and managed microVM images. Check that each selected host supports the managed file helper. The controller advertising `chunks-v1` confirms its API capability only.
-- **Executor** runs independently of the coding agent. It needs the reviewed archive, a persistent private journal and a dedicated service runner. Protect the journal across restarts.
+- **Compute launcher** connects an agent to its own leased machines without a task plan.
+- **Task executor** runs independently of the coding agent. It needs the reviewed archive, a persistent private journal and a dedicated service runner. Protect the journal across restarts.
 - **Submitter** connects a single coding agent to an approved plan through [MCP](/docs/agents/mcp).
 - **Portal** signs members in and requests their task history over private mutual TLS. Keep the controller API, worker gateway, database, storage and workstation console off public routes.
-
-## Approve one plan
-
-[Prepare the archive and print its plan](/docs/agents/projects). Review the scripts and artifact names. Add a stable `project` label to the printed metadata. Keep the revision, source hash, runner, steps, artifacts and plan digest intact.
-
-Set `CELLS_TASK_GRANTS` to the path of a private JSON array on the controller. Each entry associates a member principal (`owner`), a service submitter (`agent`), an expiration in Unix seconds (`expires_at`) and the reviewed `plan`. The controller validates the roster and plan on startup. Each agent and runner can belong to one grant. A member can have several agents.
-
-A grant is the whole scope of an agent's access.
-
-- The agent sees and submits only tasks for its owner and its one plan. It cannot read another project of the same owner.
-- A second project for the same member needs its own submitter, runner and executor directory.
-- After `expires_at` the agent loses access, queued tasks are cancelled and live output is withheld. A task already claimed can still finish and report.
-- The member keeps read access to past tasks.
-
-Approve a [service port](/docs/agents/projects#declare-a-service-port) only as a separate plan with its own grant and a short expiry. Check the single port in the printed plan. Remove that grant when the work ends. The earlier trial grant for port 8080 has been retired.
-
-For a [two-hour offline plan](/docs/agents/projects#allow-a-longer-offline-test), upgrade the controller, submitter and executor first. Verify `max_lease_seconds` is `7200` in the printed plan and that the grant covers queue time, execution and cleanup. Configure `CELLS_TASK_STEP_SECONDS` on the dedicated executor for the longest script. Leave time for the executor to observe the result before the [lease ends](/docs/reference/limits#time-budgets).
-
-Set the supervisor shutdown grace period to cover the entire lease plus cleanup and report delivery. Keep the executor credential valid through that window. Before downgrading, stop submissions, drain the queue and verify the executor has delivered its last report. Remove extended grants before starting an older controller. It will reject the whole grant file if it contains an unsupported field.
 
 ## Verify signed packages
 
@@ -50,6 +32,60 @@ python3 -B deploy/executor_release.py --mac-arm64 --stage "$STAGE" \
 ```
 
 A valid signature identifies the package. It does not authorize a task or prove what ran inside a Cell. Keep signing material out of every build context.
+
+## Bring up a private installation
+
+This procedure assumes access to the private pilot release bundles, a trusted signing authority, a private network and a PostgreSQL primary. The public sites contain no installation credentials. For an existing fleet, save the current image digests, configuration and roster before upgrading.
+
+1. **Prepare the hosts.** Verify Linux KVM support, architecture, CPU, memory and scratch capacity. Install the signed worker supervisor, link client and matching guest bundle. Keep new workers out of placement until local boot and cleanup checks pass.
+2. **Prepare storage.** Provision a private PostgreSQL ledger and a dedicated controller identity. Back up an existing ledger and [rehearse recovery](/docs/operators/management#rehearse-recovery). Run one active controller writer. A second scheduler can issue conflicting operations.
+3. **Enroll each worker.** Generate its key locally, verify the public key fingerprint independently and issue a distinct identity. Match its enrolled alias to the site inventory, including pool, architecture and trust. Give the worker only its own bundle and controller pins. The worker connects out to the private gateway over mutual TLS.
+4. **Deploy the controller** with the existing compatible roster before enabling new account fields. Verify the running digest and check `cells-ctl --json hosts` from an enrolled operator workstation. Confirm each expected host reports its own identity and capacity. Investigate missing hosts before enabling work.
+5. **Enable an agent** with the dedicated runner below. A task executor is optional for this workflow. [Approve a task plan](#approve-one-plan) only if you also want repeatable jobs.
+6. **Add the portal** after verifying the member mapping. Follow [identity and access](/docs/operators/identity) and test personal and fleet roles independently. Serve the website and guides as separate static exports.
+
+## Connect a compute runner
+
+Start with one isolated slot. This example shows two entries in the controller account map. Merge the approved entries into the existing roster. Provision distinct client identities separately.
+
+```json
+{
+  "member-demo": { "role": "member", "kind": "user", "quota": 0 },
+  "dev-agent": {
+    "role": "runner",
+    "kind": "service",
+    "quota": 1,
+    "compute_owner": "member-demo"
+  }
+}
+```
+
+- Check the loaded task grants as well as the account map. A compute runner must have no task grant. A bad mapping can prevent the controller from starting.
+- Link the runner only if the member should see **all** its assignments and usage. Reload the roster by restarting the controller. Check that the member sees this runner and a different member does not.
+- Register the [compute launcher](/docs/agents/compute#enable-it-as-an-operator) as a local stdio MCP server for the intended project. Use the absolute path to the verified binary with no arguments. Keep its journal private and persistent. Use a fresh agent session to check tool discovery and call `list_cells`.
+- Run [the first Cell walkthrough](/docs/first-cell). Confirm reconnect, the expected file contents, both removal fields and restored quota. Check that an unrelated runner cannot list or use the test Cell while it exists.
+- For personal inventory, allow only the authenticated `GET /api/workspace` route for that read. Verify the result through the member portal. Keep the controller endpoint private.
+
+Leave `compute_network` absent for isolation. To enable [public HTTPS](/docs/agents/compute#enable-public-https-access), deploy compatible workers and an expiring worker policy first. Only then add `"compute_network": "internet"` to a linked runner. This changes the default for AMD64 Ubuntu. Check an explicitly isolated launch separately. The experimental `project` approval is mutually exclusive with `internet`. [Repeated connections still need live verification](/docs/agents/compute#what-has-been-tested).
+
+## Approve one plan
+
+[Prepare the archive and print its plan](/docs/agents/projects). Review the scripts and artifact names. Add a stable `project` label to the printed metadata. Keep the revision, source hash, runner, steps, artifacts and plan digest intact.
+
+Set `CELLS_TASK_GRANTS` to the path of a private JSON array on the controller. Each entry associates a member principal (`owner`), a service submitter (`agent`), an expiration in Unix seconds (`expires_at`) and the reviewed `plan`. The controller validates the roster and plan on startup. Each agent and runner can belong to one grant. A member can have several agents.
+
+A task grant limits the submitter to one plan.
+
+- The agent sees and submits only tasks for its owner and its one plan. It cannot read another project of the same owner.
+- A second project for the same member needs its own submitter, runner and executor directory.
+- After `expires_at` the agent loses access, queued tasks are cancelled and live output is withheld. A task already claimed can still finish and report.
+- The member keeps read access to past tasks.
+
+Approve a [service port](/docs/agents/projects#declare-a-service-port) only as a separate plan with its own grant and a short expiry. Check the single port in the printed plan. Remove that grant when the work ends. The earlier trial grant for port 8080 has been retired.
+
+For a [two-hour offline plan](/docs/agents/projects#allow-a-longer-offline-test), upgrade the controller, submitter and executor first. Verify `max_lease_seconds` is `7200` in the printed plan and that the grant covers queue time, execution and cleanup. Configure `CELLS_TASK_STEP_SECONDS` on the dedicated executor for the longest script. Leave time for the executor to observe the result before the [lease ends](/docs/reference/limits#time-budgets).
+
+Set the supervisor shutdown grace period to cover the entire lease plus cleanup and report delivery. Keep the executor credential valid through that window. Before downgrading, stop submissions, drain the queue and verify the executor has delivered its last report. Remove extended grants before starting an older controller. It will reject the whole grant file if it contains an unsupported field.
 
 ## Place work
 
@@ -96,7 +132,7 @@ The list is empty while only offline plans are granted. An unexpected row means 
 
 ## Check a private rollout
 
-Use a disposable [fixture](/docs/agents/projects). Check that the approved submitter can run it, a second account cannot read it and the original owner can verify both output and deletion. Confirm that **Services** is empty for an offline plan. Test [sign-in and session isolation](/docs/operators/identity) privately before enabling browser traffic.
+For on-demand compute, verify [runner access and cleanup](#connect-a-compute-runner). For approved tasks, use a disposable [fixture](/docs/agents/projects). Check that the approved submitter can run it, a second account cannot read it and the original owner can verify both output and deletion. Confirm that **Services** is empty for an offline plan. Test [sign-in and session isolation](/docs/operators/identity) privately before enabling browser traffic.
 
 Back up PostgreSQL and protect executor files separately. Practice restoring the ledger and matching the original request IDs before enabling additional workloads.
 
@@ -105,3 +141,10 @@ Back up PostgreSQL and protect executor files separately. Practice restoring the
 Open **Administration** to see which hosts accept launches, what capacity is available in each pool and which leases end soon. Check **Needs attention** before placing work. Missing capacity data appears as unknown. Use **Activity** to follow individual operations.
 
 [My work](/docs/my-work) shows the member's own assignments. Link a dedicated compute runner only if the member should see all its sandbox assignments and quota usage. A task grant alone never creates a link. The workspace gives members no guest commands or file access.
+
+## Roll back a release
+
+1. Pause new launches and submissions. Preserve the current journals, roster and ledger. Drain affected workloads and confirm cleanup before switching to a release that cannot manage them.
+2. Disconnect project rules and release project and internet Cells before downgrading the clients, workers or controller. Check actual usage and outstanding requests in [fleet management](/docs/operators/management).
+3. If removing workspace support, withdraw its gateway route first and restore the previous portal. Revert the launcher before the controller. Restore a compatible roster and grant file before starting older binaries. Older versions can reject unknown fields at startup.
+4. Restore verified image digests and the corresponding worker and guest versions. Preserve ledger history. Check host admission, personal access, a denied cross-account read and a disposable Cell lifecycle before resuming normal use.

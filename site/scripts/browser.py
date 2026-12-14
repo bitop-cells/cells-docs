@@ -39,7 +39,11 @@ def serve(route):
 
 
 pages = re.findall(r"<loc>([^<]+)</loc>", (out / "sitemap.xml").read_text())
-assert site + "/docs/quickstart" in pages
+for route in (
+    "first-cell", "agents/apps", "agents/compute", "operators/deployment",
+    "operators/management", "quickstart",
+):
+    assert site + "/docs/" + route in pages, route
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome"))
     page = browser.new_page()
@@ -56,11 +60,22 @@ with sync_playwright() as pw:
                 "document.documentElement.scrollWidth <= window.innerWidth"
             ), (width, url)
         print(f"PASS {len(pages)} pages at {width}px")
-    page.goto(site + "/docs/quickstart", wait_until="networkidle")
+    page.goto(site, wait_until="networkidle")
+    for label, path in [
+        ("Launch your first Cell", "first-cell"),
+        ("Run an app", "agents/apps"),
+        ("Deploy Cells", "operators/deployment"),
+        ("Manage the fleet", "operators/management"),
+    ]:
+        expect(page.locator(".tracks a").filter(has_text=label)).to_have_attribute(
+            "href", "/docs/" + path
+        )
+    page.goto(site + "/docs/first-cell", wait_until="networkidle")
     page.keyboard.press("ControlOrMeta+k")
     dialog = page.get_by_role("dialog")
-    dialog.locator("input").first.fill("cleanup")
-    expect(dialog).to_contain_text(re.compile("cleanup", re.I))
+    for term in ("Manage the fleet", "Launch your first Cell", "cleanup"):
+        dialog.locator("input").first.fill(term)
+        expect(dialog).to_contain_text(re.compile(term, re.I))
     page.keyboard.press("Escape")
     expect(dialog).not_to_be_visible()
     browser.close()

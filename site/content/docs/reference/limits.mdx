@@ -1,6 +1,6 @@
 ---
 title: Usage and limits
-description: Size a controller-managed task and check its placement, quota, runtime and reporting limits.
+description: Choose resources for a Cell and check compute, network, transfer and task limits.
 ---
 
 ## Machine sizes
@@ -20,7 +20,7 @@ The controller chooses the host. A task request carries only a class, image and 
 
 - Tasks run on private AMD64 hosts with networking disabled. This is the default for every request, including a [placement preview](/docs/agents/mcp#preview-placement).
 - A submitter cannot name a host, pool or architecture.
-- ARM64 capacity is opt-in. An operator must request the architecture explicitly outside the task tools. Naming a pool or a host is not enough.
+- ARM64 capacity is opt-in. Use `arch` set to `arm64` in `create_cell` on a fleet with ARM64 capacity. Task submitters cannot request ARM64. Naming a pool or a host is not enough.
 - ARM64 Cells are offline only. The controller rejects any other network mode there, so a [service plan](/docs/networking) and [public HTTPS access](/docs/agents/compute#public-https-access) always land on AMD64.
 - A request that matches no host is refused. It never falls back to another site.
 
@@ -35,11 +35,11 @@ Each executor has an allocation quota set by the operator. Members and submittin
 - Verified deletion releases the allocation. A timeout alone never does.
 - An unconfirmed cleanup holds its allocation and blocks that executor's next claim until an operator reconciles it.
 
-A dedicated on-demand runner has its own quota of 1 to 8 Cells. Every Cell it launched counts until deletion is verified, including stopped ones. See [agent compute](/docs/agents/compute#quota). My work shows tasks and results, not quota. Ask your operator if submissions stay queued or a preview returns `quota_exceeded`.
+A dedicated on-demand runner has its own quota of 1 to 8 Cells. Every Cell it launched counts until deletion is verified, including stopped ones. See [agent compute](/docs/agents/compute#quota). [My work](/docs/my-work#check-quota) shows quota usage for linked compute runners. Task executor capacity is separate. Ask your operator if submissions stay queued or a preview returns `quota_exceeded`.
 
 ## Time budgets
 
-The standard `ttl` is 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. **Scripts have ten seconds by default.** A longer lease alone does not increase that limit.
+The standard `ttl` is 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. For interactive work, `exec_cell` has a ten-second limit. Use [background processes](/docs/agents/compute#keep-working-between-calls) for longer commands on Ubuntu. **Task scripts have ten seconds by default.** A longer lease alone does not increase that limit.
 
 A dedicated task executor can allow longer steps. The operator sets `CELLS_TASK_STEP_SECONDS` to 11–3,600 seconds on the worker. This applies only to controller-managed tasks with leases of at least 45 seconds. Shorter leases and the local project tool keep the ten-second limit.
 

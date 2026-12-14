@@ -1,9 +1,15 @@
 # Bitop Cells
 
-A virtualization control plane for coding agents. An agent requests a **Cell**:
-an isolated environment with a resource budget, an owner and an expiration time.
-The agent can finish its task without receiving host credentials or managing a
-VM's internals. Operators can see what is running, why, and for whom.
+Bitop Cells is a private cloud for coding agents. A local agent can launch a
+leased Linux VM, run services, exchange files and reconnect by Cell ID.
+An approved task is a separate workflow for repeatable checks.
+
+- **Use a Cell** with the [first launch guide](https://docs.cells.bitop.dev/docs/first-cell)
+  and [application walkthrough](https://docs.cells.bitop.dev/docs/agents/apps).
+- **Deploy the platform** with the [control plane](CONTROL-PLANE.md),
+  [worker enrollment](ENROLLMENT.md) and [portal](REMOTE.md) guides.
+- **Manage the fleet** with the [operations guide](FLEET.md#operations-and-recovery)
+  and [verification records](VERIFICATION.md).
 
 The [Fumadocs site](site/README.md) contains the public guides for developers,
 agents and operators. Build and publish from `site/` only. The engineering

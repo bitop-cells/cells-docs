@@ -3,7 +3,7 @@ title: On-demand agent compute
 description: Let a local coding agent launch, use, stop and delete its own Cell. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or same-worker project connections on separately approved runners.
 ---
 
-Controller-managed [tasks](/docs/quickstart) run an approved plan and keep the history for you. On-demand compute is the other way to use a Cell. Your local agent launches one leased machine, runs shell commands in it across several tool calls and deletes it when finished. No project plan, digest or task ID is involved.
+Start with [your first Cell](/docs/first-cell) for a guided launch, or use this page as a tool reference. Your local agent launches one leased machine, runs shell commands in it across several tool calls and deletes it when finished. No project plan, digest or task ID is involved.
 
 > **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) or [project connections](#connect-project-members) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
 
@@ -28,10 +28,12 @@ Pick a class and override memory or disk only when you need a smaller or interme
 
 ## Enable it as an operator
 
+First [provision the runner and verify the controller](/docs/operators/deployment#connect-a-compute-runner). Use a signed compute client or build with `cargo build --release --locked --features sandbox` in the `cells-mcp` checkout with the matching `cells-core` sibling.
+
 Compute mode is a separate launcher. Keep it apart from the [task submitter](/docs/agents/mcp) and from any executor.
 
 1. Provision a **dedicated service runner** for the agent. It must have no task grant, support chunked file transfer and have a per-runner quota of 1 to 8 Cells. Use a runner that nothing else shares.
-2. Build `cells-mcp` with the `sandbox` feature and register it only for the intended project. The controller must be recent enough to let that runner list its own recorded Cells. The launcher checks this at startup and refuses to start against a controller that cannot.
+2. Register the compute binary as a local stdio server without arguments for the intended project only. The controller must be recent enough to let that runner list its own recorded Cells. The launcher checks this at startup and refuses to start against a controller that cannot.
 3. Set the runner variables you use for other launchers, plus `CELLS_COMPUTE_DIR` set to a fresh absolute directory with mode `0700` outside the checkout. Leave the task, project, probe, workspace and single-sandbox settings unset.
 
 ```sh
@@ -54,7 +56,7 @@ The compute launcher includes [placement preview](/docs/agents/mcp#preview-place
 | `list_cells` | Lists the Cells recorded for this runner. Read-only. |
 | `list_projects`, `set_project` | Read or replace [project membership](#group-cells-by-project) on a runner linked to a member account. |
 | `connect_project`, `disconnect_project` | Open or withdraw a [leased connection](#connect-project-members) between members on a runner approved for project networking. |
-| `create_cell` | Launches one Cell, isolated or with public HTTPS access. |
+| `create_cell` | Launches one Cell using the selected network profile. |
 | `sandbox_status` | Returns one Cell's state, network mode, current generation and expiry. |
 | `exec_cell` | Runs one shell command in `/work`. |
 | `upload_file` | Writes a new UTF-8 file in `/work`. |
@@ -196,7 +198,7 @@ Use `inspect_cell` to check CPU count, memory, disk space and up to 24 process n
 
 ### Run an app and its database in one Cell
 
-The simplest way to test an application with PostgreSQL is to run both in one Ubuntu Cell. This works on any compute runner, including an isolated one. Bring PostgreSQL and your code into the guest like any other dependency, for example with [chunked transfers](#transfer-larger-files).
+Follow the [app walkthrough](/docs/agents/apps) to run an HTTP server and test a database connection in one Ubuntu Cell. This works on any compute runner, including an isolated one. Bring PostgreSQL and your code into the guest like any other dependency, for example with [chunked transfers](#transfer-larger-files).
 
 1. Start the database and then the app with `start_process`. Have each listen on `127.0.0.1` inside the guest.
 2. Use `check_port` to confirm both ports accept connections.
@@ -231,7 +233,7 @@ This packs tracked files at a clean Git HEAD. Omit `--git` for an ordinary direc
 
 The `generation` counts how many times the guest has booted. A new Cell starts at 1. `stop_cell` asks managed Ubuntu jobs to exit and keeps the disk under the original lease. If other processes keep the guest busy, the stop can be refused even after managed jobs have ended. Check status and end detached jobs before trying again. `start_cell` boots the same Cell again with the next generation and **does not extend the expiry**.
 
-A Cell keeps its network mode across restarts. Starting a stopped Cell with public HTTPS access requires current approval for the runner.
+A Cell keeps its network mode across restarts. Starting a stopped internet or project Cell requires the corresponding current approval for the runner.
 
 Commands, uploads and downloads must name the current generation of a running Cell. A stale generation, or a stopped Cell, is refused. Read `sandbox_status` before acting after a restart, and use the generation in its reply. A stopped Cell still holds its quota.
 
@@ -284,7 +286,7 @@ With a quota of 1, delete or let the current Cell end before launching another. 
 
 ## Networking
 
-A Cell is isolated by default. It has loopback only, with no outbound route, no inbound route and no general agent networking. The agent cannot open a port to the outside, choose a host or publish a preview link. [Placement preview](/docs/agents/mcp#preview-placement) always stays offline.
+An isolated Cell has loopback only. Request `isolated` explicitly when you need this guarantee. On a runner approved for public HTTPS, AMD64 Ubuntu defaults to `internet`. The agent cannot open a port to the outside, choose a host or publish a preview link. [Placement preview](/docs/agents/mcp#preview-placement) always stays offline.
 
 The [one-use service request](/docs/networking) belongs to approved task plans only. It does not apply to on-demand Cells.
 

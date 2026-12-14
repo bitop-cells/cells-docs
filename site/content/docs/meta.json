@@ -1,13 +1,13 @@
 {
   "pages": [
     "---Get started---",
-    "index", "quickstart", "my-work",
-    "---Agents---",
-    "agents/compute", "agents/mcp", "agents/projects",
-    "---Tasks---",
-    "tasks/lifecycle", "tasks/recovery", "networking",
+    "index", "first-cell", "my-work",
+    "---Agent compute---",
+    "agents/compute", "agents/apps", "networking",
     "---Operators---",
-    "operators/deployment", "operators/identity",
+    "operators/deployment", "operators/identity", "operators/management",
+    "---Approved tasks---",
+    "quickstart", "agents/mcp", "agents/projects", "tasks/lifecycle", "tasks/recovery",
     "---Reference---",
     "reference/limits"
   ]

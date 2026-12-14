@@ -1,0 +1,70 @@
+---
+title: Manage the fleet
+description: Check host health and quotas, investigate uncertain operations, drain a worker and verify recovery after maintenance.
+---
+
+Use **Administration** for fleet decisions. Use [My work](/docs/my-work) to see a member's assignments. Only a platform administrator can drain and resume hosts in the portal. The examples below use an enrolled operator CLI in controller mode on a trusted workstation. Keep that identity separate from the agent launcher.
+
+## Check capacity before placing work
+
+Open **Overview** and check **Needs attention**, **Host availability** and **Capacity by pool**. For the same investigation from the CLI, run these read-only commands.
+
+```sh
+cells-ctl --json hosts
+cells-ctl --json overview
+```
+
+Check that the intended worker is reachable, accepting work and has enough free CPU, memory and scratch disk. A draining host can still have running Cells. Treat an unknown reading as missing information. Confirm the host link and inventory before using that capacity.
+
+For a single assignment, copy the Cell ID from the console. Set `CELL_ID` to that value on the operator workstation.
+
+```sh
+cells-ctl --json status "$CELL_ID"
+```
+
+Compare state, generation and expiry with the agent's `sandbox_status` result. Stop retains the disk and quota. Restart advances the generation and keeps the original expiry. Deletion removes the disk permanently. Save required files first.
+
+## Reconcile an uncertain operation
+
+1. Preserve the runner journal, original launch request ID, Cell ID if known, and time of the request. Ask the agent to filter `list_cells` by the original `request_id`. Keep the original runner identity.
+2. Find the matching operation in **Activity**. Use its controller operation ID for the lookup below. The launcher derives a separate key from the agent's request ID.
+3. Compare the recorded operation with the current host inventory. A missing assignment alone cannot prove a launch failed. A successful command dispatch can still have a nonzero guest exit code.
+
+```sh
+cells-ctl --json operation "$OPERATION_ID"
+cells-ctl --json events
+```
+
+For deletion, verify both disk and unit removal and check that the reservation has been released. If the host is unavailable or the evidence disagrees, keep the reservation and restore contact before deciding what to do. Never rerun an uncertain write under a fresh key. For an executor claim, use [task recovery](/docs/tasks/recovery).
+
+## Diagnose common problems
+
+| Symptom | Next check |
+| --- | --- |
+| Quota full but no running VM | Count stopped Cells. Compare **Agents** usage with assignments, then reconcile pending launches or deletions. |
+| No eligible host | Check the requested architecture, network approval, host admission and available resources. Preview only covers standard offline AMD64 placement. |
+| Missing workspace assignments | Check the runner's member link, the signed-in account and the workspace read route. Test with a second member to verify separation. |
+| Stale generation | Read live status again. Confirm that the current boot is the one you intend to change. |
+| HTTPS request fails | Check the guest proxy, public hostname, port 443 and remaining worker policy lifetime. See [network limits](/docs/reference/limits#public-https-access). |
+| Service missing in **Services** | Check the [task grant and expiry](/docs/operators/deployment#review-services). This table does not list arbitrary processes or compute project connections. |
+
+## Maintain a worker
+
+Choose one worker and set `HOST_ALIAS` to its enrolled alias. Record its initial admission state. Coordinate with the people using its Cells before maintenance.
+
+1. For an accepting worker, choose **Drain** or run `cells-ctl host drain "$HOST_ALIAS"`. Confirm the state change in **Hosts**. Drain prevents new placements and starts. Existing workloads continue.
+2. Wait for owners to finish or arrange a planned shutdown. Check for stopped disks, active operations and unconfirmed cleanup before changing the worker. Never treat an unreachable host as empty.
+3. Verify the replacement bundle and guest image against the approved release. Check the worker link, inventory, available storage and policy expiry after maintenance.
+4. If you drained the worker for this change and the checks pass, choose **Resume** or run `cells-ctl host resume "$HOST_ALIAS"`. Confirm it accepts placements. Leave a previously drained worker drained.
+
+## Change or withdraw access
+
+Before reassigning a runner, have the current owner disconnect project rules, remove membership and release the Cells. Every launcher with the same runner identity can control its assignments. A lower quota limits future allocations and does not evict current ones.
+
+Removing a network approval blocks new use after the controller reloads its roster. Existing connections can survive that change. For immediate cutoff, stop the affected guest or withdraw the corresponding worker policy after checking which other guests share it. Verify the cutoff and reconcile cleanup. See [deployment rollback](/docs/operators/deployment#roll-back-a-release) and [browser access revocation](/docs/operators/identity#sign-out-and-revoke-access).
+
+## Rehearse recovery
+
+Back up the controller ledger and protect executor and launcher journals separately. Restore a backup into an isolated database with no worker links. Compare known operation IDs, ownership, assignments, project membership and cleanup records with the backup checkpoint. A ledger restore cannot recover a deleted guest disk.
+
+Before resuming work after an outage, confirm there is only one active controller writer. Reconnect the enrolled workers, compare their current inventory with recorded assignments and resolve uncertain operations. Check an authorized lookup and a denied lookup from a separate account before reopening access.

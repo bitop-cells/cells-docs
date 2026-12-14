@@ -1,0 +1,55 @@
+---
+title: Run an app in a Cell
+description: Deploy a test build in an Ubuntu Cell, check its HTTP response, connect to a local database and recover the logs.
+---
+
+Start with one Ubuntu Cell for the web server, API and database. They can use loopback even when the Cell is isolated. The developer's laptop has its own loopback address. Run the client **inside the guest** through the agent.
+
+## Prepare the guest
+
+Follow [Launch your first Cell](/docs/first-cell) through step 2. Choose `micro` for more disk and memory. Check the remaining lease with `sandbox_status`. Keep the current Cell ID and generation for every call below.
+
+This example uses Python 3 and curl. Check for them in the guest with `exec_cell` before starting.
+
+```sh
+command -v python3 && command -v curl
+```
+
+If either is missing, supply compatible dependencies through [file transfers](/docs/agents/compute#transfer-larger-files) or use an approved Ubuntu Cell with [public HTTPS access](/docs/agents/compute#public-https-access). The image does not guarantee your application dependencies. Changing network mode requires another launch.
+
+## Start and test a service
+
+1. Use `exec_cell` with a fresh command ID to run `mkdir demo && printf 'ready\n' > demo/index.html` in a fresh workspace.
+2. Give `start_process` a fresh process ID such as `web-demo` and this command. Run the server in the foreground so the supervisor can track it.
+
+```sh
+exec python3 -m http.server 3000 --bind 127.0.0.1 --directory /work/demo
+```
+
+3. Call `check_port` with port `3000`. When it opens, use `exec_cell` with another command ID to test the response.
+
+```sh
+curl --noproxy '*' --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/
+```
+
+Expect exit code 0 and `ready`. If the port stays closed, call `read_process` for `web-demo` and inspect stderr. If the port opens but the response is wrong, check the directory and request path. This test creates no public URL.
+
+## Use your own build
+
+Pack a clean Git revision on your machine, [upload and verify the archive](/docs/agents/compute#transfer-larger-files), then extract it into a new directory in the guest. Use `start_process` for a build that needs more than ten seconds. Read the final exit code before starting the server. Give each service a different process ID and port.
+
+For an app that uses PostgreSQL, supply the database binaries and initialize a disposable cluster under a non-root account. Start the server as that account on guest loopback. Configure the API with host `127.0.0.1`, port `5432` and a test database role. Keep production data and credentials out of the guest.
+
+After `check_port` succeeds, use a configured test client to check the database itself. For example, if the database is `demo` and the role is `app`, run this inside the guest with `exec_cell`.
+
+```sh
+psql -X -w -h 127.0.0.1 -p 5432 -U app -d demo -Atc 'SELECT 1'
+```
+
+Expect `1`. If authentication fails, check the test role and its local access rules. Then exercise an API route that reads a known row. A TCP check alone cannot verify a query. Separate VMs need [experimental project networking](/docs/agents/compute#connect-project-members).
+
+## Return and clean up
+
+Save the Cell ID, generation, process IDs and output offsets. After reconnecting, confirm the same boot with `sandbox_status`, then continue [reading output](/docs/agents/compute#keep-working-between-calls). A reboot ends processes. It keeps the disk and original expiry.
+
+Download the files you need before the lease ends. Shut down the app before the database. Use the database's own shutdown command to let it flush writes. For the sample server, call `stop_process` with process ID `web-demo` and a fresh command ID, then verify the final state with `read_process`. [Delete the Cell](/docs/agents/compute#delete-when-finished) and verify both cleanup fields.

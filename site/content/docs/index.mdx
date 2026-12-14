@@ -1,33 +1,38 @@
 ---
 title: How Cells works
-description: A Cell is a disposable microVM. A task is the record of what your agent asked it to do.
+description: Give a coding agent a temporary Linux machine, follow its work and manage the private cloud that runs it.
 ---
 
-A Cell is a private Linux microVM with 1 vCPU. It has no network access unless an operator approves a specific option. There are two ways for a coding agent to use one.
+A **Cell** is a Linux microVM your coding agent can use across many tool calls. The agent runs on your computer. Its commands run inside the Cell. You can close the chat, come back and keep working with the same files and processes until the lease ends.
 
-- **On-demand compute (opt-in pilot).** A local agent launches its own leased Cell, runs commands in it over several tool calls and deletes it. An operator must enable this separately for a dedicated, trusted runner with a compatible controller and launcher. It is not on by default. [Read the agent compute guide](/docs/agents/compute).
-- **Controller-managed tasks (supported).** Your agent submits an approved project. An executor runs it and the controller keeps the history, so you can close the chat, return later and see both the test result and whether Cells removed the environment.
-
-The rest of this page covers tasks.
-
-## From a request to a result
-
-1. **An operator prepares a project.** They choose a Git revision, include the files needed offline and approve an ordered set of scripts and expected outputs. A digest identifies this exact plan.
-2. **Your agent submits a task.** It checks the plan and chooses a machine size, image and lease. The controller records the request under a task ID that your agent saves.
-3. **An executor runs the plan.** It claims the task, launches a Cell on a private host, transfers the project and runs the scripts. It collects the declared files and requests deletion of the Cell.
-4. **You review the evidence.** Your agent can read the result by task ID. Your personal workspace shows the event timeline, log excerpts, result files and cleanup status.
-
-This guide covers controller-managed tasks. The controller keeps their history independently of your agent session. An executor must stay available to run the work.
+**Start with [your first Cell](/docs/first-cell)** to run a command, reconnect and verify deletion. Bitop Cells is a private pilot. Your operator needs to enable the compute tools for your agent first.
 
 ## Choose your next step
 
-- **I want my local agent to launch its own machine.** [Read the agent compute guide](/docs/agents/compute) for the opt-in pilot.
-- **I have an agent and an approved project.** [Run your first task](/docs/quickstart).
-- **I want to see what happened.** [Find a task in My work](/docs/my-work).
-- **I connect coding agents.** [Configure the MCP submitter](/docs/agents/mcp).
-- **My check needs a running server.** [Read the private networking guide](/docs/networking).
-- **I manage the service.** [Review the private deployment](/docs/operators/deployment) and [identity model](/docs/operators/identity).
+| Goal | Where to start |
+| --- | --- |
+| Run code, move files or keep a shell open | [Agent compute tools](/docs/agents/compute) |
+| Test an app and a database together | [Run an app in a Cell](/docs/agents/apps) |
+| Find a machine or check your agent's quota | [My work](/docs/my-work) |
+| Fetch dependencies or connect services | [Networking](/docs/networking) |
+| Set up a private cloud and onboard an agent | [Deployment](/docs/operators/deployment) and [identity](/docs/operators/identity) |
+| Investigate an allocation or maintain a host | [Manage the fleet](/docs/operators/management) |
+| Run the same reviewed check on a pinned revision | [Run your first task](/docs/quickstart) |
+
+## Who controls the machine?
+
+Your agent calls a local MCP launcher. The launcher authenticates as a **runner**, the service identity that owns the Cell. The controller checks the runner's permissions and quota, selects a worker and records the assignment. The worker boots the VM and enforces its expiry. Host credentials stay outside the guest.
+
+An operator can link a runner to a member account. The member sees that runner's assignments in **My work**. **Administration** is a separate view for people who operate the fleet. A map line shows ownership. It grants no network access.
 
 ## What fits in a Cell?
 
-Try a short, offline test that writes a small report. Scripts have ten seconds by default. Include fixtures and dependencies in the project. Tasks and on-demand Cells run without network access by default. A task can read one private service only if an operator approves a [one-use service plan](/docs/networking). An on-demand Cell can reach public HTTPS hosts only on a runner approved for [public HTTPS access](/docs/agents/compute#public-https-access). If your check needs to fetch packages or run a long compilation, review the [execution limits](/docs/reference/limits) before preparing it.
+An agent gets one vCPU, up to 1 GiB of memory and up to 4 GiB of scratch disk for 15 seconds to one hour. Use an isolated Cell for local tests. An approved runner can also fetch public HTTPS dependencies on AMD64 Ubuntu. Check the [limits](/docs/reference/limits) before loading a large project.
+
+A **compute project** groups named Cells. For now, run an application and its database together on one Cell. [Private project connections](/docs/agents/compute#what-has-been-tested) are an experimental feature with separate approval.
+
+## From a request to a result
+
+For interactive work, the agent chooses each next command from the previous result. Download anything you need before deletion or expiry. Stopping retains the disk but leaves the original deadline in place.
+
+For repeatable work, an operator can [prepare a task plan](/docs/agents/projects). The [task submitter](/docs/agents/mcp) sends the plan digest and a task ID. A separate executor runs the approved scripts, collects the declared results and requests deletion. Return by **task ID** to check the [result and cleanup](/docs/tasks/lifecycle) even after the Cell is gone.

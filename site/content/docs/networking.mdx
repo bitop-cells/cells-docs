@@ -3,9 +3,13 @@ title: Private networking
 description: What a Cell can reach, the bounded ways to read a service inside it and what stays closed.
 ---
 
-Tasks start with networking disabled. The pilot opens a connection only through a reviewed, time-limited permission. Nothing in this guide creates a public route to a Cell, and no inbound port is ever opened.
+For an app and its database, start with [one Cell and guest loopback](/docs/agents/apps). Choose a network profile at launch. None of these options publishes a URL or opens a port on the developer's machine.
 
-This guide covers controller-managed tasks and three operator commands. An agent controls none of the operator commands. Operator-managed development Cells follow separate policies.
+- **Isolated.** Request `isolated` to keep traffic inside the guest. The reply reports `none`.
+- **Public HTTPS.** On approved runners, AMD64 Ubuntu defaults to `internet`. Use the [guest proxy](/docs/agents/compute#how-the-access-works) to reach public IPv4 destinations on port 443.
+- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. The [same-worker trial](/docs/agents/compute#what-has-been-tested) verified one TCP response. A second connection timed out.
+
+A runner can have only one network approval. Approved task plans and the operator's local preview commands have separate rules.
 
 ## What is available
 
@@ -169,4 +173,4 @@ Members see task results in [My work](/docs/my-work). Service responses go only 
 - Plain HTTP, other ports or IPv6 from an on-demand Cell.
 - Full traffic history and bandwidth monitoring.
 
-Plan checks that need these as offline tasks for now.
+For a check that needs several local services, [run them together in one Cell](/docs/agents/apps).

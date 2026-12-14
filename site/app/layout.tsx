@@ -6,7 +6,7 @@ import './global.css';
 export const metadata: Metadata = {
   metadataBase: new URL(site.docs),
   title: { template: '%s · Bitop Cells docs', default: 'Bitop Cells documentation' },
-  description: 'Run approved projects in disposable microVMs, review your agent’s results and operate a private Cells deployment.',
+  description: 'Launch a Linux VM from your coding agent, test an app, manage assignments and operate a private Cells cloud.',
   icons: { icon: ['/favicon.ico', '/favicon.svg'], apple: '/apple-touch-icon.png' },
   openGraph: { type: 'website', siteName: 'Bitop Cells docs', images: ['/og.png'] },
 };

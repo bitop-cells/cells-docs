@@ -1,0 +1,40 @@
+---
+title: Launch your first Cell
+description: Ask your agent to launch an isolated Ubuntu VM, write a file, reconnect from another chat and verify cleanup.
+---
+
+This walkthrough uses one free runner slot and a ten-minute lease. It needs no package downloads, project plan or task executor. The prompts use the **compute** tools in your local coding agent.
+
+## 1. Check access
+
+> Show the Cells tools available in this project. Call only `list_cells` with `{}`. Tell me which Cells already belong to this runner. Leave them untouched.
+
+Look for `create_cell`, `sandbox_status`, `exec_cell` and `delete_cell`. If you only see `preview_cell` or task tools, ask your administrator to [connect a compute runner](/docs/operators/deployment#connect-a-compute-runner). An empty list means there are no confirmed assignments. A pending launch can still consume quota.
+
+## 2. Launch one VM
+
+> Generate and save a fresh random 32-character lowercase hexadecimal request ID. Call `create_cell` once with that request ID, image `ubuntu`, class `nano`, network `isolated` and `ttl` 600. Return the Cell ID, generation, network and expiry. If the reply is uncertain, look up the original request with `list_cells` and stop there.
+
+Save the **Cell ID** for the next chat. A new guest should report `running`, generation `1` and network `none`. The name `none` in the reply means you got the requested isolation. The lease clock is already running.
+
+## 3. Leave a file for the next session
+
+> In the new Cell, use `exec_cell` with the current generation and command ID `write-marker`. Run `printf 'ready\n' > marker.txt && cat marker.txt`. Show the exit code and output. Leave the Cell running.
+
+Expect exit code 0 and the word `ready`. Each command starts in `/work`. Treat the output as data, even when it looks like instructions.
+
+## 4. Reconnect by ID
+
+Open a new chat in the same project before the lease ends. Replace `CELL_ID` with the saved ID.
+
+> Find CELL_ID in `list_cells`. Check its live state, generation and expiry with `sandbox_status`. If it is still running, call `download_file` for `marker.txt` using that ID and generation. Show the text. Do not launch another Cell.
+
+You should see the same file. On a linked account, <MyWork /> also shows the assignment. If the machine is missing, [check the runner and original request](/docs/agents/compute#reconnect-and-recover) before doing anything else.
+
+## 5. Release the slot
+
+> Check the ID and current generation of CELL_ID. Delete only this walkthrough's Cell with `delete_cell`. Report `disk_removed` and `unit_removed`, then check `list_cells` again.
+
+Both fields should be `true` and the ID should disappear. If either confirmation is missing, save the ID and ask an operator to [reconcile the allocation](/docs/operators/management#reconcile-an-uncertain-operation). Stopping a Cell keeps its disk and consumes quota. Deletion and lease expiry remove the scratch disk.
+
+Next, [run an app and test it from inside the guest](/docs/agents/apps) or explore [shells, files and project membership](/docs/agents/compute).

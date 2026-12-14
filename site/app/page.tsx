@@ -6,16 +6,16 @@ import { baseOptions } from '@/lib/layout.shared';
 export const metadata = { alternates: { canonical: '/' } };
 
 const tracks = [
-  { title: 'Give an agent its own Cell', icon: Cpu, path: '/docs/agents/compute',
-    summary: 'Opt-in pilot. A local agent launches, uses and deletes an offline 1 vCPU Cell on demand. It needs a dedicated trusted runner and a compatible controller and launcher.' },
-  { title: 'Submit a task', icon: Terminal, path: '/docs/quickstart',
-    summary: 'Walk your agent through its first run, from plan digest to verified cleanup.' },
-  { title: 'Review results', icon: FileCheck2, path: '/docs/my-work',
-    summary: 'Find a task in My work, inspect the last lines of a log and save a text result.' },
-  { title: 'Connect an agent', icon: Blocks, path: '/docs/agents/mcp',
-    summary: 'Configure the MCP submitter and check inputs for all five task tools.' },
-  { title: 'Operate Cells', icon: Server, path: '/docs/operators/deployment',
-    summary: 'Prepare a private executor, approve a project and map a personal account.' },
+  { title: 'Launch your first Cell', icon: Cpu, path: '/docs/first-cell',
+    summary: 'Ask your coding agent to launch a Linux VM, write a file, reconnect from another chat and verify deletion.' },
+  { title: 'Run an app', icon: Terminal, path: '/docs/agents/apps',
+    summary: 'Start a server, check its response and connect an API to a database inside one Cell.' },
+  { title: 'Find your machines', icon: FileCheck2, path: '/docs/my-work',
+    summary: 'Check assignments and quota in My work, then ask your agent for live status.' },
+  { title: 'Deploy Cells', icon: Blocks, path: '/docs/operators/deployment',
+    summary: 'Verify releases, enroll workers and connect a dedicated compute runner.' },
+  { title: 'Manage the fleet', icon: Server, path: '/docs/operators/management',
+    summary: 'Check capacity, drain a host and investigate uncertain operations.' },
 ];
 
 export default function Page() {
@@ -25,7 +25,7 @@ export default function Page() {
         <header>
           <p className="eyebrow">Documentation</p>
           <h1>Bitop Cells</h1>
-          <p>Give a local agent its own disposable microVM, or hand it an approved project to run. Follow supported tasks and check the results from your own workspace.</p>
+          <p>A private cloud for coding agents. Launch a machine on demand, keep services running between calls or submit a repeatable task.</p>
           <Link href="/docs">How Cells works <ArrowRight size={17} /></Link>
         </header>
         <section className="tracks" aria-label="Guides">
@@ -39,8 +39,9 @@ export default function Page() {
           ))}
         </section>
         <nav aria-label="Reference" className="reference">
-          <Link href="/docs/tasks/lifecycle">Task states</Link>
-          <Link href="/docs/tasks/recovery">Troubleshooting</Link>
+          <Link href="/docs/agents/compute">Compute tools</Link>
+          <Link href="/docs/networking">Networking</Link>
+          <Link href="/docs/quickstart">Task quickstart</Link>
           <Link href="/docs/reference/limits">Resource limits</Link>
         </nav>
       </main>
