@@ -114,3 +114,34 @@ unneeded edits, elapsed time and any human intervention. Remove a rule
 that adds cost without improving results. Use the seeded defects above to
 evaluate checks themselves. Human review still owns product intent, UX,
 authorization changes and rollout decisions.
+
+## Private service diagnostic
+
+The full sibling check includes the [disposable identity and release
+tests](tests/test_private_service.py), using cryptography 50.0.1. The core
+suite checks DNS and HTTP decisions on loopback, with a different
+CA-valid client, changed action, withdrawn assignment, expired grant
+and cancellation during a request. These checks need no homelab access.
+
+The [live diagnostic](tests/private_service.py) requires separate approval.
+Use the operator Mac and matching core and runtime checkouts. Verify that
+the workers have no other work and that TCP port 8080 is free. The probe
+accepts only the signed Linux AMD64 runtime example, verified against both
+local release keys. Run with `--live same` on worker 01 first. After
+confirming cleanup, use `--live cross` for worker 01 to 02. Supply
+`--binary PATH --release PATH` for the binary and detached JSON release.
+
+The operator supplies synthetic task IDs and a project pinned to the probe
+digest. These are disposable operator Cells. The controller does not issue
+the service grant. Guest DNS and HTTP listeners run inside the source
+Cell's TAP namespace. An authenticated relay carries a fixed request and
+one boolean. Only the known marker can reach the client. The destination
+checks the same grant before and after reading its guest.
+
+The grant lasts 120 seconds. Each service role stops within 140 seconds,
+and a separate transient systemd unit owns the private runtime directory
+for up to 180 seconds. The Cell leases last 210 seconds. On interruption,
+check both hosts for remaining `cells-svc-*` units and runtime directories.
+Match exact names to the run before intervening. Verify disk and unit
+removal, an empty assignment ledger and no remaining listeners. Do not
+retry a launch whose outcome is unknown.
