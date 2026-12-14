@@ -7,19 +7,60 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Interactive terminal RC34
+
+Two isolated Linux tests ran against the existing guest request handler in
+a disposable copy of the runtime. A shell opened at 24 rows by 80 columns
+and accepted Ctrl-C during a foreground command. It accepted the next
+command and closed. A second open and incorrect session key were denied.
+
+The current handler rejects resize. Moving the last activity time back
+121 seconds showed that the shell stays alive until another request
+arrives. Next, verify idle teardown with no traffic, resizing and process
+cleanup, then recovery after a lost reply without duplicate input.
+These checks have yet to run through the agent and controller. The guest
+test used a real Linux PTY inside a network-disabled container without
+Firecracker or a live worker.
+
 ## File sync RC33
 
-Planned acceptance checks for the foreground client follow.
+On December 14, all 30 checks in `cells-web/check stack` passed. With a
+fresh dedicated runner, the local sync command used the real MCP binary,
+encrypted controller, PostgreSQL and authenticated worker link. The
+supervisor was simulated. The guest ran in a network-disabled container.
+No live VM, runner policy change or new host access was needed.
 
-- Require an explicit root and file selection. Refuse credential paths,
-  links, special files, traversal and changes to a parent during a read.
-- Copy empty, nested and binary files. Detect same-size edits by content.
-  Check that unchanged files cause no uploads and renames preserve the
-  previous destination. Preserve concurrent guest edits.
-- Stop on cancellation, a changed generation, lost ownership, lease expiry
-  or an uncertain write. Test exact byte, time and operation limits.
-- Exercise the flow through the existing encrypted compute stack with
-  disposable files. Keep host paths out of the agent tool surface.
+- A 60,000-byte binary file and an empty file arrived in two separate
+  versions. A same-size edit with its original modification time triggered
+  the second copy. Unchanged polls wrote nothing. An unselected file stayed
+  local. A guest edit blocked the third copy. The prior versions survived.
+- A different runner and a stale generation could not upload. Teardown left
+  zero assignments and no unreleased ownership. The same stack verified
+  member visibility over 20 workspace reads, including a restart, and
+  distinguished zero open streams from unknown counts after withdrawal.
+- Local tests covered descriptor-relative reads, denied paths and links,
+  replaced parents, cancelled writes, uncertain replies, time and byte
+  budgets, and child process cleanup. Two matching scans are required for
+  each publication. No new upload starts in the last two seconds.
+- Separate Linux container tests exercised the Bash commands used by
+  Ubuntu. A hard link, symbolic link, FIFO, additional directory, modified
+  file or existing destination blocked publication. All six cases passed.
+- Run `./check` in `cells-mcp` for unit and signing tests and
+  `./check stack` in `cells-web` with the stack prerequisites below.
+  The signatures bind the four source modules and the exact commit to a
+  deterministic Python archive. Verify both signatures before use.
+
+The RC33 archive was built from `cells-mcp` revision `c3eef10` and signed
+with Ed25519 and ML-DSA-65. The packaged client ran the same encrypted
+sync scenario, including all three client processes. The two artifacts
+downloaded from GitHub matched the signed originals. The installed copy
+passed source and signature verification. The client still offers 24
+compute tools. The separate two-worker relay fixture verified agreeing
+counts, unknown counts on disagreement and zero remaining assignments.
+
+The signed guides and website rolled out on December 14. All 18 public
+documentation routes and both website routes matched their packaged
+bytes. Only static site images changed in the cluster.
 
 ## Project streams RC32
 

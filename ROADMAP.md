@@ -11,18 +11,23 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-### Interactive compute follow-up RC33
+### Interactive terminal RC34
 
-Six of eight milestones are verified. File transfers and Git snapshots
-copy data once. The next milestone is a foreground sync session for
-selected working files, including uncommitted edits. The proposed first
-version sends changes from an explicit local folder to one running Cell,
-preserves files removed locally and stops on a guest edit or a change
-of generation. See the [acceptance plan](VERIFICATION.md#file-sync-rc33).
+Seven of eight interactive compute milestones are verified. The remaining
+item is a terminal with a pseudoterminal (PTY) for an agent. A Linux
+[guest test](VERIFICATION.md#interactive-terminal-rc34) confirmed the
+shell accepts Ctrl-C. Resizing, automatic idle cleanup, reconnect and an
+authorized path from the launcher are still open. A browser terminal for
+people is a separate milestone in Human access.
 
-The other open milestone is an interactive terminal with a pseudoterminal
-(PTY). Existing background processes accept lines of input. Terminal
-support also needs control keys, resizing and reliable session cleanup.
+### Continuous file sync RC33
+
+The [signed foreground helper](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.33)
+copies selected working files, including uncommitted changes, to a running
+Ubuntu Cell for up to five minutes. Each change gets a new guest directory.
+Earlier copies survive local removal. A conflicting guest edit stops the
+session. The helper runs locally and uses the current compute launcher.
+See the [acceptance record](VERIFICATION.md#file-sync-rc33).
 
 ### Project stream visibility RC32
 
@@ -65,8 +70,8 @@ the supported images, resource limits and recovery steps.
 
 [RC22](VERIFICATION.md#interactive-tools-rc22) adds background commands,
 incremental output, a reconnectable shell, binary transfers, directory
-and Git snapshots, resource inspection and loopback port checks. The shell has line input and no PTY. Snapshots
-are explicit transfers. Continuous file sync remains open.
+and Git snapshots, resource inspection and loopback port checks. The shell accepts
+line input. For ongoing edits, use the RC33 helper.
 
 [RC23](VERIFICATION.md#personal-and-fleet-consoles-rc23) separates member assignments, agent quota and task history from
 fleet operations. Ownership is explicit. RC31 adds recent power and lease

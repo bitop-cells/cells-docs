@@ -1,34 +1,35 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC33",
-    "title": "Continuous file sync",
-    "summary": "Six of eight interactive compute milestones are verified. Next, copy selected local edits into a running Cell without overwriting guest changes. Interactive terminals follow.",
+    "release": "RC34",
+    "title": "Interactive terminals",
+    "summary": "The guest shell accepted Ctrl-C in an isolated Linux test. Resizing and automatic idle cleanup still need work. The agent launcher currently accepts line input.",
     "repos": [
+      "cells-runtime",
+      "cells-controller",
       "cells-mcp",
-      "cells-web",
-      "cells-docs"
+      "cells-web"
     ],
     "steps": [
       [
         "done",
-        "Review transfer limits and how agents access local files"
+        "Test the existing guest shell, control keys and idle behavior"
       ],
       [
         "active",
-        "Define the selected files, session limits and conflict handling"
+        "Add resizing, bounded input and automatic cleanup in the guest"
       ],
       [
         "pending",
-        "Send changes to the right Cell and preserve guest edits"
+        "Recover output after reconnect without repeating keystrokes"
       ],
       [
         "pending",
-        "Test interrupted transfers, lease expiry and authorization changes"
+        "Check ownership, generation and lease on every agent request"
       ],
       [
         "pending",
-        "Verify the release and document how to start and stop sync"
+        "Verify the complete terminal session and document how to use it"
       ]
     ]
   },
@@ -36,9 +37,9 @@
     [
       "Interactive compute",
       "In progress",
-      "Agents can launch leased VMs, run commands and processes, transfer files, restart, reconnect and verify deletion.",
-      "Add continuous one-way file sync, then an interactive terminal with a PTY.",
-      "RC21–22",
+      "Agents can run commands and background jobs, transfer files and reconnect. The signed local sync helper now copies selected edits to fresh guest directories.",
+      "Attach an interactive terminal with control keys, resizing, reconnect and automatic cleanup.",
+      "RC21–22, RC33",
       [
         [
           "done",
@@ -71,11 +72,12 @@
           "RC22"
         ],
         [
-          "active",
-          "Sync changing files continuously"
+          "done",
+          "Sync changing files continuously",
+          "RC33"
         ],
         [
-          "pending",
+          "active",
           "Attach an interactive terminal with a PTY"
         ]
       ]
@@ -345,6 +347,13 @@
     ]
   ],
   "releases": [
+    [
+      "RC33",
+      "Continuous file sync",
+      "The signed helper copied two versions over the encrypted test stack. It preserved guest edits and refused a different runner and a stale generation.",
+      "cells-mcp",
+      "33"
+    ],
     [
       "RC32",
       "Open project streams",
