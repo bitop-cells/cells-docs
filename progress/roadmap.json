@@ -3,7 +3,7 @@
   "current": {
     "release": "RC31",
     "title": "Cell status and leases",
-    "summary": "The controller is live. Both workspace reads passed owner and role checks. The signed portal and docs images are ready for the final GitHub check and deployment.",
+    "summary": "My work now shows power state and remaining lease time. Two signed-in test accounts verified privacy across a Cell restart. The live controller, portal and guide passed rollout checks.",
     "repos": [
       "cells-controller",
       "cells-web",
@@ -27,7 +27,7 @@
         "Deploy the controller and verify both member endpoints and seven unrelated identities"
       ],
       [
-        "active",
+        "done",
         "Verify the portal build on GitHub, deploy it with the guide and check the public assets"
       ]
     ]
@@ -133,10 +133,10 @@
     ],
     [
       "Human access",
-      "In progress",
-      "OpenID Connect sign-in protects personal assignments, quota and task history. Administrators can inspect fleet capacity and host health.",
-      "Add live status, terminal, files, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
-      "RC23",
+      "Partial",
+      "Members can see their assigned Cells, recent power readings, remaining lease time, quota and task history. Administrators can check fleet capacity and host health.",
+      "Add terminal and file access, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
+      "RC23, RC31",
       [
         [
           "done",
@@ -154,8 +154,9 @@
           "RC23"
         ],
         [
-          "active",
-          "Show live power state and lease time to members"
+          "done",
+          "Show recent power state and lease time to members",
+          "RC31"
         ],
         [
           "pending",
@@ -343,6 +344,13 @@
     ]
   ],
   "releases": [
+    [
+      "RC31",
+      "Member Cell status and leases",
+      "The signed portal and controller are live. A simulated worker supplied readings for 20 signed-in workspace reads. Each live endpoint denied seven unrelated identities.",
+      "cells-web",
+      "31"
+    ],
     [
       "RC29",
       "Two-worker project connections",

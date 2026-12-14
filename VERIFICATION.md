@@ -33,6 +33,14 @@ and the existing HTTPS approval was unchanged. No VM was launched.
 The Linux release builds passed all 19 portal tests and three worker
 observation tests.
 
+The [controller release](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.31)
+preceded the [portal release](https://github.com/bitop-cells/cells-web/releases/tag/v0.2.0-rc.31).
+Both downloaded manifests matched the signed originals. The live login
+redirect kept its provider endpoint, client and S256 challenge. Logged-out
+API reads were denied. Both portal shells, all packaged assets and 18
+documentation routes matched the deployed images. The production check
+used no personal browser session.
+
 ## OpenID Connect sign-in
 
 The portal uses the configured OIDC issuer. The Rust suite exercises a

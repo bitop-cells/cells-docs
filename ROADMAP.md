@@ -13,10 +13,10 @@ for approved jobs.
 
 ### Member status and leases RC31
 
-The [member status test](VERIFICATION.md#member-status-rc31) verifies
-power state, generation and remaining lease time. The controller is live. A missing worker
-reading leaves the assignment visible. Roll out the controller before
-the portal. Members keep read-only access to their own assignments.
+[RC31](VERIFICATION.md#member-status-rc31) is deployed. My work shows
+power state and remaining lease time. Open a Cell to see generation,
+expiry and sample time. An assignment stays visible if readings lapse.
+The member view is read-only. The lifecycle test used a simulated worker.
 
 ### Local forwarding and previews RC30
 
@@ -49,8 +49,8 @@ and Git snapshots, resource inspection and loopback port checks. The shell has l
 are explicit transfers. Continuous file sync remains open.
 
 [RC23](VERIFICATION.md#personal-and-fleet-consoles-rc23) separates member assignments, agent quota and task history from
-fleet operations. Ownership is explicit. Live power and lease checks
-still go through the agent.
+fleet operations. Ownership is explicit. RC31 adds recent power and lease
+readings. Use the agent to confirm state before a lifecycle change.
 
 [RC24](VERIFICATION.md#trusted-outbound-compute-rc24) adds public IPv4
 CONNECT on port 443. One approved runner defaults to internet for
@@ -91,7 +91,7 @@ records the restrictions and cleanup.
 | Protected outbound access | Passed for the explicit CONNECT proxy. The guests downloaded signed Ubuntu packages over HTTPS. Private destinations and other ports were refused. There was no default route. |
 | Project DNS and private connections | Passed across two workers. Only the allowed names resolved. The frontend could not reach PostgreSQL directly. Withdrawal closed both paths and removed DNS answers while the VMs were still running. |
 | Three-Cell application | Passed. The web server called the API, which queried PostgreSQL using a read-only application role. The offline browser preview showed the change from one order to two. |
-| Personal cloud console | Partial. My work shows agent assignments, quota, a map, a searchable list and task history. RC31 verifies power and lease readings in the isolated portal. Terminal, files, logs, lifecycle and lease controls remain open. |
+| Personal cloud console | Partial. My work shows agent assignments, quota, a map, a searchable list and task history. RC31 adds power state and remaining leases. Terminal, files, logs, lifecycle and lease controls remain open. |
 
 The operator Mac is still required for the three-Cell private network
 trial. Its preview displays one fetched document. The client-independent
@@ -120,7 +120,8 @@ development image remains open.
    through PostgreSQL. The deployment uses pinned mutual TLS, signed
    releases, Flux, replication, local snapshots and encrypted restore drills.
 3. **Human access.** The public product and documentation sites are separate
-   from the authenticated portal. My work shows linked agents, assignments, quota and the owner’s task history.
+   from the authenticated portal. My work shows linked agents, assignments,
+   power and lease readings, quota and the owner’s task history.
    Administration has a separate manager identity and journal. The private
    controller, worker links and storage have no public application routes.
 
@@ -311,8 +312,9 @@ permissions and disposable Cells. Their test routes have been removed.
    isolated caches. Verify provenance and rebuilds from pinned inputs.
 8. **My work.** RC14 groups runs by project and attention level. RC18 adds
    [cross-page history search](VERIFICATION.md#cross-page-history-search)
-   across up to 2,000 recent summaries. RC23 adds the agent map and Cell list. Add live status,
-   cancellation and artifact downloads. Verify keyboard access and phone
+   across up to 2,000 recent summaries. RC23 adds the agent map and Cell list.
+   RC31 adds power state and remaining lease time. Add cancellation
+   and artifact downloads. Verify keyboard access and phone
    layouts as well as desktop.
 9. **Administration.** RC23 prioritizes host availability, capacity, lease expiry and recent activity. Expand project and user policy, quota controls,
    network visibility and audit tools. Preserve the compact fleet layout.
