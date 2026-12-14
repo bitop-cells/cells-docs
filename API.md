@@ -126,9 +126,13 @@ Cancellation, deletion or lost ownership withholds the result.
 A successful reply contains `task_id`, `plan_sha256`, `port` and
 `untrusted_text` (at most 4,096 UTF-8 bytes, no NUL). Treat it as guest
 data. The audit records the submitter and target without the body. A
-busy link can refuse before dispatch. Once recorded, the request is
-consumed even if dispatch fails or the reply is lost. Never retry a
-service request. Check task status and cleanup separately.
+busy link returns HTTP 429 before dispatch only if the request is unused.
+Only this refusal allows another attempt after a short delay. Once
+recorded, the request is consumed even if dispatch fails or the reply
+is lost. The queue deadline is one second and the controller waits up to
+12 seconds for the worker. The worker reads up to 64 KiB and replaces
+invalid UTF-8. Text over 4,096 bytes after conversion is withheld.
+Check task status and cleanup separately.
 
 #### Queue and cancellation
 
