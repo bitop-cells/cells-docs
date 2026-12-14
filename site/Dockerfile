@@ -17,7 +17,7 @@ LABEL org.opencontainers.image.description="Bitop Cells documentation"
 # this stage, so a multi-platform build needs no emulation.
 COPY --chmod=0644 nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --chmod=0644 nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY --chmod=0644 nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --chmod=0644 nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build --chown=101:101 /src/out /usr/share/nginx/html
 
 USER 101:101
