@@ -211,7 +211,7 @@ Omit `command` from `start_process` to keep a Bash shell open. Use `send_process
 
 Programs such as full-screen editors and pagers may need a terminal. Choose a non-interactive mode or supply input from a file. Use `stop_process` to end a stuck process.
 
-An experimental agent terminal (PTY) ran a real Linux shell in isolated tests. The tests covered resizing, interrupting a foreground command, reconnecting and recovering from a lost reply without repeating input. Verification on a Firecracker microVM is still pending. The live pilot does not offer this tool.
+The pilot does not yet offer an interactive terminal (PTY). In an isolated Ubuntu Firecracker microVM, an agent resized a terminal, interrupted a foreground command with Ctrl-C and reconnected without repeating input after a lost reply. The shell closed after two idle minutes.
 
 Use `inspect_cell` to check CPU count, memory, disk space and up to 24 process names and IDs. Use `check_port` with a port from 1 through 65535 to attempt a TCP connection to loopback inside the Ubuntu guest. An open port alone cannot tell you whether the application works. A process cannot extend its Cell's lease, and a reboot ends the session.
 

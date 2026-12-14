@@ -145,8 +145,38 @@ retained storage limit and recovery after worker failure.
 The optional [terminal API](API.md#experimental-agent-terminal) and
 MCP tool passed the encrypted disposable stack on December 14, 2026.
 The standard 24-tool launcher and deployed guest remain unchanged.
-The prototype has five verified steps. The remaining step is to check
-the Firecracker guest path before rollout.
+All six implementation checks have passed in isolation. Live terminal
+access remains disabled.
+
+### Firecracker guest and terminal interrupts
+
+The [Firecracker fixture](https://github.com/bitop-cells/cells-web#verify-agent-terminals-in-firecracker)
+booted an ARM64 Ubuntu 24.04 microVM inside a disposable Linux KVM host.
+The host and guest had no external NIC. The lab verified the two base
+release signatures and all four boot hashes, then built a test initrd
+with the current init and static guest helper. The scratch disk was a
+1 GiB ext4 file in the host's RAM. The test used the real managed boot
+configuration, Firecracker, BusyBox, guest modules, mounts, Bash and
+vsock port 8000. Worker placement, roster, service management and
+network approval were fixture data.
+
+The first boot exposed a bug absent from the container test. BusyBox
+started the helper in the background. Its foreground jobs inherited
+ignored SIGINT and echoed Ctrl-C without interrupting `sleep`. Resetting
+SIGINT and SIGQUIT inside the Ubuntu chroot before Bash starts fixed it.
+The regression test waited for `sleep` to be in the foreground, sent
+Ctrl-C, observed exit status 130 and continued in the original shell.
+All 59 guest tests passed on native AMD64 and ARM64 Linux.
+
+The feature-enabled MCP and controller suite ran through the encrypted
+link and managed dispatcher to the VM. It verified output recovery,
+replay refusal, resize, binary output, runner isolation, restart and
+withdrawal. Generation two read a file written by generation one.
+The guest unmounted cleanly and the test removed the disk. A separate
+128-second pause with no terminal traffic verified that the 120-second
+idle deadline stopped the shell and a hangup-resistant background job.
+The operator reclaimed the slot and resized a new terminal. The tests
+did not boot an AMD64 microVM or change a pilot worker.
 
 ### Reproduce the integrated test
 
@@ -180,8 +210,7 @@ additional shell probes brought the total to 63 on each of native AMD64
 and ARM64. Both runs waited the full 120 seconds for idle cleanup.
 Static GNU guest builds had no ELF interpreter or shared library
 dependencies. ARM64 emitted glibc linker warnings about runtime lookups.
-Check the real guest kernel, PTY and process descriptor support, the
-Ubuntu disk path and vsock behavior before release. Processes that start
+Check each target kernel and image before release. Processes that start
 an independent session are outside terminal cleanup.
 
 A separate ARM64 test took the Ubuntu startup branch of the same guest

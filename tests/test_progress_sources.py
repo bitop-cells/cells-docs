@@ -45,11 +45,19 @@ class Progress(unittest.TestCase):
     def test_release_and_stage_counts_have_checklists(self):
         plan = json.loads((track.HERE / "roadmap.json").read_text())
         track.validate_steps(plan["current"]["steps"])
+        lab = {item["release"] for item in plan.get("lab", [])}
+        for item in plan.get("lab", []):
+            track.validate_steps(item["steps"])
+            self.assertTrue(all(step[0] == "done" for step in item["steps"]))
+            self.assertTrue(any(row[0] == "done" and row[2:] == [item["release"]]
+                                for stage in plan["stages"] for row in stage[5]))
         for title, status, _, _, _, milestones in plan["stages"]:
             with self.subTest(stage=title):
                 track.validate_steps(milestones)
-                self.assertEqual(status == "Verified in pilot",
-                                 all(item[0] == "done" for item in milestones))
+                complete = all(item[0] == "done" for item in milestones)
+                lab_only = any(len(item) == 3 and item[2] in lab for item in milestones)
+                self.assertEqual(status == "Verified in pilot", complete and not lab_only)
+                self.assertEqual(status == "Verified in lab", complete and lab_only)
 
 
 class Local(unittest.TestCase):

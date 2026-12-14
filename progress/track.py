@@ -71,7 +71,7 @@ def render(folder, remote, watch, syncing):
     if not plan["stages"] or not plan["current"]["steps"] or not plan["releases"]:
         raise ValueError("Roadmap incomplete")
     releases = set()
-    for item in [plan["current"], *plan.get("queued", [])]:
+    for item in [plan["current"], *plan.get("queued", []), *plan.get("lab", [])]:
         validate_steps(item["steps"])
         if item["release"] in releases:
             raise ValueError("Repeated work checklist")
@@ -80,6 +80,11 @@ def render(folder, remote, watch, syncing):
         if not isinstance(stage, list) or len(stage) != 6:
             raise ValueError("Missing stage details")
         validate_steps(stage[5])
+    verified = {row[2] for stage in plan["stages"] for row in stage[5]
+                if len(row) == 3 and row[0] == "done"}
+    for item in plan.get("lab", []):
+        if item["release"] not in verified or any(step[0] != "done" for step in item["steps"]):
+            raise ValueError("Unverified lab milestone")
     data = literal(dict(plan=plan, repos=items, at=stamp(), watch=watch, syncing=syncing))
     page = (HERE / "index.html").read_text()
     for key, asset in [("LOGO", "mark.svg"), ("MACHINE", "machine.svg"),

@@ -11,23 +11,24 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-Work follows the stage order on the local tracker. The agent terminal is
-the first unfinished milestone. Local forwarding follows in Connectivity.
-Container parity belongs to Capacity and durability. Later experiments
-retain their evidence while the team finishes the earlier stages.
+Work follows the stage order on the local tracker. The first open
+milestone is local forwarding in Connectivity. Container parity belongs
+to Capacity and durability. The tracker identifies milestones verified
+only in an isolated lab separately from pilot availability.
 
 ### Interactive terminal RC35
 
-Seven of eight interactive compute milestones are delivered. The
-[agent terminal](VERIFICATION.md#interactive-terminal-rc35) passed an
-encrypted disposable stack with a real Linux shell. The agent recovered
-from lost replies without repeating input. It resized the terminal,
-interrupted a foreground command and reconnected through a controller
-restart. Tests also verified access withdrawal and cleanup.
+All eight Interactive compute milestones have passed their engineering
+checks. Seven are available in the pilot. The [agent terminal](VERIFICATION.md#interactive-terminal-rc35)
+passed all six checks in isolation, including a real ARM64 Firecracker VM
+with Ubuntu, vsock, Ctrl-C, resize, reconnect, lost replies, automatic
+cleanup and a retained file across restart.
 
-The pilot still has 24 tools. The optional terminal is gated while the
-team verifies the Firecracker transport and guest kernel. A browser
-terminal for people is a separate Human access milestone.
+The standard launcher still has 24 tools. Pilot availability requires
+a compatible signed worker image, a feature-enabled controller and
+launcher, and rollout verification. The AMD64 guest tests ran natively
+without a Firecracker boot. A browser terminal for people is a separate
+Human access milestone.
 
 ### Container Cells RC36
 

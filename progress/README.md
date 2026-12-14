@@ -32,7 +32,11 @@ next action and milestone list together. A milestone contains its state
 optional release reference. Check the evidence before marking it done.
 Use `active` for the first unfinished milestone in build order. Use `partial`
 for later work that has evidence but still needs verification. A release
-reference matching `current` or an entry in `queued` opens its checklist.
+reference matching `current`, `queued` or `lab` opens its checklist.
+Move a fully verified experiment into `lab` while it remains unavailable
+to the pilot. Its checks count toward engineering progress. The dashboard
+marks it **Verified in lab** and reports the lab-only count separately.
+Remove the lab entry when a rollout has been verified and recorded.
 Only complete milestones count toward the stage percentage.
 If an edit leaves a list empty or malformed, the watcher keeps the last
 valid snapshot until the data is corrected.

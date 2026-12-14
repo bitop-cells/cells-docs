@@ -1,67 +1,30 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC35",
-    "title": "Interactive terminals",
-    "summary": "Agents resized a Linux terminal, interrupted a command and reconnected without repeating input. The pilot still needs verification on a Firecracker VM.",
+    "release": "RC30",
+    "title": "Local port forwarding",
+    "summary": "The operator CLI allows up to eight authenticated HTTP reads on loopback. The remaining check is to run the service in a real, isolated microVM.",
     "repos": [
-      "cells-runtime",
+      "cells-cli",
       "cells-controller",
-      "cells-mcp",
       "cells-web"
     ],
     "steps": [
       [
         "done",
-        "Test the existing guest shell, control keys and idle behavior"
+        "Limit the local listener to authenticated requests for the service root"
       ],
       [
         "done",
-        "Add resizing, bounded input and automatic cleanup in the guest"
-      ],
-      [
-        "done",
-        "Recover output after reconnect without repeating keystrokes"
-      ],
-      [
-        "done",
-        "Check ownership, generation and lease on every agent request"
-      ],
-      [
-        "done",
-        "Test the complete session in the disposable stack and document usage"
+        "Reject stale responses and stopped services through the encrypted test stack"
       ],
       [
         "active",
-        "Verify Firecracker transport and guest compatibility before pilot rollout"
+        "Verify the bounded HTTP forward against an approved service on a live microVM"
       ]
     ]
   },
   "queued": [
-    {
-      "release": "RC30",
-      "title": "Local port forwarding",
-      "summary": "The operator CLI accepts up to eight authenticated HTTP reads on loopback. The service stays private. A live VM check remains open.",
-      "repos": [
-        "cells-cli",
-        "cells-controller",
-        "cells-web"
-      ],
-      "steps": [
-        [
-          "done",
-          "Limit the local listener to authenticated requests for the service root"
-        ],
-        [
-          "done",
-          "Reject stale responses and stopped services through the encrypted test stack"
-        ],
-        [
-          "pending",
-          "Verify the bounded HTTP forward against an approved service on a live microVM"
-        ]
-      ]
-    },
     {
       "release": "RC36",
       "title": "Container Cells",
@@ -103,13 +66,52 @@
       ]
     }
   ],
+  "lab": [
+    {
+      "release": "RC35",
+      "title": "Interactive terminals",
+      "summary": "All six checks passed in isolation. An agent used a real Ubuntu terminal over Firecracker vsock, interrupted a foreground command and recovered lost replies. The live pilot still offers 24 tools without an agent terminal.",
+      "repos": [
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Test the existing guest shell, control keys and idle behavior"
+        ],
+        [
+          "done",
+          "Add resizing, bounded input and automatic cleanup in the guest"
+        ],
+        [
+          "done",
+          "Recover output after reconnect without repeating keystrokes"
+        ],
+        [
+          "done",
+          "Check ownership, generation and lease on every agent request"
+        ],
+        [
+          "done",
+          "Test the complete session in the disposable stack and document usage"
+        ],
+        [
+          "done",
+          "Verify terminal interrupts, reconnects and disk retention on an isolated ARM64 Firecracker VM"
+        ]
+      ]
+    }
+  ],
   "stages": [
     [
       "Interactive compute",
-      "In progress",
-      "The pilot supports commands, processes, files and foreground sync. Five of six terminal checks passed in isolation, including Ctrl-C and lost reply recovery.",
-      "Verify the RC35 terminal on the Firecracker guest path before enabling it for the pilot.",
-      "RC21–22, RC33",
+      "Verified in lab",
+      "Seven milestones are available to pilot users. The eighth, an interactive terminal, passed all six checks on a disposable Firecracker VM.",
+      "Keep the experimental terminal disabled in the pilot pending worker and launcher rollout.",
+      "RC21–22, RC33, RC35",
       [
         [
           "done",
@@ -147,7 +149,7 @@
           "RC33"
         ],
         [
-          "active",
+          "done",
           "Attach an interactive terminal with a PTY",
           "RC35"
         ]
@@ -155,7 +157,7 @@
     ],
     [
       "Connectivity",
-      "Partial",
+      "In progress",
       "Private DNS and TCP passed on one and two workers. Agents see per-rule stream counts and members see project totals. Missing readings stay unknown.",
       "Verify bounded HTTP forwarding on a live VM, then add revocable previews. Mixed container and microVM networking remains open.",
       "RC24–29, RC32, RC34",
@@ -191,7 +193,7 @@
           "RC29"
         ],
         [
-          "partial",
+          "active",
           "Forward an approved service to a local port",
           "RC30"
         ],

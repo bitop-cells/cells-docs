@@ -217,6 +217,7 @@ const dot = (i, c) =>
 const tone = (s) =>
   ({
     "Verified in pilot": "done",
+    "Verified in lab": "done",
     "In progress": "active",
     Partial: "partial",
   })[s] || "";
@@ -232,11 +233,17 @@ function meter(items, title, unit = "milestones") {
   </span>`;
 }
 
+function labVerified(ref) {
+  return data.plan.lab?.some((work) => work.release === ref);
+}
 function workByRelease(ref) {
   const p = data.plan;
-  return [p.current, ...(p.queued || [])].find((work) => work.release === ref);
+  return [p.current, ...(p.queued || []), ...(p.lab || [])].find(
+    (work) => work.release === ref,
+  );
 }
-function stepStatus(state) {
+function stepStatus(state, ref) {
+  if (state === "done" && labVerified(ref)) return pill("", "Verified in lab");
   if (state === "done") return pill("pass", "Verified");
   if (state === "active") return pill("live", "In progress");
   return pill("", state === "partial" ? "Partial" : "Planned");
@@ -270,7 +277,7 @@ function checklist(items, index, open) {
         ([state, label, ref]) => `<li>
     <span>${esc(label)}</span>
     ${reference(ref)}
-    ${stepStatus(state)}
+    ${stepStatus(state, ref)}
     </li>`,
       )
       .join("")}</ul>
@@ -297,12 +304,15 @@ function paint() {
   }[view];
   const milestones = p.stages.flatMap((stage) => stage[5]);
   const verified = milestones.filter(([state]) => state === "done").length;
+  const labCount = milestones.filter(([, , ref]) => labVerified(ref)).length;
   const status = {
     overview: modified.length
       ? "Local work in " + modified.join(", ")
       : "No pending local changes detected.",
     roadmap:
-      `${verified} of ${milestones.length} milestones verified. Each counts equally, regardless of effort. Reviewed ` +
+      `${verified} of ${milestones.length} milestones verified. ` +
+      (labCount ? `${labCount} verified in the lab only. ` : "") +
+      "Each milestone counts equally. Reviewed " +
       p.reviewed,
     github:
       "Default branch checks, open pull requests and issues. Select a row to see each workflow.",
@@ -370,7 +380,7 @@ function paint() {
           ${dot(i, tone(s))}
           <div class="stage-body">
             <div class="tags"><h3>${esc(title)}</h3>${rc ? `<small>${esc(rc)}</small>` : ""}
-              ${pill(s.startsWith("Verified") ? "pass" : s === "In progress" ? "live" : "", s)}
+              ${pill(s === "Verified in pilot" ? "pass" : s === "In progress" ? "live" : "", s)}
             </div>
             ${meter(items, title)}
             <div class="stage-copy"><p>${esc(progress)}</p><p><b>Next</b> · ${esc(next)}</p></div>
