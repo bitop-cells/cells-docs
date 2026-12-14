@@ -3,7 +3,7 @@
   "current": {
     "release": "RC36",
     "title": "Container Cells",
-    "summary": "An offline Ubuntu container kept its files across restart and was removed at lease expiry. Mixed networking passed with simulated attachments. The live pilot still uses microVMs.",
+    "summary": "Two offline Ubuntu containers ran terminals, moved files and exchanged HTTP through the shared project policy. Storage limits and recovery are next. Live Cells still use microVMs.",
     "repos": [
       "cells-docs",
       "cells-core",
@@ -23,11 +23,11 @@
         "Verify shared DNS and TCP policy with simulated provider attachments"
       ],
       [
-        "active",
+        "done",
         "Verify interactive tools and private TCP with real isolated container workloads"
       ],
       [
-        "pending",
+        "active",
         "Enforce scratch limits and recover cleanup after a worker restart"
       ],
       [
@@ -307,8 +307,8 @@
     [
       "Capacity and durability",
       "In progress",
-      "AMD64 and ARM64 workers host VMs. The first offline container passed local resource, restart and cleanup checks. Encrypted ledger restore drills have passed.",
-      "Verify storage limits, recovery and networking before offering containers. Longer leases and offsite recovery remain open.",
+      "AMD64 and ARM64 workers host VMs. Offline containers passed restart, cleanup, file, PTY and private TCP checks. Encrypted ledger restore drills have passed.",
+      "Verify storage limits, recovery, managed launches and mixed networking before offering containers. Longer leases and offsite recovery remain open.",
       "",
       [
         [

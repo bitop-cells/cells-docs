@@ -66,6 +66,56 @@ the modeled scratch budget. Crash recovery, host-level cleanup proof,
 multi-tenant isolation, real mixed networking and managed API parity
 remain prerequisites for a rollout.
 
+### Two-container application test
+
+The [guest fixture](tests/providers/apps/stage.py) appends test entry
+points to a separate copy of the guest sources. Use an offline Linux
+builder with the Rust dependencies cached and a native GNU target
+matching the local Linux engine. From the docs checkout, stage the
+sources in a new temporary directory outside all nine repositories.
+For an AMD64 engine substitute `x86_64-unknown-linux-gnu` and the AMD64
+archive. Only ARM64 has been exercised with this adapter.
+
+```sh
+tmp=$(mktemp -d)
+python3 -B tests/providers/apps/stage.py .. "$tmp/src"
+target=aarch64-unknown-linux-gnu
+RUSTFLAGS="-C target-feature=+crt-static" cargo build --frozen --target "$target" \
+  --manifest-path "$tmp/src/cells-runtime/Cargo.toml" --target-dir "$tmp/target" \
+  --bin cells-provider-lab
+python3 -B tests/providers/run.py /path/to/ubuntu-base-24.04.5-base-arm64.tar.gz \
+  --apps "$tmp/target/$target/debug/cells-provider-lab"
+```
+
+Pass only a test binary you built from the reviewed sources. The driver
+checks the architecture and base archive, then creates two disposable
+containers using the same pinned image. They have no published ports,
+host mounts or external network. Each runs with UID and GID 65534, all
+capabilities dropped, a read-only root and a private writable volume.
+
+On December 14, both containers passed binary upload and readback,
+duplicate upload refusal, a real PTY at 24 rows by 80 columns, resize to
+33 by 117, and recovery from lost input and output replies. The observed
+file contained exactly one byte after duplicate, stale and skipped
+sequences. Both helpers reaped their shells and verified closed sessions.
+
+The [host test](tests/providers/apps/app_host.rs) inspected allocation
+IDs, image, labels and network mode. It connected the guest
+`serve_outbound` and `serve_inbound` handlers through the same-host
+`Window`. The web client received a 40,001-byte binary HTTP body after
+a write half-close on TCP 8000. Port 8001 failed before a destination
+dial. A second request to 8000 succeeded. The stream count returned
+to zero after each exchange. The driver removed both containers, their
+anonymous volumes and the temporary image tag. Five isolated runs
+passed, including a fresh build from the checked-in fixture sources.
+
+The bridge uses Docker exec pipes and Unix sockets as temporary
+attachments. The guest loopback TCP sockets, policy, framing, counters,
+shells and file transfers are real. Identity assignment, private IP
+selection and the initial connection handshake are supplied by the
+fixture. This exercise does not prove managed launch, live DNS
+discovery, a mixed microVM and container pair, or cross-worker TLS.
+
 ## Interactive terminal RC35
 
 The optional [terminal API](API.md#experimental-agent-terminal) and

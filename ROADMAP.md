@@ -40,10 +40,15 @@ running container and volume at the original lease deadline. The shared
 project code also passed tests for each provider pair using simulated
 attachments on one and two workers.
 
-Next, exercise interactive tools and private streams with real container
-workloads. The managed path still needs storage limits, allocation and
-generation checks, durable cleanup after crashes, and explicit approval
-before it can offer this isolation type.
+Four of seven provider checks have passed. [Two isolated containers](VERIFICATION.md#two-container-application-test)
+each ran the guest file and terminal handlers. The same project policy
+used for microVMs let the web client reach the API on port 8000, denied
+8001 and admitted a second request. A test adapter carried the frames.
+No worker, controller or MCP launch path offers a container yet.
+
+Next, prove scratch limits and cleanup after a worker restart. The
+managed path also needs allocation and generation checks, fresh-client
+recovery, real mixed networking, withdrawal and explicit approval.
 
 ### Member project streams RC34
 

@@ -25,3 +25,7 @@ unsafe_code = "forbid"
 [[test]]
 name = "oci"
 path = "oci.rs"
+
+[[test]]
+name = "app_host"
+path = "apps/app_host.rs"

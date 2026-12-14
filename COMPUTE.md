@@ -78,6 +78,9 @@ in the same disposable suite as the microVM provider.
 The pure planner models both types today. The [provider exercises](VERIFICATION.md#container-cells-rc36)
 use its placement result and recheck the exact quoted provider, version,
 image digest, limits and cost before charging a shared in-memory pool.
+The [two-container test](VERIFICATION.md#two-container-application-test)
+also routes real loopback HTTP through both guest handlers and one
+worker policy. It uses a disposable adapter over process streams.
 The managed launch request, controller placement filter and worker
 implementation still require changes. A successful Docker exercise
 does not enroll a provider or grant access to a runner.
