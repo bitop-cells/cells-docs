@@ -137,7 +137,7 @@ permissions and disposable Cells. Their test routes have been removed.
 | Same-host Cell to Cell | Verified in a temporary two-Cell HTTP trial on worker 01. |
 | Cross-host Cell to Cell | Verified in a temporary HTTP trial from 01 to 02. |
 | Private DNS and service discovery | Prototype verified with temporary grants, including withdrawal. |
-| Client to Cell | One-use text preview verified with an HTTP client on a real Cell and with Chromium against a synthetic response. |
+| Client to Cell | One-use text preview verified with an HTTP client and then Chromium on private AMD64 Cells. |
 | Agent to Cell | One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
 | Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. Automatic peer DNS registration remains open. |
 | Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. Traffic monitoring remains open. |
@@ -172,9 +172,9 @@ permissions and disposable Cells. Their test routes have been removed.
      used an HTTP client. The signed [RC12 patch](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.12)
      adds expiry across sleep, bounded writes, stricter navigation checks
      and local error reporting. It passed local tests without repeating
-     the live trial. An isolated Chromium test verified cookie refusal,
-     literal text rendering and refusal of a second visit. A live browser
-     check, scoped port forwards and
+     the live trial. The [RC16 browser trial](VERIFICATION.md#local-operator-preview)
+     verified cookie refusal, literal text rendering and refusal of a
+     second visit on a disposable Cell. Scoped port forwards and
      interactive previews on separate origins remain open.
    - **Agent to Cell.** The [one-use task service](API.md#one-use-task-service)
      passed a [live RC13 trial](VERIFICATION.md#agent-to-cell-service)

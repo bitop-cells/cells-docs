@@ -175,6 +175,17 @@ from the signed CLI revision for the one successful read. Do not save
 the URL in logs. Confirm a single fetch in the controller ledger and
 verified disk and unit removal before recording success.
 
+The December 13, 2026 browser trial used the signed
+[RC16 Mac CLI](https://github.com/bitop-cells/cells-cli/releases/tag/v0.2.0-rc.16)
+and one private BusyBox microVM on AMD64. An invalid token, a foreign
+Host or Origin and a cookie all failed before the read. A clean Chromium
+profile showed the literal markup. The listener closed and a second
+navigation failed. The ledger recorded exactly one successful run,
+exec, fetch and delete. The worker confirmed disk and unit removal.
+All four hosts were accepting with no remaining assignments, active
+ownership or pending work. This was a single test with a short response.
+The fixture's four-second navigation timeout does not test slow services.
+
 ## Agent to Cell service
 
 The December 13 RC13 trial used the signed controller and macOS MCP

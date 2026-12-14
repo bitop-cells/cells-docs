@@ -77,7 +77,7 @@ Use the full Cell ID and a port from 1,024 to 65,535. The command prints a link 
 
 Open the link directly in a clean browser profile on the same machine. A cookie set by another local application can cause a refusal. Anyone on that machine who has the link can use it before it expires. Keep it out of logs and chat.
 
-The pilot verified the complete path with an HTTP client. In a separate isolated test, Chromium displayed script and image markup as literal text, made no image request and could not reopen the link. The test used the real preview listener with a simulated response.
+The pilot verified the complete path in Chromium with a disposable private Cell. A request with a cookie was refused. A clean session displayed the Cell's markup as literal text, and a second visit failed. An isolated test also checked that scripts did not run and images were never requested.
 
 ## See what is authorized
 
