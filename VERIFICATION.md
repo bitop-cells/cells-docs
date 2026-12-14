@@ -193,7 +193,7 @@ Any repeat requires a newly approved project and fresh identities.
 
 The signed [RC14 controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.14)
 and [RC14 portal](https://github.com/bitop-cells/cells-web/releases/tag/v0.2.0-rc.14)
-are deployed. The isolated 14-check stack exercised unused, consumed and
+shipped together. The isolated 14-check stack exercised unused, consumed and
 withdrawn service permissions without extra guest reads. It also verified
 portal administrator access, operator denial and owner isolation using
 a test issuer. Phone and desktop tests covered project navigation and
@@ -207,6 +207,25 @@ live portal assets matched the package. Anonymous reads were denied,
 including requests with forged identity headers. Only GET on the exact
 service inventory path was added at ingress. No temporary project was
 reopened. A fresh signed-in browser session was tested only in isolation.
+
+## Task service discovery
+
+The [RC15 controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.15)
+and [Mac submitter](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.15)
+expose the [service window](API.md#one-use-task-service) to the original
+submitter on a single task read. The 15-check isolated stack compared
+normal and metadata-only status with administrator inventory before and
+after the one allowed GET. A second task was stopped before its GET.
+Both service windows disappeared on cancellation. The worker was simulated.
+The HTTP service ran inside a network-isolated container. Exactly one
+service request reached it, and both deletions were verified.
+
+The signed controller is deployed. Four workers resumed empty after the
+encrypted restore check and rollout. The executor and original offline
+plan remained unchanged. The live inventory was empty and five unauthorized
+identities were denied. This rollout did not re-enable the temporary
+service plan. The signed public website and guides passed HTTPS checks
+for navigation, search and the synthetic workspace screenshots.
 
 ## Environment experiments
 

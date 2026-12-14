@@ -182,6 +182,9 @@ permissions and disposable Cells. Their test routes have been removed.
      Both Cells and the temporary access were removed. The permanent
      plan stays offline. The [RC14 service inventory](VERIFICATION.md#service-inventory-and-project-navigation)
      gives administrators a read-only view of access and expiry.
+     [RC15](VERIFICATION.md#task-service-discovery) adds automatic
+     discovery on the submitting agent's task status. The isolated
+     test covered cancellation with both used and unused access.
    - **Long-running environments (planned).** Separate the
      [environment lease](DIRECTION.md#environments-that-outlive-a-task)
      from task completion. First prove a two-hour private test server
