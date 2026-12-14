@@ -157,14 +157,21 @@ retry a launch whose outcome is unknown.
 The CLI tests use loopback and a simulated controller. They cover wrong
 hosts, headers, token and request framing, a slow controller, changed
 generation, denied access and reuse after the one allowed GET. The
-planner build has no preview command.
+planner build has no preview command. Run the
+[Chromium check](https://github.com/bitop-cells/cells-cli/blob/3d2321b/README.md#check-the-preview-with-chromium)
+separately. It starts the real listener with a simulated response, refuses
+a request with a cookie and accepts a direct navigation in a clean context.
+It checks the response headers, literal text, absence of script execution
+and image requests, one fetch and refusal of a second navigation.
 
 For a separately approved Mac trial, use the [test harness](tests/client_preview.py)
 with `--live --binary PATH --release PATH` and matching CLI, core, runtime
 and controller checkouts. The harness checks both detached signatures
 against pinned public keys. It stages a private copy, starts one disposable
 AMD64 Cell, checks denied requests and one successful text response,
-then verifies that the listener closed and removes the Cell. Do not save
+then verifies that the listener closed and removes the Cell. With specific
+approval for a browser test, add `--chromium` to use the browser fixture
+from the signed CLI revision for the one successful read. Do not save
 the URL in logs. Confirm a single fetch in the controller ledger and
 verified disk and unit removal before recording success.
 

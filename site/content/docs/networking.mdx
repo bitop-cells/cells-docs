@@ -75,7 +75,9 @@ Use the full Cell ID and a port from 1,024 to 65,535. The command prints a link 
 - The response appears as plain text up to 64 KiB. HTML, scripts and linked files do not run.
 - Requests with cookies, credentials or a foreign origin are refused.
 
-Anyone on the same machine who has the link can use it before it expires. Keep it out of logs and chat. The pilot trial used a command-line HTTP client. Browser behavior is not yet verified.
+Open the link directly in a clean browser profile on the same machine. A cookie set by another local application can cause a refusal. Anyone on that machine who has the link can use it before it expires. Keep it out of logs and chat.
+
+The pilot verified the complete path with an HTTP client. In a separate isolated test, Chromium displayed script and image markup as literal text, made no image request and could not reopen the link. The test used the real preview listener with a simulated response.
 
 ## See what is authorized
 
