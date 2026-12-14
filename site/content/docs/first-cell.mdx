@@ -17,6 +17,8 @@ Look for `create_cell`, `sandbox_status`, `exec_cell` and `delete_cell`. If you 
 
 Save the **Cell ID** for the next chat. A new guest should report `running`, generation `1` and network `none`. The name `none` in the reply means you got the requested isolation. The lease clock is already running.
 
+The Cell is a Firecracker microVM. That is the only isolation type today, so there is nothing to choose.
+
 ## 3. Leave a file for the next session
 
 > In the new Cell, use `exec_cell` with the current generation and command ID `write-marker`. Run `printf 'ready\n' > marker.txt && cat marker.txt`. Show the exit code and output. Leave the Cell running.

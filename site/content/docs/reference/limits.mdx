@@ -12,6 +12,8 @@ description: Choose resources for a Cell and check compute, network, transfer an
 
 Use `busybox` or `ubuntu` as the image. Bring the commands, dependencies and test data that your image lacks. Executor policy permits only these two classes.
 
+Every class runs as a Firecracker microVM. There is no container option. [Container Cells](/docs/agents/compute#isolation) are planned as an explicit opt-in and will not replace a microVM request.
+
 [On-demand agent Cells](/docs/agents/compute) use the same two classes and 1 vCPU. Their launch input can also set memory from 512 to 1,024 MiB in 128 MiB steps and disk from 1 to 4 GiB, with a lease of 15 to 3,600 seconds. They are isolated by default and have no two-hour option. An approved runner can add [public HTTPS access](#public-https-access) for Ubuntu on AMD64.
 
 ## Placement

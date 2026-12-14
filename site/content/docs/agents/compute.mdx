@@ -26,6 +26,12 @@ Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has n
 
 Pick a class and override memory or disk only when you need a smaller or intermediate size. These sizes describe the current pilot limits. The controller can still refuse a launch that does not fit.
 
+### Isolation
+
+Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.
+
+Containers share the host kernel. The plan is to make them an explicit choice and keep microVMs as the default. If a worker cannot provide the requested isolation, placement should fail. Both types would use the same tools to reconnect by Cell ID, stop, restart and verify deletion. The same generation and lease rules would apply.
+
 ## Enable it as an operator
 
 First [provision the runner and verify the controller](/docs/operators/deployment#connect-a-compute-runner). Use a signed compute client or build with `cargo build --release --locked --features sandbox` in the `cells-mcp` checkout with the matching `cells-core` sibling.
@@ -196,6 +202,12 @@ For example, an agent can start a long check, close its connection and return fo
 4. To stop the process group, call `stop_process` with the three identifiers and a fresh `command_id`. Check the result with `read_process`. Processes that deliberately detach can outlive the group. End detached jobs separately before a graceful stop.
 
 Omit `command` from `start_process` to keep a Bash shell open. Use `send_process` with one `line` of up to 480 bytes and a fresh `command_id` for each write. The shell remembers variables and its working directory. It has no terminal. A program reading standard input can consume later lines. A successful write confirms delivery to the input pipe. Read output separately to check what ran.
+
+### Interactive programs
+
+Programs such as full-screen editors and pagers may need a terminal. Choose a non-interactive mode or supply input from a file. Use `stop_process` to end a stuck process.
+
+An experimental agent terminal (PTY) ran a real Linux shell in isolated tests. The tests covered resizing, interrupting a foreground command and reconnecting. Verification on a Firecracker microVM is still pending. The live pilot does not offer this tool.
 
 Use `inspect_cell` to check CPU count, memory, disk space and up to 24 process names and IDs. Use `check_port` with a port from 1 through 65535 to attempt a TCP connection to loopback inside the Ubuntu guest. An open port alone cannot tell you whether the application works. A process cannot extend its Cell's lease, and a reboot ends the session.
 
@@ -552,6 +564,7 @@ If a `connect_project` or `disconnect_project` reply is lost or uncertain, never
 
 ## Limits to remember
 
+- Every Cell is a microVM. There is no container option and no live agent terminal.
 - Leases are 15 to 3,600 seconds with no automatic renewal or replacement.
 - `exec_cell` has a ten-second limit. Use a background process for longer work and chunked transfers for files over 16 KiB.
 - The runner and the controller choose the host. The agent cannot select a host, pool or address.
