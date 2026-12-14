@@ -7,6 +7,40 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Interactive compute RC21
+
+The signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.21)
+and [Mac client](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.21)
+were deployed on December 14, 2026. The existing dedicated service runner
+has quota one. Only the intended local project received the launcher.
+Guest commands run as root inside a disposable, single-trust-domain VM.
+Do not share a runner between mutually untrusted agents or put host
+credentials inside a Cell. The client never needs host shell access.
+
+The live Ubuntu Cell launched in 3.02 seconds and completed its first
+command in 3.75 seconds from the create request. It had loopback only.
+Three additional client processes with empty journals demonstrated lookup
+by original request ID, refusal of a repeated create and command, file
+transfer, stop and restart with the same expiry, refusal of a stale
+delete and cleanup. The disk, unit, assignment and ownership were removed.
+Six other identities could not list the runner's inventory. A fresh coding
+agent discovered ten tools and read the empty list. A missing entry does
+not rule out an unconfirmed launch. Never issue a replacement launch until
+the original operation has been reconciled.
+
+For simultaneous Cells, run the [web stack fixture](https://github.com/bitop-cells/cells-web/blob/6a2e9c9/README.md#exercise-a-reusable-mcp-sandbox)
+with `CELLS_TEST_COMPUTE=1`. The real controller, database and MCP clients
+managed three simulated guests across two identities. The suite verified
+quota refusal, cross-runner isolation, stale generations, duplicate command
+IDs across empty journals and zero remaining assignments. It did not
+simulate losing a reply in transit.
+
+The rollout verified a fresh encrypted backup by restoring it in isolation.
+All four hosts resumed after 80 seconds. The standing task plan stayed
+unchanged. Rollback disables the project launcher first, accounts for any
+outstanding Cells, then restores the signed RC20 controller digest. No
+database migration was needed.
+
 ## Cross-page history search
 
 Run the web checks for the five-page batch, 20-page and 2,000-task

@@ -11,6 +11,20 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
+### Interactive compute release
+
+[RC21](VERIFICATION.md#interactive-compute-rc21) is live in the private
+pilot. A dedicated runner can launch and recover offline Cells by ID.
+The installed Mac client uses the existing one-Cell quota. A separate
+isolated stack verified concurrent Cells and cross-runner separation.
+The [agent guide](https://docs.cells.bitop.dev/docs/agents/compute) lists
+the supported images, resource limits and recovery steps.
+
+Next, support longer commands, incremental output, process control,
+persistent shells, larger binary and directory transfers, Git workflows,
+readiness and resource inspection. Keep the guest isolated until the
+controller and workers enforce network profiles independently of the Mac.
+
 ### December 14 pilot checkpoint
 
 Four of five acceptance checks passed with disposable Firecracker guests.
