@@ -7,12 +7,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import serialization as ser
-from cryptography import x509
-
 import private_service as probe
 import probe_release as release
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization as ser
 
 
 class Probe(unittest.TestCase):
@@ -32,9 +31,24 @@ class Probe(unittest.TestCase):
                 255,
             )
 
+    def test_cli_signing_context(self):
+        commits = {
+            "core": "a" * 40,
+            "runtime": "b" * 40,
+            "cli": "c" * 40,
+            "controller": "d" * 40,
+        }
+        client = bytes.fromhex("cffaedfe0c000001")
+        m = release.describe(client, **commits)
+        self.assertTrue(release.payload(m).startswith(b"bitop-cells/operator-cli/v1\0"))
+        with self.assertRaises(ValueError):
+            release.describe(client, core=commits["core"], runtime=commits["runtime"])
+        with self.assertRaises(ValueError):
+            release.describe(b"garbage", **commits)
+
     def test_signed_manifest(self):
         binary = b"\x7fELF\x02\x01\x01" + bytes(11) + b"\x3e\x00"
-        commits = dict(core="a" * 40, runtime="b" * 40)
+        commits = {"core": "a" * 40, "runtime": "b" * 40}
         m = release.describe(binary, **commits)
         with tempfile.TemporaryDirectory() as directory:
             public = Path(directory)
@@ -49,7 +63,7 @@ class Probe(unittest.TestCase):
                 signatures[name] = base64.b64encode(
                     key.sign(release.payload(m))
                 ).decode()
-            signed = dict(manifest=m, signatures=signatures)
+            signed = {"manifest": m, "signatures": signatures}
             release.verify(public, m, signed)
             for wrong in (
                 release.describe(binary + b"x", **commits),
@@ -67,7 +81,7 @@ class Probe(unittest.TestCase):
                 )
 
     def test_partial_stage_unwinds_without_starting_roles(self):
-        cell = dict(host=probe.PAIR[0], id="c-" + "a" * 32)
+        cell = {"host": probe.PAIR[0], "id": "c-" + "a" * 32}
         with (
             patch.object(probe, "namespace", return_value=(12, 22)),
             patch.object(probe, "remote", side_effect=["", "700:nick", "bad probe"]),
@@ -78,7 +92,7 @@ class Probe(unittest.TestCase):
                 probe.stage(
                     stack,
                     "a" * 12,
-                    dict(src=cell, dst=cell),
+                    {"src": cell, "dst": cell},
                     0,
                     {},
                     b"test",

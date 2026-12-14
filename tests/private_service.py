@@ -6,19 +6,19 @@ import datetime as dt
 import hashlib
 import io
 import json
-from pathlib import Path
 import re
 import secrets
 import shlex
 import subprocess
 import tarfile
 import time
+from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization as ser
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from probe_release import describe, verify
 from worker_links import CLI, PAIR, require, snapshot
 
@@ -143,13 +143,13 @@ def launch(stack, host, label):
         and vm["generation"] == 1
     )
     print("Launched", vm["id"], host)
-    return dict(
-        id=vm["id"],
-        host=host,
-        task=secrets.token_hex(16),
-        generation=1,
-        expires=vm["expires_at"],
-    )
+    return {
+        "id": vm["id"],
+        "host": host,
+        "task": secrets.token_hex(16),
+        "generation": 1,
+        "expires": vm["expires_at"],
+    }
 
 
 def execute(cell, cmd):
@@ -307,13 +307,13 @@ def run(binary, cross):
             "printf 'nameserver 192.0.2.1\\n' >/etc/resolv.conf; command -v wget && command -v nslookup",
         )
         issued = int(time.time())
-        test = dict(
-            src=src,
-            dst=dst,
-            plan=hashlib.sha256(binary).hexdigest(),
-            issued=issued,
-            until=issued + 120,
-        )
+        test = {
+            "src": src,
+            "dst": dst,
+            "plan": hashlib.sha256(binary).hexdigest(),
+            "issued": issued,
+            "until": issued + 120,
+        }
         require(min(src["expires"], dst["expires"]) >= test["until"])
         creds = identities()
         paths = {i: stage(stack, work, test, i, creds[i], binary, ips) for i in (1, 0)}

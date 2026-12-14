@@ -145,3 +145,19 @@ check both hosts for remaining `cells-svc-*` units and runtime directories.
 Match exact names to the run before intervening. Verify disk and unit
 removal, an empty assignment ledger and no remaining listeners. Do not
 retry a launch whose outcome is unknown.
+
+## Local operator preview
+
+The CLI tests use loopback and a simulated controller. They cover wrong
+hosts, headers, token and request framing, a slow controller, changed
+generation, denied access and reuse after the one allowed GET. The
+planner build has no preview command.
+
+For a separately approved Mac trial, use the [test harness](tests/client_preview.py)
+with `--live --binary PATH --release PATH` and matching CLI, core, runtime
+and controller checkouts. The harness checks both detached signatures
+against pinned public keys. It stages a private copy, starts one disposable
+AMD64 Cell, checks denied requests and one successful text response,
+then verifies that the listener closed and removes the Cell. Do not save
+the URL in logs. Confirm a single fetch in the controller ledger and
+verified disk and unit removal before recording success.
