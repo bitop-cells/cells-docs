@@ -16,6 +16,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 |---|---|---|
 | GET | /me | authenticated account, kind, role and Cell cap |
 | GET | /overview, /hosts, /cells | operator, manager, viewer |
+| GET | /workspace | member, explicitly linked compute agents and assignments only |
 | GET | /sandboxes | dedicated service runner without a task grant, own recorded assignments only |
 | GET | /services | controller operator or manager |
 | GET | /cells/{id}, /cells/{id}/metrics | operator, manager, viewer, owning runner |
@@ -56,6 +57,22 @@ precondition. A 409 may indicate a duplicate or uncertain outcome.
 For manager operation lookups, 404 means no record was found at read time.
 It does not prove the request was never dispatched.
 PTY commands stay on the private framed transport.
+
+## Member workspace
+
+`GET /v1/workspace` takes no query, body or idempotency key. Only the
+authenticated member can read the snapshot. The response contains
+`task_owner`, `observed_at` in Unix seconds and an `agents` array. Each
+agent has `name`, `quota`, `used` and `cells`. Each Cell has `id`, `name` and
+`created_at` in Unix seconds. At most 32 agents and eight assignments per
+agent are returned. Inconsistent or oversized snapshots fail as a whole.
+
+Only dedicated runners explicitly mapped by `compute_owner` participate.
+The count includes all unreleased reservations, even if a launch is
+unconfirmed or the quota was lowered. The list shows confirmed sandbox
+assignments without probing the worker. No power or connectivity state
+can be inferred. The member portal rechecks session and owner, validates
+freshness and removes `task_owner` before replying to `GET /api/workspace`.
 
 ## Delegated tasks
 

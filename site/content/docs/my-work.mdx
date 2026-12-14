@@ -1,15 +1,33 @@
 ---
 title: My work
-description: Find your agent’s tasks, open a report and check what still needs attention.
+description: Find the Cells assigned to each agent, check quota usage and review task results.
 ---
 
 Open <MyWork /> and sign in with the account your operator linked to Cells. Your personal workspace is read-only. You can review work submitted on your behalf even after an agent's grant expires.
 
-The screenshots below use fictional tasks and an example account.
+The screenshots below use fictional agents, Cells and tasks.
+
+## Find a Cell
+
+**Overview** opens on a map of your compute agents. Each line connects an agent to a Cell assigned to it. The lines show ownership. They tell you nothing about which machines can communicate.
+
+<img src="/work-overview.png" width="2400" height="2220" alt="Two agents with three assigned Cells, quota usage and recent tasks." />
+
+1. Choose an agent from **All agents** to focus on its machines. Switch to **List** for a compact view.
+2. Select a Cell to see its assignment and creation time. Choose **Copy ID** to identify it to your agent.
+3. Ask the agent to call `sandbox_status` with that ID for the current power state and lease expiry. A stopped Cell can still be assigned.
+
+If you already know part of a name or ID, open **Cells** and search by Cell name, ID or agent.
+
+## Check quota
+
+**Agents** shows how many slots each linked runner uses. A pending launch, an uncertain result or another reservation can use a slot without a matching Cell on the map. Check with the agent before requesting another machine.
+
+An administrator must link a dedicated runner to your account for its assignments to appear. A missing link leaves task history available. If inventory cannot refresh, the workspace hides assignments until a successful read. You can still use **Tasks**.
 
 ## Find a task
 
-Each page loads up to 100 tasks, newest submissions first. The list sorts them into three groups.
+Choose **Tasks** for the full history. Each page loads up to 100 tasks, newest submissions first. The list sorts them into three groups.
 
 - **Needs attention** includes failed tasks and any uncertain result or cleanup. A passing task with unconfirmed cleanup appears here.
 - **In progress** shows queued and running work.
@@ -32,7 +50,7 @@ The duration on a finished row counts from submission, so it includes time in th
 
 Select a task to open its details. **Copy task link** saves a direct link to this record. Anyone opening it still needs permission to view the task.
 
-<img src="/work-list.png" width="2400" height="1694" loading="lazy" alt="My work groups five tasks by status, with project filters and a failed link check needing attention." />
+<img src="/work-list.png" width="2400" height="1688" loading="lazy" alt="My work groups five tasks by status, with project filters and a failed link check needing attention." />
 
 ## Search across pages
 
@@ -69,7 +87,7 @@ Keep any text you need before the seven-day report window ends. The task record 
 
 A [one-use service response](/docs/networking) goes to the requesting agent and does not appear here. Declared result files are the durable record of a run.
 
-<img src="/work-detail.png" width="2400" height="1994" loading="lazy" alt="Example API task showing a timeline, two passing steps and a text report for 24 endpoints." />
+<img src="/work-detail.png" width="2400" height="1988" loading="lazy" alt="Example API task showing a timeline, two passing steps and a text report for 24 endpoints." />
 
 ## When information looks stale
 

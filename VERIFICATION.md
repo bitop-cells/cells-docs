@@ -7,6 +7,23 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Interactive tools RC22
+
+The [signed Mac client](https://github.com/bitop-cells/cells-mcp/releases/tag/v0.2.0-rc.22)
+passed a live offline Ubuntu trial on December 14, 2026. A command outlived
+the short exec window. A shell survived a client reconnect and returned
+separate output streams. Inspection, a closed loopback port, process stop
+and a 50,242-byte Git snapshot round trip passed. Stopping with an active
+shell and restarting preserved the original expiry. Stale operations were
+refused. Deletion removed the disk and unit. All four hosts accepted
+launches and no reservation remained. A fresh project agent discovered
+18 tools and listed zero assignments.
+
+The separate encrypted stack fixture used an isolated container to
+start PostgreSQL, query it and check that stopping it closed the port.
+It also verified ordered, digest-checked binary chunks. This exercise
+did not enable any network for a compute runner.
+
 ## Interactive compute RC21
 
 The signed [controller](https://github.com/bitop-cells/cells-controller/releases/tag/v0.2.0-rc.21)

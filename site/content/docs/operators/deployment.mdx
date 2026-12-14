@@ -99,3 +99,9 @@ The list is empty while only offline plans are granted. An unexpected row means 
 Use a disposable [fixture](/docs/agents/projects). Check that the approved submitter can run it, a second account cannot read it and the original owner can verify both output and deletion. Confirm that **Services** is empty for an offline plan. Test [sign-in and session isolation](/docs/operators/identity) privately before enabling browser traffic.
 
 Back up PostgreSQL and protect executor files separately. Practice restoring the ledger and matching the original request IDs before enabling additional workloads.
+
+## Review fleet capacity and personal assignments
+
+Open **Administration** to see which hosts accept launches, what capacity is available in each pool and which leases end soon. Check **Needs attention** before placing work. Missing capacity data appears as unknown. Use **Activity** to follow individual operations.
+
+[My work](/docs/my-work) shows the member's own assignments. Link a dedicated compute runner only if the member should see all its sandbox assignments and quota usage. A task grant alone never creates a link. The workspace gives members no guest commands or file access.

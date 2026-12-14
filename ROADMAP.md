@@ -20,10 +20,16 @@ isolated stack verified concurrent Cells and cross-runner separation.
 The [agent guide](https://docs.cells.bitop.dev/docs/agents/compute) lists
 the supported images, resource limits and recovery steps.
 
-Next, support longer commands, incremental output, process control,
-persistent shells, larger binary and directory transfers, Git workflows,
-readiness and resource inspection. Keep the guest isolated until the
-controller and workers enforce network profiles independently of the Mac.
+[RC22](VERIFICATION.md#interactive-tools-rc22) adds background commands,
+incremental output, a reconnectable shell, binary transfers, directory
+and Git snapshots, resource inspection and loopback port checks. Live
+compute remains offline. The shell has line input and no PTY. Snapshots
+are explicit transfers. Continuous file sync remains open.
+
+RC23 separates member assignments, agent quota and task history from
+fleet operations. Ownership is explicit. Live power and lease checks
+still go through the agent. Next, enforce outbound network profiles
+on the controller and workers independently of the Mac.
 
 ### December 14 pilot checkpoint
 

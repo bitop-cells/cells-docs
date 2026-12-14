@@ -7,6 +7,8 @@ Controller-managed [tasks](/docs/quickstart) run an approved plan and keep the h
 
 > **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Every Cell is offline. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. Existing [task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved checks.
 
+When an administrator links the runner to your account, [My work](/docs/my-work#find-a-cell) shows its assigned Cells and quota. You can copy an ID there and ask the agent to check that machine.
+
 ## What your agent gets
 
 Each Cell is a private Linux microVM with **1 vCPU**, no network access and a fixed lease. The Cell stays up after the agent disconnects until it is deleted or its lease ends.
