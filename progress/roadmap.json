@@ -90,7 +90,7 @@
       "Connectivity",
       "Partial",
       "Private DNS and TCP passed on one and two workers. Agents see per-rule stream counts and members see project totals. Missing readings stay unknown.",
-      "Finish local port forwarding and add revocable app previews.",
+      "Finish local port forwarding and revocable app previews. Test shared private networking between containers and microVMs on one and two workers.",
       "RC24–29, RC32, RC34",
       [
         [
@@ -325,7 +325,7 @@
         ],
         [
           "pending",
-          "Run container Cells through the same API, MCP tools and lifecycle as microVMs"
+          "Run container Cells with the same API, MCP tools, lifecycle and private networking as microVMs"
         ],
         [
           "pending",
