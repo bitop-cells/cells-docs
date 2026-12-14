@@ -75,10 +75,12 @@ in the same disposable suite as the microVM provider.
 | Recovery | Restart the worker and controller during creation and deletion. Reconcile by allocation ID without double charging or losing cleanup work. |
 | Networking | Verify offline behavior first. Advertise internet, project DNS, private streams and previews only after the corresponding denial, expiry and withdrawal scenarios pass. |
 
-The pure planner models both types today. The managed launch request,
-controller placement filter and worker implementation still require
-changes. Existing Docker-based test fixtures simulate parts of a Cell
-and do not provide this backend.
+The pure planner models both types today. The [provider exercises](VERIFICATION.md#container-cells-rc36)
+use its placement result and recheck the exact quoted provider, version,
+image digest, limits and cost before charging a shared in-memory pool.
+The managed launch request, controller placement filter and worker
+implementation still require changes. A successful Docker exercise
+does not enroll a provider or grant access to a runner.
 
 ### Networking across providers
 

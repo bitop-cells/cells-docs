@@ -1,0 +1,27 @@
+[package]
+name = "cells-provider-acceptance"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[[test]]
+name = "network"
+path = "network.rs"
+
+[dependencies]
+cells-core = { path = "../../../cells-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+cells-runtime = { path = "../../../cells-runtime" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[test]]
+name = "oci"
+path = "oci.rs"

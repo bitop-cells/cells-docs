@@ -199,6 +199,12 @@ if __name__ == "__main__":
         for name in affected(args.affected):
             run(ROOT.parent / ("cells-" + name), "./check", "fast" if scope == "fast" else "full")
     if scope == "release":
+        providers = ROOT / "tests/providers"
+        run(providers, "cargo", "fmt", "--check")
+        for action in ("clippy", "test"):
+            options = ("--all-targets", "--", "-D", "warnings") if action == "clippy" else ()
+            run(providers, "cargo", action, "--offline", "--locked",
+                "--target-dir", "../../target/providers", *options)
         run(ROOT, "python3", "-B", "tests/relay/run.py")
         run(ROOT, "python3", "-B", "tests/relay/links.py")
         run(ROOT / "site", "./check")

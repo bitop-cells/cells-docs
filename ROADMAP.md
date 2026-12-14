@@ -24,7 +24,7 @@ The pilot still has 24 tools. The optional terminal is gated while the
 team verifies the Firecracker transport and guest kernel. A browser
 terminal for people is a separate Human access milestone.
 
-### Container Cells
+### Container Cells RC36
 
 The planned [container provider](COMPUTE.md#container-cell-parity) will
 use the same Cell ID, API, CLI, MCP tools and workspace as a microVM.
@@ -33,10 +33,17 @@ continue to select microVMs. A container-only worker cannot satisfy a
 microVM request. The planner already models both types. Live workers
 advertise microVMs only.
 
-Start with disposable, offline container Cells. Run the same lifecycle,
-resource accounting, reconnect, terminal and cleanup tests against both
-providers before enabling container placement. Verify network policy and
-revocation separately before allowing connected workloads.
+The [offline provider exercise](VERIFICATION.md#container-cells-rc36)
+ran an ARM64 Ubuntu container with a read-only root and private scratch
+volume. Stop and start preserved the file contents. The test removed the
+running container and volume at the original lease deadline. The shared
+project code also passed tests for each provider pair using simulated
+attachments on one and two workers.
+
+Next, exercise interactive tools and private streams with real container
+workloads. The managed path still needs storage limits, allocation and
+generation checks, durable cleanup after crashes, and explicit approval
+before it can offer this isolation type.
 
 ### Member project streams RC34
 

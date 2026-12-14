@@ -7,6 +7,65 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Container Cells RC36
+
+On December 14, the [provider tests](tests/providers/Cargo.toml) passed
+with the current core planner and project networking code. Managed
+workers still offer only microVMs. No controller, agent or MCP feature
+flag enables the prototype.
+
+From this checkout, run the portable tests alongside the core and runtime
+repositories with the Rust dependencies cached locally.
+
+```sh
+cargo test --offline --locked --manifest-path tests/providers/Cargo.toml --target-dir target/providers
+```
+
+`./check release` also checks formatting and Clippy for this crate. The
+placement tests verify that only omission defaults to a microVM, that
+another isolation type cannot silently replace a request, and that
+approval, image pins, capacity and overhead are rechecked at admission.
+The lifecycle model rejects changed owners, allocations, workers,
+provider identities, versions, image digests and generations. It retains disk
+charges while stopped and requires complete
+absence evidence before releasing a deletion charge. Recovery in this
+model is a round trip through JSON.
+
+The project tests use the actual `Window`, `RemoteWindow` and framed TCP
+protocol. Each direction of a mixed pair, two containers and two microVMs
+use the same policy. Unix sockets stand in for the provider attachments
+and the cross-worker link. Tests cover DNS, directed ports, half-close,
+repeated use, stream counts, cached addresses, interrupted links,
+reconnection, grant expiry and unilateral withdrawal.
+They do not exercise Linux network namespaces or a live mixed pair.
+
+### Optional Ubuntu container exercise
+
+The real container check is opt-in. Use a local Docker Unix socket,
+a Linux engine with cgroup v2, a native AMD64 or ARM64 CPU, and the
+matching unmodified Ubuntu Base 24.04.5 archive used for guest preparation.
+Pass the original archive before disk padding. The [driver](tests/providers/run.py)
+checks its pinned SHA-256 digest before building a temporary local image
+from scratch with networking disabled. The test needs no registry access.
+
+```sh
+python3 -B tests/providers/run.py /path/to/ubuntu-base-24.04.5-base-arm64.tar.gz
+```
+
+On ARM64, the container ran as UID 65534 without Linux capabilities,
+host mounts or a published port. The test verified one CPU, 512 MiB
+memory, no swap, a 64-process limit and no active non-loopback interface.
+It compared a binary file's digest across stop and start. At the original
+15-second deadline the fixture removed the still-running container,
+checked the container and its anonymous volume were absent from Docker,
+then cleared the modeled reservation. A separate interruption check
+verified removal of the container, volume and temporary image tag.
+
+The fixture owns the clock and cleanup. The engine does not enforce
+the modeled scratch budget. Crash recovery, host-level cleanup proof,
+multi-tenant isolation, real mixed networking and managed API parity
+remain prerequisites for a rollout.
+
 ## Interactive terminal RC35
 
 The optional [terminal API](API.md#experimental-agent-terminal) and
@@ -50,6 +109,16 @@ dependencies. ARM64 emitted glibc linker warnings about runtime lookups.
 Check the real guest kernel, PTY and process descriptor support, the
 Ubuntu disk path and vsock behavior before release. Processes that start
 an independent session are outside terminal cleanup.
+
+A separate ARM64 test took the Ubuntu startup branch of the same guest
+code in a disposable, network-disabled container. Bash started in
+`/work` inside the Ubuntu chroot. Both terminal protocols passed resize and
+cleanup of background jobs. Ctrl-C interrupted the foreground job in
+the operator shell. The agent also observed EOF
+after the shell exited. The test used a regular file to select the disk
+path, util-linux and GNU tools for session and chroot setup, and Unix
+sockets for the protocol. The guest initrd, BusyBox, guest mounts,
+Firecracker kernel and vsock still need verification.
 
 ### Earlier guest experiments
 

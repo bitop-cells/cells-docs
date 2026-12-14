@@ -1,39 +1,42 @@
 {
   "reviewed": "2026-12-14",
   "current": {
-    "release": "RC35",
-    "title": "Interactive terminals",
-    "summary": "Agent terminals passed the encrypted test stack with a real Linux shell. Reconnect recovered lost replies without repeating input. Firecracker verification and rollout remain open.",
+    "release": "RC36",
+    "title": "Container Cells",
+    "summary": "An offline Ubuntu container kept its files across restart and was removed at lease expiry. Mixed networking passed with simulated attachments. The live pilot still uses microVMs.",
     "repos": [
-      "cells-runtime",
-      "cells-controller",
-      "cells-mcp",
-      "cells-web"
+      "cells-docs",
+      "cells-core",
+      "cells-runtime"
     ],
     "steps": [
       [
         "done",
-        "Test the existing guest shell, control keys and idle behavior"
+        "Test explicit isolation and shared capacity without fallback"
       ],
       [
         "done",
-        "Add resizing, bounded input and automatic cleanup in the guest"
+        "Run a disposable offline container through stop, restart and expiry"
       ],
       [
         "done",
-        "Recover output after reconnect without repeating keystrokes"
-      ],
-      [
-        "done",
-        "Check ownership, generation and lease on every agent request"
-      ],
-      [
-        "done",
-        "Test the complete session in the disposable stack and document usage"
+        "Verify shared DNS and TCP policy with simulated provider attachments"
       ],
       [
         "active",
-        "Verify Firecracker transport and guest compatibility before pilot rollout"
+        "Verify interactive tools and private TCP with real isolated container workloads"
+      ],
+      [
+        "pending",
+        "Enforce scratch limits and recover cleanup after a worker restart"
+      ],
+      [
+        "pending",
+        "Connect managed launch, status, reconnect and deletion to the same APIs"
+      ],
+      [
+        "pending",
+        "Verify mixed networking and access withdrawal before pilot rollout"
       ]
     ]
   },
@@ -41,8 +44,8 @@
     [
       "Interactive compute",
       "In progress",
-      "The pilot supports commands, processes, reconnect, files and foreground sync. An optional terminal now handles Ctrl-C, resizing and lost replies in isolated tests.",
-      "Verify the terminal on the Firecracker guest path before enabling it for the pilot.",
+      "The pilot supports commands, processes, files and foreground sync. Five of six terminal checks passed in isolation, including Ctrl-C and lost reply recovery.",
+      "Verify the RC35 terminal on the Firecracker guest path before enabling it for the pilot.",
       "RC21–22, RC33",
       [
         [
@@ -90,7 +93,7 @@
       "Connectivity",
       "Partial",
       "Private DNS and TCP passed on one and two workers. Agents see per-rule stream counts and members see project totals. Missing readings stay unknown.",
-      "Finish local port forwarding and revocable app previews. Test shared private networking between containers and microVMs on one and two workers.",
+      "Finish local forwarding and revocable previews. Check private connections between real container and microVM workloads.",
       "RC24–29, RC32, RC34",
       [
         [
@@ -303,9 +306,9 @@
     ],
     [
       "Capacity and durability",
-      "Partial",
-      "AMD64 and ARM64 workers accept placements. Leases expire automatically and encrypted ledger restore drills have passed.",
-      "Add container Cells with the same lifecycle and agent tools. Verify longer leases, suspend and wake, offsite backups, alerting and recovery under load.",
+      "In progress",
+      "AMD64 and ARM64 workers host VMs. The first offline container passed local resource, restart and cleanup checks. Encrypted ledger restore drills have passed.",
+      "Verify storage limits, recovery and networking before offering containers. Longer leases and offsite recovery remain open.",
       "",
       [
         [
@@ -324,8 +327,9 @@
           "Pilot"
         ],
         [
-          "pending",
-          "Run container Cells with the same API, MCP tools, lifecycle and private networking as microVMs"
+          "active",
+          "Run container Cells with the same API, MCP tools, lifecycle and private networking as microVMs",
+          "RC36"
         ],
         [
           "pending",
