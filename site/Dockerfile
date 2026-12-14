@@ -15,9 +15,9 @@ LABEL org.opencontainers.image.description="Bitop Cells documentation"
 # Our own nginx.conf: pid, logs and temp files under /tmp (read-only root
 # filesystem friendly). Our default.conf replaces the image's. No RUN steps in
 # this stage, so a multi-platform build needs no emulation.
-COPY nginx/nginx.conf /etc/nginx/nginx.conf
-COPY nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --chmod=0644 nginx/nginx.conf /etc/nginx/nginx.conf
+COPY --chmod=0644 nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=0644 nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build --chown=101:101 /src/out /usr/share/nginx/html
 
 USER 101:101
