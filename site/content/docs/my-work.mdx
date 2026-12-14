@@ -11,11 +11,15 @@ The screenshots below use fictional agents, Cells and tasks.
 
 **Overview** opens on a map of your compute agents. Each line connects an agent to a Cell assigned to it. The lines show ownership. They tell you nothing about which machines can communicate.
 
-<img src="/work-overview.png" width="2400" height="2220" alt="Two agents with three assigned Cells, quota usage and recent tasks." />
+<img src="/work-overview.png" width="1440" height="1171" alt="An example workspace with one running Cell, one stopped Cell and one without a power reading." />
 
 1. Choose an agent from **All agents** to focus on its machines. Switch to **List** for a compact view.
-2. Select a Cell to see its assignment and creation time. Choose **Copy ID** to identify it to your agent.
-3. Ask the agent to call `sandbox_status` with that ID for the current power state and lease expiry. A stopped Cell can still be assigned.
+2. Check **Running** or **Stopped** and the remaining lease on each Cell. A stopped Cell can still occupy a slot. Stopping it does not pause the lease.
+3. Select a Cell to see its generation, lease expiry and the time of the last reading. **Copy ID** identifies the Cell to your agent. After a restart, check the new generation before sending a command.
+
+The workspace checks for updates every 15 seconds while open. The lease countdown uses the last server time. An amber countdown means less than ten minutes remain.
+
+**Power unknown** means the assignment is still recorded but the workspace has no recent reading. Choose **Refresh**. If the state remains unknown, ask your agent to call `sandbox_status` with the Cell ID. A missing reading or an expired countdown does not confirm deletion.
 
 If you already know part of a name or ID, open **Cells** and search by Cell name, ID or agent.
 

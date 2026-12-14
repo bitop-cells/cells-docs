@@ -43,6 +43,7 @@ For deletion, verify both disk and unit removal and check that the reservation h
 | --- | --- |
 | Quota full but no running VM | Count stopped Cells. Compare **Agents** usage with assignments, then reconcile pending launches or deletions. |
 | No eligible host | Check the requested architecture, network approval, host admission and available resources. Preview only covers standard offline AMD64 placement. |
+| Power unknown | Check the time of the last reading and the worker connection. Refresh the workspace. Confirm the Cell with the linked agent before replacing it. |
 | Missing workspace assignments | Check the runner's member link, the signed-in account and the workspace read route. Test with a second member to verify separation. |
 | Stale generation | Read live status again. Confirm that the current boot is the one you intend to change. |
 | HTTPS request fails | Check the guest proxy, public hostname, port 443 and remaining worker policy lifetime. See [network limits](/docs/reference/limits#public-https-access). |
