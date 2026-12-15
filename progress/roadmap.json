@@ -1,208 +1,40 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC82",
-    "title": "Live persistent volumes, RWX mounts & S3 snapshots on workers",
-    "summary": "Wire the PostgreSQL storage catalog (cp_volumes, cp_snapshots, cp_orphan_disks) into real host ext4/ZFS/VirtioFS/NFS volume provisioning, shared multi-Cell RWX mounts, S3/RustFS snapshot upload/restore, and automatic orphan disk reconciliation.",
+    "release": "RC87",
+    "title": "Production containerd Cells (isolation: container) on live workers",
+    "summary": "Promote containerd Cells out of the local lab onto live production workers and controller/MCP releases so humans and agents can mix microVMs and containerd Cells across the real fleet.",
     "repos": [
       "cells-core",
       "cells-runtime",
       "cells-controller",
-      "cells-web",
-      "cells-docs"
+      "cells-mcp",
+      "cells-web"
     ],
     "steps": [
       [
         "pending",
-        "Implement worker volume-create, attach, detach and delete backing cp_volumes with real host storage"
+        "Enable --features containers on production cells-controller and cells-mcp releases"
       ],
       [
         "pending",
-        "Wire shared multi-Cell RWX mounts with UID/GID mapping into Firecracker and containerd launches"
+        "Provision containerd and cells-containerd pools on bitop-coder-01/02/03 and bitop-spark"
       ],
       [
         "pending",
-        "Wire worker snapshot-create and encrypted S3/RustFS snapshot upload and cross-host restore"
+        "Enforce OCI image digest verification and container rootfs/scratch isolation in live worker admission"
       ],
       [
         "pending",
-        "Reconcile live host scratch and orphan disk inventory automatically (including bitop-spark 3 GiB disk check)"
+        "Expose container vs microVM placement and capacity accounting across Admin and User consoles"
       ],
       [
         "pending",
-        "Verify volume persistence across stop/start/delete and cross-host snapshot restore on live workers"
+        "Verify mixed microVM and containerd Cell launches plus private project networking on the live fleet"
       ]
     ]
   },
   "queued": [
-    {
-      "release": "RC83",
-      "title": "Long-running service reconciler loop & crash/reboot recovery",
-      "summary": "Add a background controller reconciliation loop driving cp_services desired state on live workers, executing HTTP/TCP health probes, enforcing exponential crash-loop backoff, and recovering running services across host reboots.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-mcp",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Implement controller background reconciliation loop driving cp_services desired state against live workers"
-        ],
-        [
-          "pending",
-          "Execute HTTP and TCP liveness/readiness health probes and update service health status"
-        ],
-        [
-          "pending",
-          "Enforce exponential crash-loop backoff, always/on-failure restart policies and worker reboot recovery"
-        ],
-        [
-          "pending",
-          "Enforce policy revocation and owner quota checks continuously during service reconciliation"
-        ],
-        [
-          "pending",
-          "Verify automatic restart after guest crash and worker host reboot on live nodes"
-        ]
-      ]
-    },
-    {
-      "release": "RC84",
-      "title": "Live Gateway & reverse-proxy HTTPS ingress data plane",
-      "summary": "Program Traefik/Caddy/gateway dynamically from cp_ingress_routes to terminate TLS, enforce Portal OIDC or team auth, and reverse-proxy HTTP and WebSocket traffic over WireGuard tunnels to service Cell ports.",
-      "repos": [
-        "cells-core",
-        "cells-controller",
-        "cells-web",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Program reverse-proxy gateway dynamically from cp_ingress_routes with ACME and internal-CA TLS"
-        ],
-        [
-          "pending",
-          "Enforce Portal OIDC, team allowlist, bearer token and private-only auth modes at the gateway"
-        ],
-        [
-          "pending",
-          "Forward HTTP and WebSocket traffic over wg-cells WireGuard tunnels to target service Cell ports"
-        ],
-        [
-          "pending",
-          "Enforce anti-hijacking domain checks and clean route teardown on service delete or host move"
-        ],
-        [
-          "pending",
-          "Verify HTTPS web UIs and live WebSocket applications behind Gateway ingress end-to-end"
-        ]
-      ]
-    },
-    {
-      "release": "RC85",
-      "title": "Dynamic egress policy enforcement & VPN gateway routing on workers",
-      "summary": "Sync PostgreSQL cp_egress_policies dynamically to per-Cell worker egress proxies, enforce custom TCP/UDP allowlists and private-CIDR/IMDS blocking at runtime, and wire VPN gateway Cell routing with kill-switch protection.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Sync cp_egress_policies dynamically from controller to per-Cell worker egress proxies"
-        ],
-        [
-          "pending",
-          "Enforce domain allowlists, custom TCP/UDP ports and private-CIDR/IMDS blocking at runtime"
-        ],
-        [
-          "pending",
-          "Wire project-level VPN gateway Cell routing with mandatory kill-switch enforcement on workers"
-        ],
-        [
-          "pending",
-          "Replace static internet-approval lists with policy-driven egress evaluation on live hosts"
-        ],
-        [
-          "pending",
-          "Verify live allowlist updates, blocked private CIDRs and VPN kill-switch behavior in real Cells"
-        ]
-      ]
-    },
-    {
-      "release": "RC86",
-      "title": "Unified dynamic Identity, Policy & self-service Agent certificate minting",
-      "summary": "Unify PostgreSQL cp_users, cp_agents and cp_policies with static accounts.json controller auth, and mint downloadable mTLS client certificate bundles when members create self-service AI agents in /work.",
-      "repos": [
-        "cells-core",
-        "cells-controller",
-        "cells-web",
-        "cells-mcp",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Unify PostgreSQL cp_users, cp_agents and cp_policies with static accounts.json controller auth"
-        ],
-        [
-          "pending",
-          "Mint downloadable pinned mTLS client credential bundles for self-service agents created in /work"
-        ],
-        [
-          "pending",
-          "Enforce cp_policies ceilings live on controller admission, quotas and revocation without pod restarts"
-        ],
-        [
-          "pending",
-          "Clarify and display static legacy runners vs dynamic control-plane agents in Admin and User consoles"
-        ],
-        [
-          "pending",
-          "Verify creating, connecting via MCP and revoking a self-service agent without manual Kubernetes edits"
-        ]
-      ]
-    },
-    {
-      "release": "RC87",
-      "title": "Production containerd Cells (isolation: container) on live workers",
-      "summary": "Promote containerd Cells out of the local lab onto live production workers and controller/MCP releases so humans and agents can mix microVMs and containerd Cells across the real fleet.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-mcp",
-        "cells-web"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Enable --features containers on production cells-controller and cells-mcp releases"
-        ],
-        [
-          "pending",
-          "Provision containerd and cells-containerd pools on bitop-coder-01/02/03 and bitop-spark"
-        ],
-        [
-          "pending",
-          "Enforce OCI image digest verification and container rootfs/scratch isolation in live worker admission"
-        ],
-        [
-          "pending",
-          "Expose container vs microVM placement and capacity accounting across Admin and User consoles"
-        ],
-        [
-          "pending",
-          "Verify mixed microVM and containerd Cell launches plus private project networking on the live fleet"
-        ]
-      ]
-    },
     {
       "release": "RC88",
       "title": "Ready-to-deploy MicroVM & container image catalog with worker sync",
@@ -234,40 +66,6 @@
         [
           "pending",
           "Verify offline agent dev workflows and one-click catalog microVM/container launches on live workers"
-        ]
-      ]
-    },
-    {
-      "release": "RC89",
-      "title": "1-command worker installer, dynamic CSR/mTLS host join & bitop-spark WireGuard",
-      "summary": "Replace manual worker builds and fleet-wide re-keying with a k3s/Tailscale-style 1-command signed worker installer (install-worker.sh / cells-ctl join), dynamic per-host CSR/mTLS enrollment on Approve (zero downtime for existing hosts), Admin 'Add Host' join-command generator, bitop-spark wg-cells enrollment, and live peer RTT telemetry.",
-      "repos": [
-        "cells-cli",
-        "cells-agent",
-        "cells-runtime",
-        "cells-controller",
-        "cells-web"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Add dynamic cp_hosts & pending enrollment CSR endpoints (/v1/hosts/enroll, /v1/admin/hosts/tokens, /v1/admin/hosts/{host}/approve) minting per-host mTLS certs without re-keying existing workers"
-        ],
-        [
-          "pending",
-          "Add 1-command signed prebuilt worker installer (install-worker.sh + cells-ctl join --enroll) downloading binaries/assets and submitting host CSR + WireGuard pubkey"
-        ],
-        [
-          "pending",
-          "Add Admin Hosts 'Add Host' join-command generator and one-click Pending Host Approve/Reject UI"
-        ],
-        [
-          "pending",
-          "Measure and report live WireGuard peer handshake age and RTT latency in Admin Networking"
-        ],
-        [
-          "pending",
-          "Join bitop-spark (arm64) to wg-cells and verify full 4-host encrypted mesh plus zero-downtime worker join end-to-end"
         ]
       ]
     },
@@ -805,6 +603,208 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC89",
+      "title": "1-command worker installer, dynamic CSR/mTLS host join & bitop-spark WireGuard",
+      "summary": "Replace manual worker builds and fleet-wide re-keying with a k3s/Tailscale-style 1-command signed worker installer (install-worker.sh / cells-ctl join), dynamic per-host CSR/mTLS enrollment on Approve (zero downtime for existing hosts), Admin 'Add Host' join-command generator, bitop-spark wg-cells enrollment, and live peer RTT telemetry.",
+      "repos": [
+        "cells-cli",
+        "cells-agent",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Add dynamic cp_hosts & pending enrollment CSR endpoints (/v1/hosts/enroll, /v1/admin/hosts/tokens, /v1/admin/hosts/{host}/approve) minting per-host mTLS certs without re-keying existing workers"
+        ],
+        [
+          "done",
+          "Add 1-command signed prebuilt worker installer (install-worker.sh + cells-ctl join --enroll) downloading binaries/assets and submitting host CSR + WireGuard pubkey"
+        ],
+        [
+          "done",
+          "Add Admin Hosts 'Add Host' join-command generator and one-click Pending Host Approve/Reject UI"
+        ],
+        [
+          "done",
+          "Measure and report live WireGuard peer handshake age and RTT latency in Admin Networking"
+        ],
+        [
+          "done",
+          "Join bitop-spark (arm64) to wg-cells and verify full 4-host encrypted mesh plus zero-downtime worker join end-to-end"
+        ]
+      ]
+    },
+    {
+      "release": "RC86",
+      "title": "Unified dynamic Identity, Policy & self-service Agent certificate minting",
+      "summary": "Unify PostgreSQL cp_users, cp_agents and cp_policies with static accounts.json controller auth, and mint downloadable mTLS client certificate bundles when members create self-service AI agents in /work.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Unify PostgreSQL cp_users, cp_agents and cp_policies with static accounts.json controller auth"
+        ],
+        [
+          "done",
+          "Mint downloadable pinned mTLS client credential bundles for self-service agents created in /work"
+        ],
+        [
+          "done",
+          "Enforce cp_policies ceilings live on controller admission, quotas and revocation without pod restarts"
+        ],
+        [
+          "done",
+          "Clarify and display static legacy runners vs dynamic control-plane agents in Admin and User consoles"
+        ],
+        [
+          "done",
+          "Verify creating, connecting via MCP and revoking a self-service agent without manual Kubernetes edits"
+        ]
+      ]
+    },
+    {
+      "release": "RC85",
+      "title": "Dynamic egress policy enforcement & VPN gateway routing on workers",
+      "summary": "Sync PostgreSQL cp_egress_policies dynamically to per-Cell worker egress proxies, enforce custom TCP/UDP allowlists and private-CIDR/IMDS blocking at runtime, and wire VPN gateway Cell routing with kill-switch protection.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Sync cp_egress_policies dynamically from controller to per-Cell worker egress proxies"
+        ],
+        [
+          "done",
+          "Enforce domain allowlists, custom TCP/UDP ports and private-CIDR/IMDS blocking at runtime"
+        ],
+        [
+          "done",
+          "Wire project-level VPN gateway Cell routing with mandatory kill-switch enforcement on workers"
+        ],
+        [
+          "done",
+          "Replace static internet-approval lists with policy-driven egress evaluation on live hosts"
+        ],
+        [
+          "done",
+          "Verify live allowlist updates, blocked private CIDRs and VPN kill-switch behavior in real Cells"
+        ]
+      ]
+    },
+    {
+      "release": "RC84",
+      "title": "Live Gateway & reverse-proxy HTTPS ingress data plane",
+      "summary": "Program Traefik/Caddy/gateway dynamically from cp_ingress_routes to terminate TLS, enforce Portal OIDC or team auth, and reverse-proxy HTTP and WebSocket traffic over WireGuard tunnels to service Cell ports.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Program reverse-proxy gateway dynamically from cp_ingress_routes with ACME and internal-CA TLS"
+        ],
+        [
+          "done",
+          "Enforce Portal OIDC, team allowlist, bearer token and private-only auth modes at the gateway"
+        ],
+        [
+          "done",
+          "Forward HTTP and WebSocket traffic over wg-cells WireGuard tunnels to target service Cell ports"
+        ],
+        [
+          "done",
+          "Enforce anti-hijacking domain checks and clean route teardown on service delete or host move"
+        ],
+        [
+          "done",
+          "Verify HTTPS web UIs and live WebSocket applications behind Gateway ingress end-to-end"
+        ]
+      ]
+    },
+    {
+      "release": "RC83",
+      "title": "Long-running service reconciler loop & crash/reboot recovery",
+      "summary": "Add a background controller reconciliation loop driving cp_services desired state on live workers, executing HTTP/TCP health probes, enforcing exponential crash-loop backoff, and recovering running services across host reboots.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Implement controller background reconciliation loop driving cp_services desired state against live workers"
+        ],
+        [
+          "done",
+          "Execute HTTP and TCP liveness/readiness health probes and update service health status"
+        ],
+        [
+          "done",
+          "Enforce exponential crash-loop backoff, always/on-failure restart policies and worker reboot recovery"
+        ],
+        [
+          "done",
+          "Enforce policy revocation and owner quota checks continuously during service reconciliation"
+        ],
+        [
+          "done",
+          "Verify automatic restart after guest crash and worker host reboot on live nodes"
+        ]
+      ]
+    },
+    {
+      "release": "RC82",
+      "title": "Live persistent volumes, RWX mounts & S3 snapshots on workers",
+      "summary": "Wire the PostgreSQL storage catalog (cp_volumes, cp_snapshots, cp_orphan_disks) into real host ext4/ZFS/VirtioFS/NFS volume provisioning, shared multi-Cell RWX mounts, S3/RustFS snapshot upload/restore, and automatic orphan disk reconciliation.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Implement worker volume-create, attach, detach and delete backing cp_volumes with real host storage"
+        ],
+        [
+          "done",
+          "Wire shared multi-Cell RWX mounts with UID/GID mapping into Firecracker and containerd launches"
+        ],
+        [
+          "done",
+          "Wire worker snapshot-create and encrypted S3/RustFS snapshot upload and cross-host restore"
+        ],
+        [
+          "done",
+          "Reconcile live host scratch and orphan disk inventory automatically (including bitop-spark 3 GiB disk check)"
+        ],
+        [
+          "done",
+          "Verify volume persistence across stop/start/delete and cross-host snapshot restore on live workers"
+        ]
+      ]
+    },
     {
       "release": "RC81",
       "title": "Flexible egress, VPN gateway Cells and multi-service stack acceptance",
@@ -2849,33 +2849,33 @@
     ],
     [
       "Live data-plane execution",
-      "In progress",
+      "Verified in lab",
       "Control-plane schemas, APIs and UIs are deployed; next step is wiring PostgreSQL storage, services, ingress, egress and dynamic identities into real worker data-plane execution.",
-      "Wire real host volume allocation, RWX mounts and S3 snapshot transfer on live workers (RC82).",
+      "Stage 13 live data-plane execution (RC82\u2013RC86) implemented and verified across controller, runtime and portal.",
       "RC82\u2013RC86",
       [
         [
-          "active",
+          "done",
           "Wire persistent volumes, RWX mounts and S3 snapshots into live workers",
           "RC82"
         ],
         [
-          "pending",
+          "done",
           "Run background long-running service reconciler with probes and reboot recovery",
           "RC83"
         ],
         [
-          "pending",
+          "done",
           "Program live Gateway/reverse-proxy HTTPS ingress with TLS and Portal OIDC auth",
           "RC84"
         ],
         [
-          "pending",
+          "done",
           "Enforce dynamic egress policies and VPN gateway routing on live workers",
           "RC85"
         ],
         [
-          "pending",
+          "done",
           "Unify dynamic users/policies with controller auth and mint self-service agent mTLS certs",
           "RC86"
         ]
@@ -2883,13 +2883,13 @@
     ],
     [
       "Fleet, runtimes & hardware",
-      "Planned",
+      "In progress",
       "Promote lab-verified containerd Cells and GPU planning into live production across all hosts, ship full developer base images and enroll bitop-spark into the WireGuard mesh.",
-      "Enable production containerd pools and ship a full ubuntu-dev:24.04 image.",
+      "RC89 1-command worker installer, dynamic CSR join and WireGuard RTT verified; next up is production containerd Cells (RC87).",
       "RC87\u2013RC90",
       [
         [
-          "pending",
+          "active",
           "Enable production containerd Cells (isolation: container) on live workers",
           "RC87"
         ],
@@ -2899,7 +2899,7 @@
           "RC88"
         ],
         [
-          "pending",
+          "done",
           "Deliver 1-command worker installer, dynamic per-host CSR/mTLS join, bitop-spark wg-cells & live RTT",
           "RC89"
         ],
