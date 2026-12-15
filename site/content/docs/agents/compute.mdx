@@ -58,6 +58,19 @@ Each launch needs a new request ID. To keep the files from a previous session, [
 
 **Experimental templates.** In a disposable installation, an operator pinned a named set of settings to one runner. The agent could review the settings and check placement before launching. Each launch got a separate disk. The standard launcher has no template catalog.
 
+### Reuse an approved dependency
+
+For standard installations, keep a verified copy of the file on your computer. [Upload it](#transfer-larger-files) each time you start a fresh Cell. Check the guest architecture and SHA-256 before running a binary.
+
+**Experimental cache.** A self-hosted launcher can keep a small, approved file outside the Cell. The standard launcher has no dependency cache. In the lab, the operator pins the exact file size, SHA-256, runner identity and expiry. Use a separate runner and private cache directory for each group that can share files. Never cache secrets.
+
+1. Call `list_dependencies` to find the approved name, digest and availability.
+2. If the file is missing, put it in the source Cell's `/work` and call `cache_dependency`. Wait for the verified result before deleting that Cell.
+3. In a new isolated Cell, use `restore_dependency` with a fresh command ID and an unused filename. The launcher checks the bytes in the guest. It leaves execution up to the agent.
+4. Call `remove_cached_dependency` to remove the launcher copy. Expiry blocks further use. Files already restored in a Cell stay there.
+
+Each file can be up to 1 MiB. The directory holds up to eight files and 4 MiB total. If a reply is lost, keep the original launcher journal and reconcile with the identical request. Never start a second transfer to guess the outcome.
+
 ### Isolation
 
 Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.

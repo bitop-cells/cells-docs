@@ -1,10 +1,12 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC44",
-    "title": "Private dependency caching",
-    "summary": "Reuse a reviewed dependency across fresh Cells. Keep bytes private to the approved runner, check every digest and limit how much data is retained and for how long.",
+    "release": "RC45",
+    "title": "Persistent volumes",
+    "summary": "Keep data on a separate disk across Cell lifetimes. Attach it to one stopped Ubuntu Cell at a time on its assigned private worker.",
     "repos": [
+      "cells-runtime",
+      "cells-controller",
       "cells-mcp",
       "cells-web",
       "cells-docs"
@@ -12,23 +14,23 @@
     "steps": [
       [
         "active",
-        "Bind each approved dependency to one authenticated runner and an exact digest"
+        "Reserve a separate volume and bind it to one runner and private worker"
       ],
       [
         "pending",
-        "Bound storage, verify every read and reject stale or corrupted entries"
+        "Attach and detach only with the current stopped Cell and volume revision"
       ],
       [
         "pending",
-        "Transfer a verified dependency between two isolated Cells through the launcher"
+        "Mount the volume in an isolated guest and confirm a clean unmount"
       ],
       [
         "pending",
-        "Deny discovery, replacement and recovery across runners"
+        "Recover after reconnect and reject stale, foreign or competing attachments"
       ],
       [
         "pending",
-        "Prove expiry, removal, clean disks and quota recovery in the disposable stack"
+        "Keep volume data across Cell deletion, verify fresh scratch and confirm final cleanup"
       ]
     ]
   },
@@ -75,6 +77,38 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC44",
+      "title": "Private dependency caching",
+      "summary": "An agent reused a verified ARM64 utility after deleting its first Cell. A different runner could use only its own copy. Both lost upload replies reconciled with exactly two writes. Expiry, removal and cleanup of all three Cells passed in the lab.",
+      "repos": [
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind each approved dependency to one authenticated runner and an exact digest"
+        ],
+        [
+          "done",
+          "Bound storage, verify every read and reject stale or corrupted entries"
+        ],
+        [
+          "done",
+          "Transfer a verified dependency between two isolated Cells through the launcher"
+        ],
+        [
+          "done",
+          "Deny discovery, replacement and recovery across runners"
+        ],
+        [
+          "done",
+          "Prove expiry, removal, clean disks and quota recovery in the disposable stack"
+        ]
+      ]
+    },
     {
       "release": "RC43",
       "title": "Reusable launch templates",
@@ -540,9 +574,9 @@
     [
       "Reusable environments",
       "In progress",
-      "Import a project into a Cell. An offline development image and pinned launch templates have also passed isolated Firecracker tests.",
-      "Cache approved dependencies within a runner's trust boundary, then attach persistent volumes and verify snapshots and clones.",
-      "RC22, RC42, RC43, RC44",
+      "Project import is available. Offline development images, launch templates and private dependency caching passed isolated Firecracker tests.",
+      "Attach persistent volumes, then verify snapshots and clones for agents.",
+      "RC22, RC42, RC43, RC44, RC45",
       [
         [
           "done",
@@ -560,13 +594,14 @@
           "RC43"
         ],
         [
-          "active",
+          "done",
           "Cache dependencies with tenant isolation",
           "RC44"
         ],
         [
-          "pending",
-          "Attach persistent volumes"
+          "active",
+          "Attach persistent volumes",
+          "RC45"
         ],
         [
           "pending",

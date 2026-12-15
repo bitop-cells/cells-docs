@@ -39,6 +39,42 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Private dependency caching RC44
+
+On December 15 the [cache fixture](https://github.com/bitop-cells/cells-web#verify-a-private-dependency-cache)
+used three independent ARM64 Ubuntu guests in the disposable Firecracker
+stack. The [experimental launcher](https://github.com/bitop-cells/cells-mcp#test-a-private-dependency-cache)
+added four tools to the dedicated runner's 24. Incomplete configuration,
+a task grant, another runner's approval and policy drift were refused.
+Without the configuration, all four tools were absent.
+
+1. A runner rejected incorrect bytes of the approved size. It then saved
+   the 67,960-byte `wc` binary from the pinned Ubuntu Base archive in
+   two chunks. The first Cell was deleted before the next launch.
+2. A second runner used the same directory, scope, name, size, digest
+   and approval lifetime. Its own Cell could neither restore nor remove
+   the first copy. The second runner saved and removed a separate copy.
+   With a shorter approval, expiry blocked new reads and writes while
+   still allowing removal.
+3. The original runner opened a new journal and a clean third Cell.
+   A single changed byte in the cache blocked restoration. With the
+   verified bytes restored, the test proxy dropped each successful PUT
+   reply. Two launcher reconnects recovered the receipts. The guest
+   received exactly two writes at offsets 0 and 49,152. Its SHA-256
+   matched and the restored program counted three words offline.
+4. An attempted overwrite failed. Editing the destination invalidated
+   a previously completed restore. Removing the cached copy left the
+   edited guest file intact. Each deletion returned both removal flags,
+   an empty supervisor inventory and zero assignments and reservations.
+
+Separate tests checked identity and policy changes, interrupted writes,
+private file modes, the eight-file and 4 MiB limits, and expiry during
+local publication. The worker link and PostgreSQL ledger were real.
+Placement and systemd management were simulated. The cache is private
+to a trusted launcher account. Expiry prevents reuse but does not
+erase bytes or recall a previously dispatched write. The test used the
+original journal for recovery. No pilot launcher enabled this feature.
+
 ## Reusable launch templates RC43
 
 On December 15, the [template fixture](https://github.com/bitop-cells/cells-web#verify-reusable-launch-templates)

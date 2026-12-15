@@ -19,9 +19,10 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks and nine
 Human access checks have passed. Some features remain available only in
-the lab. Three of the six Reusable environments checks have passed.
-They cover project import, an offline development image and reusable
-launch templates. Runner-specific dependency caching comes next.
+the lab. Four of the six Reusable environments checks have passed.
+They cover project import, an offline development image, reusable
+launch templates and private dependency caching. Persistent volumes
+come next.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -179,11 +180,19 @@ Standard installations still take explicit launch settings.
 
 ### Private dependency caching RC44
 
-Let a dedicated runner reuse an approved dependency in a new Cell after
-deleting the first one. Verify exact bytes and enforce a storage limit,
-expiry and removal. Prove that a different runner cannot discover, replace
-or restore another runner's copy, even with the same dependency name.
-Keep the cache outside the guest disk and off by default.
+In the [cache test](VERIFICATION.md#private-dependency-caching-rc44),
+an agent saved a verified utility, deleted the source Cell and restored
+the utility in a clean one. A second runner with the same file approval
+could use only its own copy. Expiry, corruption, removal and recovery
+after two lost replies passed. The cache remains off by default.
+
+### Persistent volumes RC45
+
+Attach one separately reserved disk to a stopped, isolated Ubuntu Cell.
+Keep it on the same private worker and limit access to its assigned
+runner. Prove that a new Cell can read the volume after the first Cell
+is gone, without inheriting its scratch files. Verify exclusive access,
+restart recovery, clean detachment and final removal in a disposable lab.
 
 ### Cross-worker networking RC29
 
