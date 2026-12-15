@@ -13,8 +13,9 @@ for approved jobs.
 
 Work follows the stage order on the local tracker. All eight Interactive
 compute checks and nine Connectivity checks have passed. Some features
-remain available only in the lab. Next is a browser terminal and file
-browser in Human access. Container parity belongs to Capacity and durability.
+remain available only in the lab. Six of nine Human access checks have
+passed. Next are Cell logs and metrics. Container parity belongs to
+Capacity and durability.
 
 ### Interactive terminal RC35
 
@@ -114,11 +115,21 @@ remain open.
 
 ### Browser terminal and files RC38
 
-Next, let a linked member open a terminal and inspect files in a running
-Cell with the agent's explicit approval. Start with disposable identities
-and the isolated Ubuntu VM. Check the exact assignment, generation, lease
-and session throughout. Verify that a lost response cannot repeat input
-and that logout or withdrawal ends access. Keep the pilot read-only.
+All five [browser access checks](VERIFICATION.md#browser-terminal-and-files-rc38)
+passed in isolation. An agent offered either read-only files or a root
+terminal on one offline Ubuntu Cell. A linked member accepted the offer,
+resized the terminal, interrupted a command and reconnected after a lost
+reply. Revocation, logout, expiry and reassignment blocked late responses.
+The guest ended the shell after loss of the worker link. The pilot stays
+read-only. Production isolation and worker certification remain open.
+
+### Cell logs and metrics RC39
+
+Next, show a member what happened to a Cell and how it is using resources.
+Start with a bounded lifecycle history and current measurements for an
+assigned generation. Distinguish a missing reading from zero. Keep guest
+output private and exercise cross-member isolation, stale data, restarts
+and removal in the disposable stack.
 
 ### Cross-worker networking RC29
 

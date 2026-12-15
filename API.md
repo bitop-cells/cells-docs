@@ -471,6 +471,67 @@ on ledger failure or overflow. No additional lifecycle rights are granted.
 The MCP client derives the controller key from the principal and the
 agent's launch ID and only returns the Cell ID and name in its list.
 
+## Experimental browser access
+
+The isolated `member` build lets a linked runner grant one OIDC login
+temporary access to a running Ubuntu Cell with network `none`. All
+endpoints in this section are absent from standard builds. Use the
+[disposable Firecracker fixture](VERIFICATION.md#browser-terminal-and-files-rc38)
+with a fresh disk. A terminal can change the guest as root.
+
+| Caller | Private endpoint | JSON body |
+| --- | --- | --- |
+| Linked runner | `POST /v1/compute/access` | `cell_id`, `generation`, `access`, `ttl_seconds` |
+| Same runner | `POST /v1/compute/access/revoke` | `access_id` |
+| Portal with the member credential | `POST /v1/workspace/access` | Authenticated login proof containing one typed operation |
+
+The runner supplies a new 32-character lowercase hexadecimal
+`Idempotency-Key` for each operation. The corresponding MCP tools are
+`share_cell_access` and `revoke_cell_access`. Share accepts `files` or
+`terminal` and 15 to 120 seconds. The reply includes the Cell, generation,
+access mode, `expires_at` and the key as both `request_id` and `access_id`.
+Revocation returns the new request ID, access ID and `revoked: true`.
+Reused keys fail. There is at most one grant per Cell and eight per member.
+
+The browser uses the existing `/api/workspace` path with
+`X-Cells-View: access`, the personal session and CSRF header. GET lists
+offers without claiming them. An offer identifies the agent, Cell,
+generation, mode, access ID, expiry and whether this login is attached.
+POST accepts a single JSON object up to 8 KiB with an `action`, the
+`access_id`, a fresh per-attachment 32-character hex identifier and the
+fields below. The portal supplies the principal internally and signs
+each operation with a separate test key, a login nonce, a fresh request
+ID and time bounds. The controller checks both the member credential
+and proof. Browser calls cannot supply a proof, select a recipient or
+submit the portal's internal list and logout commands.
+
+| Action | Additional fields | Effect |
+| --- | --- | --- |
+| `connect_files` | None | Claim read-only access |
+| `connect_terminal` | `rows`, `cols` | Open a shell and enable file reads |
+| `resume` | None | Take over in the same login with a fresh attachment |
+| `entries` | `path` | List up to 128 safe names, using an empty path for the root |
+| `file` | `path` | Read the first 32 KiB of a regular file |
+| `read` | `cursor` | Read up to 16 KiB of terminal output |
+| `input` | `sequence`, `data` | Send 1 to 4096 bytes in standard padded base64 |
+| `resize` | `sequence`, `rows`, `cols` | Set 2–200 rows and 10–400 columns |
+| `close` | None | Withdraw the session and request guest cleanup |
+
+Paths are relative to the guest's `/work`. Each of up to eight components
+is 1–96 ASCII letters, digits, dots, underscores or hyphens. A component
+cannot start with a dot or hyphen. The total limit is 384 bytes.
+Traversal, links, device files and mount crossings fail closed.
+
+The first connection binds a login. Expiry is bounded by the original
+grant, lease and login. Keep the attachment through subsequent requests.
+Input and resize share an increasing sequence starting at one. A read
+starts at zero, then uses the returned `next_cursor`. After an uncertain
+result, resume to inspect the existing channel. Never resend input
+automatically. A new login cannot resume it. Stop, reassignment, loss
+of the worker session and controller restart invalidate the grant.
+Cancellation prevents further delivery. It cannot undo dispatched
+commands. Guest cleanup has its own deadline even if the link fails.
+
 ## Experimental member app snapshots
 
 The isolated `previews` build lets a dedicated runner offer a single

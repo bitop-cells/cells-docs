@@ -42,6 +42,17 @@ For a linked runner with an open project connection, **Agents** also lists each 
 
 Counts refresh about every 10 seconds while you are viewing **Agents**. If a refresh fails or the reading becomes more than 20 seconds old, the count disappears. Your Cell inventory refreshes separately. A receipt leaves the list once it is closed or expires. You cannot open, extend or withdraw a connection here. Ask the agent to [check each rule](/docs/agents/compute#check-open-project-streams) or to withdraw access.
 
+## Can I open a shell or inspect files?
+
+In the pilot, **My work** shows the Cell's status. To inspect a result, copy the Cell ID and ask the agent for a specific file or the output of a command. For example, ask it to show the last 20 lines of `/work/build.log` and explain the first error.
+
+We tested two kinds of temporary access in an isolated Ubuntu Cell. Neither is available in the pilot.
+
+- **Browse files** let the person linked to the agent read the first 32 KiB of a file under `/work`. It could not change files.
+- **Open terminal** also let that person run commands as root inside the Cell. After a lost reply, **Resume** reconnected to the same shell without repeating the last input.
+
+The agent approved one kind of access for 15 to 120 seconds. The first person to accept it had to be signed in as the linked member. Access stayed with that login and ended on sign-out, withdrawal or expiry. Ending access cannot undo changes a command already made.
+
 ## Can I see the app my agent built?
 
 Today, ask your agent to [check the app inside its Cell](/docs/agents/apps) and report what it sees. An operator can also [preview a reviewed page locally](/docs/networking#preview-a-reviewed-app). Neither option publishes the app.

@@ -7,6 +7,47 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Browser terminal and files RC38
+
+The [temporary access protocol](API.md#experimental-browser-access)
+passed five checks in isolation on December 15. The
+[browser access fixture](https://github.com/bitop-cells/cells-web#verify-browser-access)
+used the signed OIDC flow, personal credentials, PostgreSQL, the MCP
+launcher, controller, encrypted worker link and an offline ARM64
+Firecracker VM. Placement and service management were simulated.
+
+1. The linked agent approved one mode on the current Ubuntu generation.
+   A foreign login, a different runner and a member credential without
+   the portal proof could not claim access. Concurrent claims produced
+   one attachment. A second login for the same member could not resume it.
+2. The browser opened a PTY, typed Unicode, resized at phone width and
+   recovered a lost input acknowledgement. The guest saw one write.
+   Ctrl-C stopped a foreground job with exit status 130. Losing the
+   open reply still left just one shell. Resume recovered that shell.
+3. Files-only access could not open a PTY. The test read nested text,
+   binary data and a 32 KiB prefix, and rejected links and a FIFO.
+   A lost resume response before dispatch left the prior tab usable.
+4. Revocation, logout, expiry and reassignment during delivery withheld
+   file contents. Restoring the assignment did not revive the grant.
+   After the worker link changed, a guest deadline ended the shell
+   and a background job that ignored hangup, without a controller drop.
+   Stop with a live shell, reboot, controller restart and deletion left
+   no old access or assignments. The terminal and file markers stayed
+   out of the audit record.
+5. Chromium checked light and dark layouts at 320, 390, 768 and 1440
+   pixels. The tests exercised split UTF-8 and escape sequences, inert
+   links and markup, clipboard and storage isolation, malformed file
+   responses, stale acknowledgements and automatic clearing on expiry.
+   Both ARM64 and AMD64 ran 84 Linux guest tests. ARM64 also exercised
+   stalled supervisor reads. Only ARM64 booted the disposable microVM.
+
+The pilot remains read-only. A root shell can change shared guest state.
+Jobs that deliberately create another session can survive terminal cleanup.
+Always destroy the disposable VM and verify disk removal. Production use
+would require a separate isolation and deployment review, including real
+worker supervision, credential provisioning and teardown. No live key,
+network route, role or guest image changed.
+
 ## Member app snapshots RC37
 
 The [snapshot protocol](API.md#experimental-member-app-snapshots) passed

@@ -213,6 +213,8 @@ Programs such as full-screen editors and pagers may need a terminal. Choose a no
 
 The pilot does not yet offer an interactive terminal (PTY). In an isolated Ubuntu Firecracker microVM, an agent resized a terminal, interrupted a foreground command with Ctrl-C and reconnected without repeating input after a lost reply. The shell closed after two idle minutes.
 
+If someone wants to inspect the work, ask which file or command result they need and share only that result. [Temporary browser access for a person](/docs/my-work#can-i-open-a-shell-or-inspect-files) is a separate experiment.
+
 Use `inspect_cell` to check CPU count, memory, disk space and up to 24 process names and IDs. Use `check_port` with a port from 1 through 65535 to attempt a TCP connection to loopback inside the Ubuntu guest. An open port alone cannot tell you whether the application works. A process cannot extend its Cell's lease, and a reboot ends the session.
 
 ### Run an app and its database in one Cell

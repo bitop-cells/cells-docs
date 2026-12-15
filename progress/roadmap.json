@@ -1,36 +1,33 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC38",
-    "title": "Browser terminal and files",
-    "summary": "The next Human access milestone lets a linked member open a terminal and inspect files on a running Cell. Work starts with disposable accounts and a private VM. The pilot stays read-only.",
+    "release": "RC39",
+    "title": "Cell logs and metrics",
+    "summary": "Show recent lifecycle events and resource use for a member’s own Cells. Keep guest output private and clearly mark unavailable measurements.",
     "repos": [
-      "cells-runtime",
-      "cells-agent",
       "cells-controller",
-      "cells-mcp",
       "cells-web"
     ],
     "steps": [
       [
         "active",
-        "Bind access to a linked member, agent approval, Cell generation and short deadline"
+        "Select recent lifecycle events for the exact assignment and owner"
       ],
       [
         "pending",
-        "Attach a browser terminal with resize, interrupt and reconnect"
+        "Read bounded resource measurements for the current running generation"
       ],
       [
         "pending",
-        "List and read files under the Cell work directory without following links"
+        "Show timestamped history and measurements in My work"
       ],
       [
         "pending",
-        "End access on revocation, expiry, logout, restart and reassignment"
+        "Test stale readings, reconnects, reassignment, restart and cross-owner isolation"
       ],
       [
         "pending",
-        "Verify the work in an isolated Firecracker VM and check narrow layouts"
+        "Verify the complete view in the disposable stack and document its limits"
       ]
     ]
   },
@@ -77,6 +74,41 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC38",
+      "title": "Browser terminal and files",
+      "summary": "A linked member opened a terminal, resumed after a lost reply and read files in a disposable Firecracker VM. Withdrawal, logout, expiry and reassignment withheld late bytes. The pilot stays read-only.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-agent",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind access to a linked member, agent approval, Cell generation and short deadline"
+        ],
+        [
+          "done",
+          "Attach a browser terminal with resize, interrupt and reconnect"
+        ],
+        [
+          "done",
+          "List and read files under the Cell work directory without following links"
+        ],
+        [
+          "done",
+          "End access on revocation, expiry, logout, restart and reassignment"
+        ],
+        [
+          "done",
+          "Verify the work in an isolated Firecracker VM and check narrow layouts"
+        ]
+      ]
+    },
     {
       "release": "RC37",
       "title": "Revocable application previews",
@@ -280,9 +312,9 @@
     [
       "Human access",
       "In progress",
-      "Members can inspect assignments, power and leases, quota, project streams and task history. One-use app snapshots passed in isolation.",
-      "Verify browser terminal and file access with explicit approval from the linked agent. Then add logs and metrics.",
-      "RC23, RC31, RC34, RC37–38",
+      "Members see assignments, power, leases, quota, project streams and task history. App snapshots, browser terminals and file reads passed in isolation.",
+      "Add recent Cell events and resource measurements with clear timestamps and ownership checks.",
+      "RC23, RC31, RC34, RC37–39",
       [
         [
           "done",
@@ -305,13 +337,14 @@
           "RC31, RC34"
         ],
         [
-          "active",
+          "done",
           "Open a browser terminal and browse files",
           "RC38"
         ],
         [
-          "pending",
-          "View Cell logs and metrics"
+          "active",
+          "View Cell logs and metrics",
+          "RC39"
         ],
         [
           "done",
