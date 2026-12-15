@@ -640,6 +640,35 @@ permissions and disposable Cells. Their test routes have been removed.
     execution, cleanup and recovery under load.
 11. **Deferred expansion.** Revisit cloud providers, GPU capacity and hosted
     service plans once the private workflow is reliable.
+12. **Live data-plane execution (RC82–RC86).** Wire the PostgreSQL control-plane
+    catalogs into real worker execution: host ext4/ZFS/VirtioFS/NFS persistent
+    volumes, shared RWX mounts and S3/RustFS snapshots (`RC82`); a background
+    controller reconciler for long-running services with probes, crash-loop
+    backoff and host-reboot recovery (`RC83`); dynamic Gateway/reverse-proxy
+    HTTPS ingress with TLS and Portal OIDC auth over `wg-cells` (`RC84`);
+    dynamic egress policy sync and VPN gateway Cell routing on workers (`RC85`);
+    and unified dynamic Identity/Policy auth with downloadable self-service AI
+    agent mTLS certificate bundles (`RC86`).
+13. **Fleet, runtimes and hardware (RC87–RC90).** Enable production `containerd`
+    Cells (`isolation: container`) on live workers (`RC87`); ship full
+    `ubuntu-dev:24.04` base images (`python3`, `curl`, `wget`, `git`, `nc`, build
+    tools) with controller-to-worker image catalog sync (`RC88`); wire automated
+    host join approvals, enroll `bitop-spark` into `wg-cells` and report live
+    WireGuard RTT (`RC89`); and enable live GPU/iGPU discovery and exclusive
+    passthrough on `bitop-spark` (`RC90`).
+14. **Human + Admin console parity (RC91–RC93).** Enable policy-checked direct
+    browser Cell launch, terminal, files, lease renewal (`RC56`) and suspend/wake
+    (`RC57`) for members in `/work` (`RC91`); add remaining Cloud CRUD views
+    (Services, Ingress, Snapshots, Compute Pools, Pending Host Approvals) and
+    unify MCP compute projects with `cp_project_meshes` (`RC92`); and unify
+    `/work` and `/admin` design, add in-place session renewal, align delete
+    workflows and complete keyboard/mobile accessibility polish (`RC93`).
+15. **Agent and developer experience (RC94).** Split generic MCP state errors
+    into distinct `stale_generation`, `cell_stopped`, `cell_not_found` and
+    `lease_expired` responses, return specific `preview_cell` refusal codes,
+    add optional human-friendly `name` on `create_cell`, report termination
+    reasons on `stop_process`, and add bounded per-Cell queueing or retry
+    guidance instead of raw `Sandbox busy`.
 
 For each release, review the affected backend and UI, address findings,
 record the [verification](VERIFICATION.md) evidence and distinguish offline

@@ -1,41 +1,476 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC81",
-    "title": "Flexible egress, VPN gateway Cells and multi-service stack acceptance",
-    "summary": "Support policy-approved custom TCP/UDP egress, project-level VPN gateway routing, optional iGPU/GPU device passthrough and deterministic validation of multi-service long-running stacks.",
+    "release": "RC82",
+    "title": "Live persistent volumes, RWX mounts & S3 snapshots on workers",
+    "summary": "Wire the PostgreSQL storage catalog (cp_volumes, cp_snapshots, cp_orphan_disks) into real host ext4/ZFS/VirtioFS/NFS volume provisioning, shared multi-Cell RWX mounts, S3/RustFS snapshot upload/restore, and automatic orphan disk reconciliation.",
     "repos": [
       "cells-core",
       "cells-runtime",
       "cells-controller",
-      "cells-mcp",
+      "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
-        "done",
-        "Extend egress policies for policy-approved custom TCP/UDP ports and proxy gateways"
+        "pending",
+        "Implement worker volume-create, attach, detach and delete backing cp_volumes with real host storage"
       ],
       [
-        "done",
-        "Support routing selected project Cells through a dedicated VPN gateway Cell"
+        "pending",
+        "Wire shared multi-Cell RWX mounts with UID/GID mapping into Firecracker and containerd launches"
       ],
       [
-        "done",
-        "Wire optional GPU/iGPU device passthrough into containerd and microVM placements"
+        "pending",
+        "Wire worker snapshot-create and encrypted S3/RustFS snapshot upload and cross-host restore"
       ],
       [
-        "done",
-        "Verify a full multi-service long-running stack with shared RWX storage, VPN gateway and ingress"
+        "pending",
+        "Reconcile live host scratch and orphan disk inventory automatically (including bitop-spark 3 GiB disk check)"
       ],
       [
-        "done",
-        "Document long-running services, ingress routes and multi-service stack blueprints"
+        "pending",
+        "Verify volume persistence across stop/start/delete and cross-host snapshot restore on live workers"
       ]
     ]
   },
-  "queued": [],
+  "queued": [
+    {
+      "release": "RC83",
+      "title": "Long-running service reconciler loop & crash/reboot recovery",
+      "summary": "Add a background controller reconciliation loop driving cp_services desired state on live workers, executing HTTP/TCP health probes, enforcing exponential crash-loop backoff, and recovering running services across host reboots.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Implement controller background reconciliation loop driving cp_services desired state against live workers"
+        ],
+        [
+          "pending",
+          "Execute HTTP and TCP liveness/readiness health probes and update service health status"
+        ],
+        [
+          "pending",
+          "Enforce exponential crash-loop backoff, always/on-failure restart policies and worker reboot recovery"
+        ],
+        [
+          "pending",
+          "Enforce policy revocation and owner quota checks continuously during service reconciliation"
+        ],
+        [
+          "pending",
+          "Verify automatic restart after guest crash and worker host reboot on live nodes"
+        ]
+      ]
+    },
+    {
+      "release": "RC84",
+      "title": "Live Gateway & reverse-proxy HTTPS ingress data plane",
+      "summary": "Program Traefik/Caddy/gateway dynamically from cp_ingress_routes to terminate TLS, enforce Portal OIDC or team auth, and reverse-proxy HTTP and WebSocket traffic over WireGuard tunnels to service Cell ports.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Program reverse-proxy gateway dynamically from cp_ingress_routes with ACME and internal-CA TLS"
+        ],
+        [
+          "pending",
+          "Enforce Portal OIDC, team allowlist, bearer token and private-only auth modes at the gateway"
+        ],
+        [
+          "pending",
+          "Forward HTTP and WebSocket traffic over wg-cells WireGuard tunnels to target service Cell ports"
+        ],
+        [
+          "pending",
+          "Enforce anti-hijacking domain checks and clean route teardown on service delete or host move"
+        ],
+        [
+          "pending",
+          "Verify HTTPS web UIs and live WebSocket applications behind Gateway ingress end-to-end"
+        ]
+      ]
+    },
+    {
+      "release": "RC85",
+      "title": "Dynamic egress policy enforcement & VPN gateway routing on workers",
+      "summary": "Sync PostgreSQL cp_egress_policies dynamically to per-Cell worker egress proxies, enforce custom TCP/UDP allowlists and private-CIDR/IMDS blocking at runtime, and wire VPN gateway Cell routing with kill-switch protection.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Sync cp_egress_policies dynamically from controller to per-Cell worker egress proxies"
+        ],
+        [
+          "pending",
+          "Enforce domain allowlists, custom TCP/UDP ports and private-CIDR/IMDS blocking at runtime"
+        ],
+        [
+          "pending",
+          "Wire project-level VPN gateway Cell routing with mandatory kill-switch enforcement on workers"
+        ],
+        [
+          "pending",
+          "Replace static internet-approval lists with policy-driven egress evaluation on live hosts"
+        ],
+        [
+          "pending",
+          "Verify live allowlist updates, blocked private CIDRs and VPN kill-switch behavior in real Cells"
+        ]
+      ]
+    },
+    {
+      "release": "RC86",
+      "title": "Unified dynamic Identity, Policy & self-service Agent certificate minting",
+      "summary": "Unify PostgreSQL cp_users, cp_agents and cp_policies with static accounts.json controller auth, and mint downloadable mTLS client certificate bundles when members create self-service AI agents in /work.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Unify PostgreSQL cp_users, cp_agents and cp_policies with static accounts.json controller auth"
+        ],
+        [
+          "pending",
+          "Mint downloadable pinned mTLS client credential bundles for self-service agents created in /work"
+        ],
+        [
+          "pending",
+          "Enforce cp_policies ceilings live on controller admission, quotas and revocation without pod restarts"
+        ],
+        [
+          "pending",
+          "Clarify and display static legacy runners vs dynamic control-plane agents in Admin and User consoles"
+        ],
+        [
+          "pending",
+          "Verify creating, connecting via MCP and revoking a self-service agent without manual Kubernetes edits"
+        ]
+      ]
+    },
+    {
+      "release": "RC87",
+      "title": "Production containerd Cells (isolation: container) on live workers",
+      "summary": "Promote containerd Cells out of the local lab onto live production workers and controller/MCP releases so humans and agents can mix microVMs and containerd Cells across the real fleet.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Enable --features containers on production cells-controller and cells-mcp releases"
+        ],
+        [
+          "pending",
+          "Provision containerd and cells-containerd pools on bitop-coder-01/02/03 and bitop-spark"
+        ],
+        [
+          "pending",
+          "Enforce OCI image digest verification and container rootfs/scratch isolation in live worker admission"
+        ],
+        [
+          "pending",
+          "Expose container vs microVM placement and capacity accounting across Admin and User consoles"
+        ],
+        [
+          "pending",
+          "Verify mixed microVM and containerd Cell launches plus private project networking on the live fleet"
+        ]
+      ]
+    },
+    {
+      "release": "RC88",
+      "title": "Full developer base images & controller-to-worker image catalog sync",
+      "summary": "Ship a full-featured ubuntu-dev:24.04 image with Python, git, curl, wget, nc and build tools, sync pinned catalog images onto workers automatically, and unify built-in worker images with cp_images.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build and sign an ubuntu-dev:24.04 base image with python3, curl, wget, git, nc, jq and build tools"
+        ],
+        [
+          "pending",
+          "Implement controller-to-worker image pull, SHA-256 digest verification and local cache sync"
+        ],
+        [
+          "pending",
+          "Unify Admin Create Cell built-in images with the PostgreSQL cp_images catalog"
+        ],
+        [
+          "pending",
+          "Report architecture-matched (amd64 and arm64) image availability per host and pool"
+        ],
+        [
+          "pending",
+          "Verify offline agent dev workflows and custom catalog image launches on live workers"
+        ]
+      ]
+    },
+    {
+      "release": "RC89",
+      "title": "Automated host join, bitop-spark WireGuard enrollment & live mesh RTT",
+      "summary": "Connect /v1/admin/hosts/pending approvals to automatic mTLS enrollment and wg-cells peer provisioning, join bitop-spark (arm64) to the live WireGuard mesh, and report live peer RTT and handshake telemetry.",
+      "repos": [
+        "cells-cli",
+        "cells-agent",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Wire /v1/admin/hosts/pending approval to automatic mTLS certificate issuance and wg-cells enrollment"
+        ],
+        [
+          "pending",
+          "Install wireguard-tools, updated cells-agent and CAP_NET_ADMIN on bitop-spark to join wg-cells"
+        ],
+        [
+          "pending",
+          "Measure and report live WireGuard peer handshake age and RTT latency in Admin Networking"
+        ],
+        [
+          "pending",
+          "Verify joining a fresh remote host via cells-ctl join and one-click Admin Console approval"
+        ],
+        [
+          "pending",
+          "Verify full 4-host encrypted WireGuard mesh connectivity across coders and bitop-spark"
+        ]
+      ]
+    },
+    {
+      "release": "RC90",
+      "title": "Live GPU / iGPU discovery & passthrough on bitop-spark and accelerators",
+      "summary": "Report discrete NVIDIA GPUs and Intel/AMD iGPU render nodes in live worker inventory, wire 1:1 discrete GPU scheduling into the controller, and attach exclusive GPUs into Cells on bitop-spark.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Report discrete GPUs (nvidia-smi) and iGPU render nodes (/dev/dri) in worker host inventory"
+        ],
+        [
+          "pending",
+          "Wire cells-core gpu-eval 1:1 discrete placement accounting into live controller scheduling"
+        ],
+        [
+          "pending",
+          "Attach approved GPU devices into containerd and microVM Cells with exclusive host locking"
+        ],
+        [
+          "pending",
+          "Expose GPU inventory, pool GPU flags and accelerator selectors in Admin and User consoles"
+        ],
+        [
+          "pending",
+          "Verify GPU compute workload execution and exclusive device reclamation on bitop-spark"
+        ]
+      ]
+    },
+    {
+      "release": "RC91",
+      "title": "Direct browser Cell launch, terminal & file access for members (/work)",
+      "summary": "Enable direct policy-checked Cell launches from the member portal alongside interactive browser terminals, file browsing, lease renewal (RC56) and suspend/wake (RC57) in production.",
+      "repos": [
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Enable production --features member,lifecycle on cells-web and add policy-checked POST /v1/workspace/cells"
+        ],
+        [
+          "pending",
+          "Upgrade Member Plan & Preview into a real Launch Cell wizard with image picker, presets and confirm"
+        ],
+        [
+          "pending",
+          "Expose interactive browser terminal, file browser and stop/start/delete controls on member Cells"
+        ],
+        [
+          "pending",
+          "Promote policy-bounded lease renewal (RC56) and suspend/wake (RC57) into production builds and UI"
+        ],
+        [
+          "pending",
+          "Verify human member launch, terminal, file upload, stop/start and delete end-to-end in /work"
+        ]
+      ]
+    },
+    {
+      "release": "RC92",
+      "title": "Complete Cloud CRUD UIs & unified Compute/Control-Plane Projects",
+      "summary": "Deliver every remaining Cloud Platform CRUD screen promised in docs (Services, Ingress, Snapshots, Compute Pools, Pending Host Approvals) and unify MCP compute projects with cp_project_meshes.",
+      "repos": [
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Add Member create, pause, resume and delete UIs for Long-Running Services, Gateway Ingress and Snapshots"
+        ],
+        [
+          "pending",
+          "Add Admin Compute Pools CRUD UI (isolation classes, GPU flags, overcommit, headroom) and Pending Host Approvals"
+        ],
+        [
+          "pending",
+          "Unify MCP compute projects with cp_project_meshes so agent-created projects appear live in /work#projects"
+        ],
+        [
+          "pending",
+          "Add shared RWX volume attachment controls and live personal storage quota meters in /work#storage"
+        ],
+        [
+          "pending",
+          "Verify full browser CRUD across Services, Ingress, Snapshots, Pools and unified Projects"
+        ]
+      ]
+    },
+    {
+      "release": "RC93",
+      "title": "Unified design system, session renewal & console ergonomics",
+      "summary": "Unify /work and /admin visual design, add in-place session renewal before the 30-minute expiry, align delete rules across MCP and Admin, and complete keyboard/mobile accessibility polish.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Unify /work and /admin styling with theme toggle, consistent headers, Refresh placement and host naming"
+        ],
+        [
+          "pending",
+          "Add in-place OIDC session renewal so operators and members do not lose context at session expiry"
+        ],
+        [
+          "pending",
+          "Align Cell delete confirmation and running-Cell delete rules between Admin Console and MCP"
+        ],
+        [
+          "pending",
+          "Fix Tasks Needs-attention actions, filter count sync and <summary> accessibility button semantics"
+        ],
+        [
+          "pending",
+          "Verify desktop and 390px mobile flows end-to-end with Playwright and headed-browser checks"
+        ]
+      ]
+    },
+    {
+      "release": "RC94",
+      "title": "MCP error specificity, named Cells, per-Cell queueing & preview reasons",
+      "summary": "Upgrade AI agent ergonomics in cells-mcp and cells-controller with distinct error states, specific preview_cell refusal codes, optional human-friendly Cell names, process exit reasons, and per-Cell queueing.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Split generic generation/lease mismatch into distinct stale_generation, cell_stopped, cell_not_found and lease_expired errors"
+        ],
+        [
+          "pending",
+          "Return specific preview_cell refusal reasons (ttl_exceeds_limit, class_not_allowed, network_not_approved) instead of opaque runner_policy"
+        ],
+        [
+          "pending",
+          "Add optional human-friendly name parameter on create_cell and exit signal/reason on stop_process"
+        ],
+        [
+          "pending",
+          "Serialize or queue concurrent tool calls per Cell with clear retry guidance instead of raw Sandbox busy"
+        ],
+        [
+          "pending",
+          "Verify all upgraded MCP tool schemas, error codes and live cells-compute workflows"
+        ]
+      ]
+    }
+  ],
   "lab": [
+    {
+      "release": "RC81",
+      "title": "Flexible egress, VPN gateway Cells and multi-service stack acceptance",
+      "summary": "Support policy-approved custom TCP/UDP egress, project-level VPN gateway routing, optional iGPU/GPU device passthrough and deterministic validation of multi-service long-running stacks.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Extend egress policies for policy-approved custom TCP/UDP ports and proxy gateways"
+        ],
+        [
+          "done",
+          "Support routing selected project Cells through a dedicated VPN gateway Cell"
+        ],
+        [
+          "done",
+          "Wire optional GPU/iGPU device passthrough into containerd and microVM placements"
+        ],
+        [
+          "done",
+          "Verify a full multi-service long-running stack with shared RWX storage, VPN gateway and ingress"
+        ],
+        [
+          "done",
+          "Document long-running services, ingress routes and multi-service stack blueprints"
+        ]
+      ]
+    },
     {
       "release": "RC80",
       "title": "Gateway and reverse-proxy ingress routes",
@@ -2041,6 +2476,107 @@
           "done",
           "Support custom TCP/UDP egress, VPN gateway Cells and multi-service stack acceptance",
           "RC81"
+        ]
+      ]
+    ],
+    [
+      "Live data-plane execution",
+      "In progress",
+      "Control-plane schemas, APIs and UIs are deployed; next step is wiring PostgreSQL storage, services, ingress, egress and dynamic identities into real worker data-plane execution.",
+      "Wire real host volume allocation, RWX mounts and S3 snapshot transfer on live workers (RC82).",
+      "RC82\u2013RC86",
+      [
+        [
+          "active",
+          "Wire persistent volumes, RWX mounts and S3 snapshots into live workers",
+          "RC82"
+        ],
+        [
+          "pending",
+          "Run background long-running service reconciler with probes and reboot recovery",
+          "RC83"
+        ],
+        [
+          "pending",
+          "Program live Gateway/reverse-proxy HTTPS ingress with TLS and Portal OIDC auth",
+          "RC84"
+        ],
+        [
+          "pending",
+          "Enforce dynamic egress policies and VPN gateway routing on live workers",
+          "RC85"
+        ],
+        [
+          "pending",
+          "Unify dynamic users/policies with controller auth and mint self-service agent mTLS certs",
+          "RC86"
+        ]
+      ]
+    ],
+    [
+      "Fleet, runtimes & hardware",
+      "Planned",
+      "Promote lab-verified containerd Cells and GPU planning into live production across all hosts, ship full developer base images and enroll bitop-spark into the WireGuard mesh.",
+      "Enable production containerd pools and ship a full ubuntu-dev:24.04 image.",
+      "RC87\u2013RC90",
+      [
+        [
+          "pending",
+          "Enable production containerd Cells (isolation: container) on live workers",
+          "RC87"
+        ],
+        [
+          "pending",
+          "Ship full ubuntu-dev:24.04 base images and controller-to-worker image catalog sync",
+          "RC88"
+        ],
+        [
+          "pending",
+          "Automate host join approvals, join bitop-spark to wg-cells and report live mesh RTT",
+          "RC89"
+        ],
+        [
+          "pending",
+          "Enable live GPU/iGPU discovery and exclusive passthrough on bitop-spark",
+          "RC90"
+        ]
+      ]
+    ],
+    [
+      "Human + Admin console parity",
+      "Planned",
+      "Give members real direct Cell launch, browser terminal/files and full CRUD for Services, Ingress, Snapshots and Pools, while unifying /work and /admin design and session renewal.",
+      "Enable production member direct launch and interactive Cell workspace in /work.",
+      "RC91\u2013RC93",
+      [
+        [
+          "pending",
+          "Enable direct browser Cell launch, terminal, files, renewal and suspend/wake in /work",
+          "RC91"
+        ],
+        [
+          "pending",
+          "Build remaining CRUD UIs (Services, Ingress, Snapshots, Pools, Pending Hosts) and unify Projects",
+          "RC92"
+        ],
+        [
+          "pending",
+          "Unify /work and /admin design system, add session renewal and complete mobile/a11y polish",
+          "RC93"
+        ]
+      ]
+    ],
+    [
+      "Agent & developer experience",
+      "Planned",
+      "Sharpen MCP diagnostics, tool schemas and concurrency handling based on live end-to-end agent testing.",
+      "Split generic MCP state errors and return specific preview_cell refusal codes.",
+      "RC94",
+      [
+        [
+          "pending",
+          "Improve MCP error specificity, named Cells, per-Cell queueing and preview refusal reasons",
+          "RC94"
         ]
       ]
     ]
