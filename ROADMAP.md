@@ -19,9 +19,9 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks and six Reusable environments checks have passed.
-Five of seven Teams and agents checks have passed. The next milestone
-is issuing a credential for one project. Some features remain available
-only in the lab.
+Six of seven Teams and agents checks have passed. The next milestone
+is handing off a running environment between agents. Some features
+remain available only in the lab.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -224,10 +224,19 @@ no secret-check tools.
 
 ### Project-specific credentials RC49
 
-Issue a separate credential for one approved project. Check that it
-can inspect the intended Cells while other projects and general runner
-operations stay inaccessible. Verify expiration, withdrawal, changes
-in membership and recovery after restart with disposable identities.
+The [project reader](VERIFICATION.md#project-specific-credentials-rc49)
+listed one approved revision through a separate certificate. Other
+projects and general runner commands stayed inaccessible. Deleting a
+member Cell ended access even without a revision change. Withdrawal,
+expiry and independent credentials passed in the isolated stack. The
+standard launcher does not expose the reader.
+
+### Agent handoff RC50
+
+Let one agent explicitly offer a running Cell to a second agent.
+Require acceptance with independent credentials. Prove that work
+continues on the same boot and that only the current agent can submit
+new commands. Preserve the original lease, quota and cleanup authority.
 
 ### Cross-worker networking RC29
 

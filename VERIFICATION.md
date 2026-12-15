@@ -39,6 +39,37 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Project-specific credentials RC49
+
+The [signed reader test](https://github.com/bitop-cells/cells-web#verify-project-specific-credentials)
+passed on December 15 using disposable certificates, the private
+controller API and isolated PostgreSQL. The dedicated launcher exposed
+one tool. The two ordinary launchers retained their 24 compute tools.
+
+- With three simulated Cells, the reader saw only the approved member.
+  It could access neither a sibling project nor the same project name
+  on another runner linked to the same owner. Direct API requests to
+  ordinary routes failed. The read checks left the recorded worker
+  operations, assignment count, activity and reservations unchanged.
+- The owner recovered an issuance receipt after discarding the reply.
+  Only one of two competing withdrawals succeeded. Access remained
+  withdrawn after controller restart and issuance to another leaf.
+  A live deadline, project edit, retirement and recreation also denied
+  existing readers. Separate database tests refused partial membership
+  after one of two Cells was released.
+- The offline ARM64 phase booted a real nested Firecracker guest,
+  checked a private scratch marker and restarted the controller.
+  The reader retained the same recorded assignment through stop and
+  a second boot with a different boot ID. The marker and lease stayed
+  intact. Deletion closed access before the project revision changed.
+  Unit and disk removal, empty inventory, quota release and withdrawal
+  of all test grants passed.
+
+The launcher identities were independent processes under a trusted
+lab account. Placement and service management used test substitutes.
+This establishes API and launcher scope. It does not establish OS
+isolation between clients with access to the same private files.
+
 ## Scoped secrets RC48
 
 On December 15 the [one-use check](https://github.com/bitop-cells/cells-web#verify-a-one-use-synthetic-check)

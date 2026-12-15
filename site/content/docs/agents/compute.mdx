@@ -232,6 +232,22 @@ Use `delete_cell` to release a machine.
 Grouping alone gives no network access. To let one member reach another,
 see [connect project members](#connect-project-members).
 
+## Read one project
+
+An operator can [prepare a separate project reader](/docs/operators/management#issue-a-project-reader-credential)
+in the disposable lab. Start `cells-mcp project-reader` with just the
+private API address in `CELLS_API_ADDRESS`, the absolute credential
+directory in `CELLS_READER_DIR`, the project label in
+`CELLS_READER_PROJECT` and the positive revision number in
+`CELLS_READER_REVISION`. Use a private directory with mode `0700`
+and a private key with mode `0600`.
+
+Ask the agent to call `list_project_cells` with an empty object. It
+returns the project, revision, member names and Cell IDs, certificate
+fingerprint and expiry. These are recorded assignments. They cannot
+tell you whether a guest is running. If the call fails, treat the
+saved list as stale. Keep runner credentials out of this process.
+
 ## Check a synthetic secret in the lab
 
 The optional [one-use check](/docs/operators/management#test-a-one-use-synthetic-check)

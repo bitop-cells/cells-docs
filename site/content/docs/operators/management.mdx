@@ -135,6 +135,39 @@ For example, give two runners two slots each and a shared limit of 1 GiB of scra
 
 Keep the ledger and policy together across restarts. A missing file cannot retire active budgets. To remove them, drain all teams, apply an empty `teams` list with the same ledger ID, and confirm that no active charges remain before removing the file and switching to a standard build.
 
+## Issue a project reader credential
+
+Use this optional lab when a second agent needs to identify the Cells
+in one project. The reader's only tool is `list_project_cells`. It
+cannot run a command, read a file or change a project. Standard builds
+omit the reader.
+
+1. Use a disposable controller, issuer and database. Build the
+   controller and agent launcher with `project-reader`. On the offline
+   signing machine, run `python3 -B deploy/project_reader.py DISPOSABLE-BUNDLE NEW-PRIVATE-DIRECTORY`
+   from the controller checkout. Use the test bundle made by
+   `deploy/issue.py`. Keep the issuer key offline. Give the launcher
+   only the new private directory.
+2. Before starting the controller, register the printed certificate
+   fingerprint, project label, linked member and dedicated runner in
+   `STATE_DIRECTORY/project-readers.json` with mode `0600`. Keep the
+   reader out of the ordinary account roster. The leaf is valid for
+   30 minutes. Registration alone gives no access.
+3. Have the linked member approve the exact revision and full list of
+   member names and Cell IDs for at most 15 minutes. Save the issuance
+   request ID. Launch the [separate reader](/docs/agents/compute#read-one-project)
+   with its own credential directory.
+4. Withdraw access with the member credential. Save a fresh withdrawal
+   request ID. If a reply goes missing, inspect the member receipt.
+   Compare `issued_by` and `revoked_by` with the original IDs. Require
+   `revoked` and a matching withdrawal ID before assuming withdrawal
+   succeeded. A read already authorized can finish.
+
+Deleting a member Cell closes the whole grant even if the project
+revision stays the same. A changed project or expired grant requires
+a new certificate and approval. Confirm withdrawal before removing the
+registration. Keep the original ledger for recovery.
+
 ## Test a one-use synthetic check
 
 This optional lab lets a linked member approve one check on the first

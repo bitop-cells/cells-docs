@@ -597,6 +597,61 @@ An unconfirmed launch counts even before it has a Cell ID. A confirmed
 refusal releases its reservation. An uncertain delete stays charged
 after an empty inventory. See [the verification record](VERIFICATION.md#shared-team-budgets-rc47).
 
+## Project-specific credentials
+
+The optional `project-reader` build uses the existing private mutual
+TLS listener. Its reader certificates are separate from roster accounts.
+The [disposable issuer](https://github.com/bitop-cells/cells-controller/blob/main/deploy/project_reader.py)
+creates a fresh key, a 30-minute client leaf and the public trust files.
+Keep the issuer and all runner credentials away from the reader.
+
+The operator registers one to sixteen distinct leaf fingerprints in
+`STATE_DIRECTORY/project-readers.json`, an owner-only regular file with
+mode `0600`. The example fingerprint below stands for the lowercase
+SHA-256 of the DER client certificate. The service runner must be
+explicitly linked to the named member. Current and scheduled operator,
+worker and roster identities are ineligible.
+
+```json
+{"version":1,"readers":[{"credential_id":"abababababababababababababababababababababababababababababababab","owner":"alice","runner":"builder","project":"store"}]}
+```
+
+Only the linked member can manage a registered reader. Use
+`/v1/compute/project-readers/<credential_id>` as the base path. Each
+POST requires a fresh `Idempotency-Key` of 32 lowercase hexadecimal
+characters. Record the key before sending the request.
+
+| Request | Meaning |
+| --- | --- |
+| `POST /issue` | Approve one exact nonempty project revision for this certificate. Send the grant as `application/json`. |
+| `GET` at base | Look up the original receipt without a key or body. |
+| `POST /revoke` | Withdraw the grant. Send no body. Withdrawal remains available after expiry or project edits. |
+
+An illustrative grant follows. Use the complete one-to-eight member
+list ordered by member name and a real Unix deadline more than zero
+and at most 900 seconds ahead. One certificate can receive one grant.
+
+```json
+{"credential_id":"abababababababababababababababababababababababababababababababab","project":{"name":"store","revision":1,"members":[{"name":"db","cell_id":"c-11111111111111111111111111111111"}]},"expires_at":1800000000}
+```
+
+The member receives `grant`, `issued_by`, `revoked_by` and `state`.
+The two IDs identify the issuing and withdrawing requests. The latter
+is null before withdrawal. States are `active`, `changed`, `expired`
+and `revoked`. After a lost response, compare the exact grant and
+original keys. HTTP 404 means no receipt was found in this scope. A
+missing, mismatched or unavailable receipt leaves the result uncertain.
+Do not resend on that evidence. Require a confirmed withdrawal before
+assuming access ended. A read authorized earlier can still finish.
+
+The reader can only call `GET /v1/project/cells` with no query, body
+or key. HTTP 200 returns the exact active grant. The controller checks
+the revision, member names, Cell IDs, assignments and unreleased
+ownership together. A missing Cell invalidates the entire grant even
+when the revision has not changed. The result describes recorded
+assignments. It carries no command, file, network or lifecycle access.
+Readers cannot use `/v1/me` or the general project API.
+
 ## One-use synthetic checks
 
 This private lab uses the `secrets` feature, an isolated PostgreSQL
