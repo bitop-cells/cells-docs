@@ -239,8 +239,8 @@
     },
     {
       "release": "RC89",
-      "title": "Automated host join, bitop-spark WireGuard enrollment & live mesh RTT",
-      "summary": "Connect /v1/admin/hosts/pending approvals to automatic mTLS enrollment and wg-cells peer provisioning, join bitop-spark (arm64) to the live WireGuard mesh, and report live peer RTT and handshake telemetry.",
+      "title": "1-command worker installer, dynamic CSR/mTLS host join & bitop-spark WireGuard",
+      "summary": "Replace manual worker builds and fleet-wide re-keying with a k3s/Tailscale-style 1-command signed worker installer (install-worker.sh / cells-ctl join), dynamic per-host CSR/mTLS enrollment on Approve (zero downtime for existing hosts), Admin 'Add Host' join-command generator, bitop-spark wg-cells enrollment, and live peer RTT telemetry.",
       "repos": [
         "cells-cli",
         "cells-agent",
@@ -251,11 +251,15 @@
       "steps": [
         [
           "pending",
-          "Wire /v1/admin/hosts/pending approval to automatic mTLS certificate issuance and wg-cells enrollment"
+          "Add dynamic cp_hosts & pending enrollment CSR endpoints (/v1/hosts/enroll, /v1/admin/hosts/tokens, /v1/admin/hosts/{host}/approve) minting per-host mTLS certs without re-keying existing workers"
         ],
         [
           "pending",
-          "Install wireguard-tools, updated cells-agent and CAP_NET_ADMIN on bitop-spark to join wg-cells"
+          "Add 1-command signed prebuilt worker installer (install-worker.sh + cells-ctl join --enroll) downloading binaries/assets and submitting host CSR + WireGuard pubkey"
+        ],
+        [
+          "pending",
+          "Add Admin Hosts 'Add Host' join-command generator and one-click Pending Host Approve/Reject UI"
         ],
         [
           "pending",
@@ -263,11 +267,7 @@
         ],
         [
           "pending",
-          "Verify joining a fresh remote host via cells-ctl join and one-click Admin Console approval"
-        ],
-        [
-          "pending",
-          "Verify full 4-host encrypted WireGuard mesh connectivity across coders and bitop-spark"
+          "Join bitop-spark (arm64) to wg-cells and verify full 4-host encrypted mesh plus zero-downtime worker join end-to-end"
         ]
       ]
     },
@@ -2900,7 +2900,7 @@
         ],
         [
           "pending",
-          "Automate host join approvals, join bitop-spark to wg-cells and report live mesh RTT",
+          "Deliver 1-command worker installer, dynamic per-host CSR/mTLS join, bitop-spark wg-cells & live RTT",
           "RC89"
         ],
         [
