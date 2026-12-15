@@ -44,6 +44,17 @@ For a linked runner with an open project connection, **Agents** also lists each 
 
 Counts refresh about every 10 seconds while you are viewing **Agents**. If a refresh fails or the reading becomes more than 20 seconds old, the count disappears. Your Cell inventory refreshes separately. A receipt leaves the list once it is closed or expires. You cannot open, extend or withdraw a connection here. Ask the agent to [check each rule](/docs/agents/compute#check-open-project-streams) or to withdraw access.
 
+## Can I see what a Cell is doing?
+
+In the standard portal, select a Cell to check power, generation and lease. For command output, ask the agent that runs the Cell.
+
+In the [isolated activity test](https://github.com/bitop-cells/cells-web#verify-cell-activity), selecting a Cell also opens **Cell activity**.
+
+- **Operation log** shows up to 20 recent requests from the assigned agent. Each timestamp marks the request. A confirmed reply can still report a failed command. The log omits command text, file names and output.
+- **Resource use** shows CPU time accumulated since the current boot, memory in use and the number of operating system tasks for the Cell. A zero is a reading. When the worker is busy or the sample has expired, the panel hides the figures.
+
+The standard build keeps this panel disabled.
+
 ## Can I open a shell or inspect files?
 
 In the standard build, **My work** shows the Cell's status. To inspect a result, copy the Cell ID and ask the agent for a specific file or the output of a command. For example, ask it to show the last 20 lines of `/work/build.log` and explain the first error.

@@ -121,6 +121,32 @@ omit worker names, ports, endpoints, rules and request keys. Members gain no
 control over grants. The runner can use `GET /v1/compute/streams` for the
 per-rule view.
 
+### Member Cell activity
+
+The disposable `insights` build adds `GET /v1/workspace/insights/{id}`.
+Use one full Cell ID with the member credential. Omit the body, query and
+idempotency key. The controller returns 404 for an absent or foreign
+assignment. It resolves ownership from the current runner links and
+rechecks it after waiting for the worker.
+
+The response includes `task_owner`, `observed_at`, `agent`, `cell_id`,
+`name`, `created_at`, `events`, `truncated` and `metrics`. Events list up to
+20 operations by this runner in reverse dispatch order. Each `at` is the
+request time in Unix seconds. The `verb` identifies a lifecycle, execution
+or file operation. Its latest `state` is `ok`, `dispatched` or `unconfirmed`.
+The log omits arguments, paths and command output.
+
+For a confirmed running generation, `metrics` can include `generation`,
+`observed_at`, `expires_at`, `cpu_usage_ns`, `host_memory_bytes` and
+`host_tasks`. The sampling time is the ledger timestamp just before the
+probe. A missing, stale or inconsistent sample gives `metrics: null`.
+The history remains available on older workers.
+
+The test portal selects this read with `X-Cells-View: insights` and
+`X-Cells-Cell` on `GET /api/workspace`. It requires a signed-in member
+and a CSRF token, verifies ownership and removes `task_owner`. This view
+is disabled in the standard build.
+
 ## Delegated tasks
 
 This contract is available in the local PostgreSQL build. The pilot uses a

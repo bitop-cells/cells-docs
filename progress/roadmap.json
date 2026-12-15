@@ -1,33 +1,39 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC39",
-    "title": "Cell logs and metrics",
-    "summary": "Show recent lifecycle events and resource use for a member’s own Cells. Keep guest output private and clearly mark unavailable measurements.",
+    "release": "RC40",
+    "title": "Member lifecycle controls",
+    "summary": "Let a linked agent approve one stop, start or deletion for its member. Test each change in a disposable workspace. Keep the pilot read-only.",
     "repos": [
+      "cells-core",
       "cells-controller",
+      "cells-mcp",
       "cells-web"
     ],
     "steps": [
       [
-        "done",
-        "Select recent lifecycle events for the exact assignment and owner"
-      ],
-      [
         "active",
-        "Read bounded resource measurements for the current running generation"
+        "Bind one short-lived action to the linked member, assignment and generation"
       ],
       [
         "pending",
-        "Show timestamped history and measurements in My work"
+        "Let the agent issue and revoke approval through the launcher"
       ],
       [
         "pending",
-        "Test stale readings, reconnects, reassignment, restart and cross-owner isolation"
+        "Require explicit confirmation in the member workspace"
       ],
       [
         "pending",
-        "Verify the complete view in the disposable stack and document its limits"
+        "Preserve quota, retained storage and lease across stop and restart"
+      ],
+      [
+        "pending",
+        "Reject stale, repeated, revoked and cross-owner actions without resending"
+      ],
+      [
+        "pending",
+        "Verify cleanup and recovery in the encrypted Firecracker stack"
       ]
     ]
   },
@@ -74,6 +80,39 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC39",
+      "title": "Cell logs and metrics",
+      "summary": "Two nested Firecracker boots and 24 signed reads verified assignment history and resource use. Older links kept the log and skipped measurements. A delayed sample did not displace stop. The pilot keeps this panel off.",
+      "repos": [
+        "cells-runtime",
+        "cells-agent",
+        "cells-controller",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Select recent lifecycle events for the exact assignment and owner"
+        ],
+        [
+          "done",
+          "Read bounded resource measurements for the current running generation"
+        ],
+        [
+          "done",
+          "Show timestamped history and measurements in My work"
+        ],
+        [
+          "done",
+          "Test stale readings, reconnects, reassignment, restart and cross-owner isolation"
+        ],
+        [
+          "done",
+          "Verify the complete view in the disposable stack and document its limits"
+        ]
+      ]
+    },
     {
       "release": "RC38",
       "title": "Browser terminal and files",
@@ -312,9 +351,9 @@
     [
       "Human access",
       "In progress",
-      "Members see assignments, power, leases, quota, project streams and task history. App snapshots, browser terminals and file reads passed in isolation.",
-      "Add recent Cell events and resource measurements with clear timestamps and ownership checks.",
-      "RC23, RC31, RC34, RC37–39",
+      "The pilot shows linked Cells, lease, power, quota and project streams. The lab also verifies terminals, files, snapshots, operation history and resource use.",
+      "Verify explicit stop, start and deletion from a signed-in member workspace. Preserve the lease and require cleanup evidence before releasing quota.",
+      "RC23, RC31, RC34, RC37–40",
       [
         [
           "done",
@@ -342,7 +381,7 @@
           "RC38"
         ],
         [
-          "active",
+          "done",
           "View Cell logs and metrics",
           "RC39"
         ],
@@ -352,8 +391,9 @@
           "RC37"
         ],
         [
-          "pending",
-          "Manage Cell lifecycles from the member portal"
+          "active",
+          "Manage Cell lifecycles from the member portal",
+          "RC40"
         ],
         [
           "pending",

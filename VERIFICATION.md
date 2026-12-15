@@ -39,6 +39,39 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Cell activity RC39
+
+The [activity fixture](https://github.com/bitop-cells/cells-web#verify-cell-activity)
+uses two signed OIDC identities, pinned controller credentials, PostgreSQL
+and an encrypted worker link. Only the linked member sees their Cell’s
+operation history. The simulated worker checks a genuine zero, missing
+data, a delayed reply and a changed assignment. The test checks the
+20-event cutoff and compares the ledger before and after reads.
+
+On December 15 the nested ARM64 Firecracker test displayed the same
+Cell across a worker reconnect, stop and second boot. Ubuntu, the scratch
+disk and the Firecracker processes were real. The diskless outer VM
+uses process CPU time, resident memory and thread count as substitutes
+for systemd cgroup measurements. Placement and the example command and
+file operations use a simulator. Deletion left no assignment or quota
+reservation. Browser tests covered both themes at four widths, rejected
+invalid replies and removed stale data after a failed refresh.
+
+The final activity case exercised 24 signed reads. A delayed measurement
+held the simulated supervisor for more than five seconds. The link closed
+its sample socket after 1.2 seconds, so stop reached the supervisor queue
+and completed once the delay ended. A third generation then booted.
+Switching to an older worker link preserved the log and sent no sample
+request. Replacing it with a capable link produced a new zero reading.
+
+Seven Linux supervisor tests covered exact target selection, invalid
+properties, oversized output and timeout cleanup, including reaping a
+stalled child while leaving another process running. The controller
+kept one place for lifecycle work before and after taking the sample
+from the queue. Browser regressions covered a repeated inventory
+timestamp, changing tabs and a failed stream refresh. None extended
+an expired lease. The standard portal has no activity selector.
+
 ## Browser terminal and files RC38
 
 The [temporary access protocol](API.md#experimental-browser-access)

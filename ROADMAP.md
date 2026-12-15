@@ -19,8 +19,8 @@ for approved jobs.
 
 Work follows the stage order on the local tracker. All eight Interactive
 compute checks and nine Connectivity checks have passed. Some features
-remain available only in the lab. Six of nine Human access checks have
-passed. Next are Cell logs and metrics. Container parity belongs to
+remain available only in the lab. Seven of nine Human access checks have
+passed. Next are member lifecycle controls. Container parity belongs to
 Capacity and durability.
 
 ### Interactive terminal RC35
@@ -131,11 +131,22 @@ read-only. Production isolation and worker certification remain open.
 
 ### Cell logs and metrics RC39
 
-Next, show a member what happened to a Cell and how it is using resources.
-Start with a bounded lifecycle history and current measurements for an
-assigned generation. Distinguish a missing reading from zero. Keep guest
-output private and exercise cross-member isolation, stale data, restarts
-and removal in the disposable stack.
+The isolated portal showed a linked member up to 20 recent operations,
+CPU time since boot, memory use and a task count. It hid guest output,
+other members’ assignments and expired readings. Two Firecracker boots
+and a worker reconnect passed. An older worker kept history visible
+without sampling. A stop queued during a stalled measurement succeeded,
+and the next boot returned fresh readings. [Test details](VERIFICATION.md#cell-activity-rc39)
+explain the limits of the worker measurements. The standard portal
+keeps the activity panel disabled.
+
+### Member lifecycle controls RC40
+
+Next, test a linked member stopping, starting and deleting an agent's
+Cell in a disposable workspace. Each action needs the agent's approval
+for that Cell and generation and the member's explicit confirmation.
+Preserve the lease on restart. Keep a stopped disk charged, and only
+return a slot once deletion is verified. Leave the pilot read-only.
 
 ### Cross-worker networking RC29
 
