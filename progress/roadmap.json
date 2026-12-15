@@ -434,6 +434,340 @@
           "Verify all upgraded MCP tool schemas, error codes and live cells-compute workflows"
         ]
       ]
+    },
+    {
+      "release": "RC95",
+      "title": "Cells CNI: per-host Cell IPAM, routed WireGuard L3 overlay & default-deny nftables",
+      "summary": "Replace per-port TCP user-space relays with a unified zero-trust L3 Cell overlay over wg-cells: per-host Cell CIDRs (10.96.<host>.0/24), shared TAP (Firecracker) and veth (containerd) plumbing, native TCP+UDP routing, and default-deny nftables/eBPF isolation.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Allocate deterministic per-host Cell CIDRs (e.g. 10.96.<n>.0/24) and advertise them in wg-cells AllowedIPs"
+        ],
+        [
+          "pending",
+          "Plumb Firecracker TAP and containerd veth interfaces onto the same host Cell routing table"
+        ],
+        [
+          "pending",
+          "Enforce default-deny per-Cell nftables/eBPF rules blocking host LAN, RFC1918, IMDS and cross-tenant CIDRs"
+        ],
+        [
+          "pending",
+          "Compile cp_project_meshes directed TCP/UDP rules and VPN gateway policy routing directly into worker firewall rules"
+        ],
+        [
+          "pending",
+          "Verify native TCP and UDP traffic between a microVM and containerd Cell across two hosts over wg-cells"
+        ]
+      ]
+    },
+    {
+      "release": "RC96",
+      "title": "Internal project DNS (*.cells.internal) & stable service routing across restarts",
+      "summary": "Run a lightweight per-host project DNS responder resolving <service>.<project>.cells.internal to current live Cell IPs so multi-service stacks keep working seamlessly across Cell restarts and cross-host migrations.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Run a scoped per-host DNS stub reachable from Cell TAP/veth interfaces for *.cells.internal"
+        ],
+        [
+          "pending",
+          "Sync live service and project Cell IP records from controller to workers on launch, stop and migration"
+        ],
+        [
+          "pending",
+          "Enforce strict tenant/project DNS scoping so Cells can only resolve approved peers in their own project"
+        ],
+        [
+          "pending",
+          "Support virtual service names for multi-replica or restarted long-running services with short TTLs"
+        ],
+        [
+          "pending",
+          "Verify zero-config service discovery across Cell restart and cross-host rescheduling"
+        ]
+      ]
+    },
+    {
+      "release": "RC97",
+      "title": "Firecracker RAM checkpoint/fork, warm pools & HTTP auto-wake",
+      "summary": "Add true Firecracker memory+vCPU snapshots for ~100ms warm boots and parallel speculative agent branching, pre-warmed template pools, and Gateway HTTP-triggered auto-wake for scale-to-zero services.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Implement Firecracker CreateSnapshot/LoadSnapshot memory+disk checkpointing with fresh entropy/MAC/ID on restore"
+        ],
+        [
+          "pending",
+          "Expose fork_cell in API and MCP to branch multiple isolated Cells from one live checkpointed state"
+        ],
+        [
+          "pending",
+          "Add per-template warm standby pools for sub-200ms Cell launches"
+        ],
+        [
+          "pending",
+          "Wire Gateway ingress to auto-wake suspended services on incoming HTTP requests and re-suspend on idle"
+        ],
+        [
+          "pending",
+          "Verify parallel agent forks and scale-to-zero HTTP auto-wake latency on live workers"
+        ]
+      ]
+    },
+    {
+      "release": "RC98",
+      "title": "Human-in-the-Loop (HITL) approval gates for high-consequence actions",
+      "summary": "Intercept policy-flagged agent actions at the controller boundary\u2014outside the LLM context\u2014pausing execution until an authenticated human approves or denies via Portal, Slack, Discord or ntfy.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Define HITL approval rules in cp_policies (new egress domain, production ingress, secret attach, lease >24h)"
+        ],
+        [
+          "pending",
+          "Persist pending approval requests in PostgreSQL with bounded timeouts and cryptographic actor binding"
+        ],
+        [
+          "pending",
+          "Build Approvals inbox in /work and /admin with one-click Approve/Deny and full action diff"
+        ],
+        [
+          "pending",
+          "Deliver signed out-of-band approval notifications to Slack, Discord, ntfy and webhooks"
+        ],
+        [
+          "pending",
+          "Verify paused MCP tool call resumes only after explicit human approval and fails closed on denial or timeout"
+        ]
+      ]
+    },
+    {
+      "release": "RC99",
+      "title": "Egress-proxy credential brokering, DLP inspection & session flight recorder",
+      "summary": "Keep real upstream secrets out of guests via proxy-injected JIT tokens, scan outbound tool/HTTP payloads for secret or PII leaks, and record replayable agent sessions (exec, terminal, file diffs, egress).",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Implement host egress-proxy credential brokering swapping placeholder env tokens for JIT upstream auth per domain"
+        ],
+        [
+          "pending",
+          "Add configurable outbound DLP regex/entropy scanning to block or redact leaked keys and PII"
+        ],
+        [
+          "pending",
+          "Record bounded per-Cell flight-recorder timelines (exec commands, outputs, file changes, egress domains)"
+        ],
+        [
+          "pending",
+          "Add interactive Session Replay viewer in /work and /admin audit views"
+        ],
+        [
+          "pending",
+          "Verify guest never sees real upstream token and DLP blocks exfiltration attempts cleanly"
+        ]
+      ]
+    },
+    {
+      "release": "RC100",
+      "title": "Direct human IDE & CLI tunnels (cells-ctl ssh & port-forward)",
+      "summary": "Give human developers first-class local IDE access (VS Code Remote-SSH, Cursor, Zed, JetBrains) and local port forwarding into any private Cell over mTLS/WireGuard without exposing SSH ports.",
+      "repos": [
+        "cells-cli",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Implement cells-ctl ssh <cell> ProxyCommand tunneling over authenticated controller/WireGuard streams"
+        ],
+        [
+          "pending",
+          "Implement cells-ctl port-forward <cell> <local:remote> for private dev servers and databases"
+        ],
+        [
+          "pending",
+          "Generate ready-to-use ~/.ssh/config stanzas and VS Code / Cursor remote launch links in /work"
+        ],
+        [
+          "pending",
+          "Enforce policy bounds, audit logging and lease-expiry teardown on active interactive tunnels"
+        ],
+        [
+          "pending",
+          "Verify VS Code Remote-SSH / Cursor editing and local port-forward into an isolated Cell"
+        ]
+      ]
+    },
+    {
+      "release": "RC101",
+      "title": "Declarative cells.yaml stacks, Git webhook deploys & PR previews",
+      "summary": "Enable Coolify/Dokploy-style Git-push deployments and Compose-like declarative multi-service cells.yaml blueprints, including ephemeral per-PR preview environments with automatic teardown.",
+      "repos": [
+        "cells-core",
+        "cells-cli",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Define declarative cells.yaml / Compose-compatible stack manifest (services, RWX volumes, meshes, ingress, secrets)"
+        ],
+        [
+          "pending",
+          "Implement cells-ctl deploy and controller stack reconciliation with atomic rollback on failed probes"
+        ],
+        [
+          "pending",
+          "Add signed GitHub/Gitea/Forgejo webhook listener triggering builds and deploys on branch push or PR"
+        ],
+        [
+          "pending",
+          "Support ephemeral per-PR preview stacks with unique OIDC-protected URLs and automatic delete on PR close"
+        ],
+        [
+          "pending",
+          "Verify Git-push deploy, rolling update and PR preview teardown end-to-end"
+        ]
+      ]
+    },
+    {
+      "release": "RC102",
+      "title": "Centralized logs (VictoriaLogs/Loki), OTLP telemetry, webhooks & metering",
+      "summary": "Stream persistent Cell and service logs to VictoriaLogs/Loki, emit OpenTelemetry metrics/traces, deliver operator alerts to Slack/Discord/ntfy/PagerDuty, and meter per-user/team compute and storage usage.",
+      "repos": [
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Stream guest and service stdout/stderr logs to VictoriaLogs or Loki with live log viewer in /work and /admin"
+        ],
+        [
+          "pending",
+          "Emit OpenTelemetry (OTLP) metrics and traces from controller, portal and workers"
+        ],
+        [
+          "pending",
+          "Add alert notification channels (Slack, Discord, ntfy, Pushover, email, generic webhook) in Admin Alerts"
+        ],
+        [
+          "pending",
+          "Record per-user, per-team and per-agent vCPU-hours, RAM-hours and storage-GiB-hours usage ledger"
+        ],
+        [
+          "pending",
+          "Verify persistent log search after Cell deletion, webhook alert delivery and monthly usage summaries"
+        ]
+      ]
+    },
+    {
+      "release": "RC103",
+      "title": "External secrets manager (Infisical/OpenBao) & private OCI registry + builder",
+      "summary": "Integrate Infisical/OpenBao/Vault for user and team secrets referenced by URI, and pair a private OCI registry (Zot/Harbor) with sandboxed BuildKit image builds that register pinned digests into cp_images.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Integrate external secrets providers (Infisical, OpenBao/Vault) plus encrypted PostgreSQL user secrets"
+        ],
+        [
+          "pending",
+          "Allow templates and cells.yaml stacks to bind secret:// references without storing plaintext in env"
+        ],
+        [
+          "pending",
+          "Integrate a private OCI registry / pull-through cache (Zot or Harbor) with mTLS/token auth"
+        ],
+        [
+          "pending",
+          "Add sandboxed image build runner (BuildKit inside an isolated Cell) auto-registering pinned digests in cp_images"
+        ],
+        [
+          "pending",
+          "Verify building a custom Dockerfile in a Cell, pushing to private registry and launching from cp_images"
+        ]
+      ]
+    },
+    {
+      "release": "RC104",
+      "title": "Control-plane HA, PostgreSQL portal sessions & automated DR drills",
+      "summary": "Eliminate single points of failure with PostgreSQL-backed portal sessions (zero-logout upgrades), active/standby leader-elected controllers, rolling host maintenance, and scheduled weekly offsite restore drills.",
+      "repos": [
+        "cells-controller",
+        "cells-web",
+        "cells-cli",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Move cells-web portal OIDC sessions to PostgreSQL so rolling portal restarts never log users out"
+        ],
+        [
+          "pending",
+          "Support active/standby multi-replica cells-controller with PostgreSQL advisory-lock leader election"
+        ],
+        [
+          "pending",
+          "Add automated rolling host maintenance workflow (drain, evacuate/suspend services, upgrade, verify, undrain)"
+        ],
+        [
+          "pending",
+          "Schedule weekly automated RC58 encrypted offsite backup restore drills with operator alert on failure"
+        ],
+        [
+          "pending",
+          "Add declarative export/import (and Terraform/OpenTofu schema) for all cp_* control-plane configuration"
+        ]
+      ]
     }
   ],
   "lab": [
@@ -2577,6 +2911,83 @@
           "pending",
           "Improve MCP error specificity, named Cells, per-Cell queueing and preview refusal reasons",
           "RC94"
+        ]
+      ]
+    ],
+    [
+      "Cells CNI & L3 overlay networking",
+      "Planned",
+      "Evolve from per-port user-space TCP relays into a zero-trust L3 Cell overlay over wg-cells with per-host Cell IPAM, native TCP/UDP nftables policy enforcement and internal *.cells.internal DNS.",
+      "Allocate per-host Cell CIDRs over wg-cells and enforce default-deny nftables across microVMs and containerd.",
+      "RC95\u2013RC96",
+      [
+        [
+          "pending",
+          "Implement per-host Cell IPAM, routed wg-cells L3 overlay and default-deny nftables firewall",
+          "RC95"
+        ],
+        [
+          "pending",
+          "Add internal project DNS (*.cells.internal) with stable service routing across restarts",
+          "RC96"
+        ]
+      ]
+    ],
+    [
+      "Instant fork, IDE access & agent security",
+      "Planned",
+      "Add Firecracker RAM checkpoint/fork and scale-to-zero auto-wake, infrastructure-enforced HITL approval gates, zero-secret credential brokering, DLP/session replay and local IDE SSH tunnels.",
+      "Implement Firecracker memory checkpoint/fork and warm pools.",
+      "RC97\u2013RC100",
+      [
+        [
+          "pending",
+          "Add Firecracker RAM checkpoint/fork, warm standby pools and HTTP auto-wake",
+          "RC97"
+        ],
+        [
+          "pending",
+          "Add Human-in-the-Loop (HITL) approval gates for high-consequence agent actions",
+          "RC98"
+        ],
+        [
+          "pending",
+          "Add egress-proxy credential brokering, outbound DLP inspection and session flight recorder",
+          "RC99"
+        ],
+        [
+          "pending",
+          "Add direct human IDE and CLI tunnels (cells-ctl ssh and port-forward)",
+          "RC100"
+        ]
+      ]
+    ],
+    [
+      "App deploys, integrations & control-plane HA",
+      "Planned",
+      "Deliver Git-push cells.yaml stack deploys and PR previews, integrate centralized logs/OTLP/webhooks, external secrets and private OCI builds, and harden control-plane high availability.",
+      "Define declarative cells.yaml stacks and Git webhook deployments.",
+      "RC101\u2013RC104",
+      [
+        [
+          "pending",
+          "Add declarative cells.yaml stacks, Git webhook deploys and ephemeral PR previews",
+          "RC101"
+        ],
+        [
+          "pending",
+          "Integrate centralized logs (VictoriaLogs/Loki), OTLP telemetry, alert webhooks and usage metering",
+          "RC102"
+        ],
+        [
+          "pending",
+          "Integrate external secrets managers (Infisical/OpenBao) and private OCI registry + builder",
+          "RC103"
+        ],
+        [
+          "pending",
+          "Add PostgreSQL portal sessions, HA leader-elected controller and automated weekly DR drills",
+          "RC104"
         ]
       ]
     ]

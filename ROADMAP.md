@@ -669,6 +669,28 @@ permissions and disposable Cells. Their test routes have been removed.
     add optional human-friendly `name` on `create_cell`, report termination
     reasons on `stop_process`, and add bounded per-Cell queueing or retry
     guidance instead of raw `Sandbox busy`.
+16. **Cells CNI & L3 overlay networking (RC95–RC96).** Evolve from per-port
+    user-space TCP relays into a zero-trust L3 Cell overlay over `wg-cells`
+    with per-host Cell IPAM CIDRs (`10.96.<n>.0/24`), unified Firecracker TAP
+    and containerd veth plumbing, native TCP/UDP default-deny `nftables`/eBPF
+    firewalls (`RC95`), and per-host `*.cells.internal` DNS with stable service
+    routing across restarts and host migrations (`RC96`).
+17. **Instant fork, IDE access and agent security (RC97–RC100).** Add
+    Firecracker RAM checkpoint/fork, warm standby pools and HTTP-triggered
+    auto-wake (`RC97`); infrastructure-enforced Human-in-the-Loop (HITL)
+    approval gates via Portal/Slack/Discord/ntfy (`RC98`); egress-proxy
+    credential brokering, outbound DLP scanning and replayable agent session
+    flight recording (`RC99`); and `cells-ctl ssh` / `port-forward` tunnels for
+    VS Code Remote-SSH, Cursor and Zed (`RC100`).
+18. **App deploys, integrations and control-plane HA (RC101–RC104).** Add
+    declarative `cells.yaml` / Compose-style stacks, Git webhook deploys and
+    ephemeral PR previews (`RC101`); integrate VictoriaLogs/Loki centralized
+    logs, OTLP telemetry, alert webhooks and per-tenant usage metering
+    (`RC102`); integrate external secrets managers (Infisical/OpenBao) plus a
+    private OCI registry (Zot/Harbor) and sandboxed BuildKit image builder
+    (`RC103`); and deliver PostgreSQL-backed portal sessions, HA leader-elected
+    controllers, rolling host maintenance and automated weekly DR restore drills
+    (`RC104`).
 
 For each release, review the affected backend and UI, address findings,
 record the [verification](VERIFICATION.md) evidence and distinguish offline
