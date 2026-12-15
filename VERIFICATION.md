@@ -39,6 +39,37 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Runner event delivery RC52
+
+The disposable check uses the [private page contract](API.md#runner-event-delivery).
+Start with matching source checkouts, PostgreSQL, the hybrid TLS test
+client and a fresh isolated ARM64 lifecycle fixture. Follow the
+[SDK setup](#python-and-typescript-sdks-rc51). Run `./check events` in
+`cells-web` with that fixture selected by `CELLS_TEST_FIRECRACKER`.
+
+- The PostgreSQL test reverses sequence allocation and commit order,
+  rolls back an indexed change and removes a checkpoint. It also
+  retires an enrollment before the original command finishes. A new
+  enrollment cannot adopt pending allocation charges or a late result.
+- The installed clients passed 23 Python and 21 Node tests. Both check
+  event schema compatibility, page order when timestamps regress,
+  corrupt replies, idle waits and explicit resumption. The SDK guide
+  examples passed a separate scripted checkpoint from Python to Node.
+- The signed stack compared the projected rows to the original activity
+  log for three runners across two members. It covered refusal, file
+  transfers, lost pages in both directions and an offline worker. Reads
+  left the operations, assignments, ownership and worker calls unchanged.
+- Python and Node alternated through 20 transitions on one real isolated
+  ARM64 Cell. The marker and lease survived a controller restart and
+  a guest restart. The second boot had a new boot ID. The last page
+  remained available after verified removal, release of quota and a
+  second controller restart.
+  Withdrawal blocked a connected reader and a new feed started empty.
+
+This is bounded pull delivery. The caller owns its checkpoint. A
+database rollback, retention cleanup or live deployment was outside this
+check. Placement inspection used simulated capacity.
+
 ## Python and TypeScript SDKs RC51
 
 On December 15 the [local SDK packages](site/content/docs/agents/sdk.mdx)

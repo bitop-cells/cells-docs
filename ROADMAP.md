@@ -19,8 +19,8 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks, six Reusable environments checks and seven Teams
-and agents checks have passed. Automation has four of seven checks
-complete. The next milestone is delivering events to subscribers. Some
+and agents checks have passed. Automation has five of seven checks
+complete. The next milestone is scheduling recurring work. Some
 features remain available only in the lab.
 Container parity belongs to Capacity and durability.
 
@@ -249,10 +249,19 @@ packages install from source. No new controller permissions are needed.
 
 ### Event delivery RC52
 
-Give a subscriber a way to follow its own runner's changes. Resume from
-a saved position after disconnect or controller restart. Verify ordering,
-ownership isolation, duplicate handling and recovery on a disposable
-stack before considering live access.
+The [two clients](site/content/docs/agents/sdk.mdx#follow-one-runners-events)
+can follow an enrolled runner's operations and resume at the same
+checkpoint. The [signed lab](VERIFICATION.md#runner-event-delivery-rc52)
+verified lost-page recovery, separate runner histories and delivery
+after a real guest was removed. Both ends require explicit opt-in.
+
+### Recurring work RC53
+
+Let a runner schedule a bounded series of approved checks on an existing
+isolated Cell. Verify that the controller can continue after the client
+disconnects, show each outcome and cancel future checks. Keep the
+original lease, generation and quota. Prove restart and lost-reply
+behavior on a disposable installation before considering live access.
 
 ### Cross-worker networking RC29
 

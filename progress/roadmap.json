@@ -1,9 +1,9 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC52",
-    "title": "Event delivery",
-    "summary": "Follow changes for one authorized runner and resume from a saved position after disconnect or restart.",
+    "release": "RC53",
+    "title": "Recurring work",
+    "summary": "Run approved checks on an isolated Cell while the client is disconnected. Keep the original lease and stop future checks on cancellation.",
     "repos": [
       "cells-controller",
       "cells-mcp",
@@ -13,23 +13,23 @@
     "steps": [
       [
         "active",
-        "Define the event fields and subscriber scope"
+        "Define the permitted work, interval and end time"
       ],
       [
         "pending",
-        "Deliver ordered changes for the authenticated runner"
+        "Persist each scheduled check with its own outcome"
       ],
       [
         "pending",
-        "Resume after disconnect or controller restart"
+        "Stop on cancellation, expiry or changed authority"
       ],
       [
         "pending",
-        "Check duplicate handling and separation from other runners"
+        "Recover through a controller restart without replaying work"
       ],
       [
         "pending",
-        "Verify the complete sequence against an isolated guest"
+        "Verify the sequence on a disposable guest"
       ]
     ]
   },
@@ -76,6 +76,40 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC52",
+      "title": "Event delivery",
+      "summary": "Python and Node resumed the same private history after lost replies, controller restarts and verified guest deletion. Separate credentials saw only their own runner’s operations.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define the event fields and subscriber scope"
+        ],
+        [
+          "done",
+          "Deliver ordered changes for the authenticated runner"
+        ],
+        [
+          "done",
+          "Resume after disconnect or controller restart"
+        ],
+        [
+          "done",
+          "Check duplicate handling and separation from other runners"
+        ],
+        [
+          "done",
+          "Verify the complete sequence against an isolated guest"
+        ]
+      ]
+    },
     {
       "release": "RC51",
       "title": "Python and TypeScript SDKs",
@@ -893,9 +927,9 @@
     [
       "Automation",
       "In progress",
-      "Python and TypeScript clients now use the same compute launcher as a coding agent. Both recovered a lost launch and verified cleanup.",
-      "Deliver an ordered stream of runner events with a saved position.",
-      "RC51, RC52",
+      "Python and Node share one event checkpoint. Verified history survives a controller restart and Cell deletion.",
+      "Schedule bounded checks that continue after an agent disconnects.",
+      "RC51, RC52, RC53",
       [
         [
           "done",
@@ -918,13 +952,14 @@
           "RC51"
         ],
         [
-          "active",
+          "done",
           "Deliver events to subscribers",
           "RC52"
         ],
         [
-          "pending",
-          "Schedule recurring work"
+          "active",
+          "Schedule recurring work",
+          "RC53"
         ],
         [
           "pending",

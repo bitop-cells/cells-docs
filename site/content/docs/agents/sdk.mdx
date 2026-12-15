@@ -1,6 +1,6 @@
 ---
 title: Python and TypeScript SDKs
-description: Launch an isolated Cell from a local program, run a command and recover a lost launch reply with the original request ID.
+description: Launch an isolated Cell, recover a lost reply and follow an enrolled runner’s operations from Python or TypeScript.
 ---
 
 Use a short Python or TypeScript program to launch a Linux Cell on your own hardware. Both SDKs start a local `cells-mcp` process. It authenticates to your private controller, checks the runner's permissions and keeps the operation journal.
@@ -140,6 +140,58 @@ try {
 | Delete | Have the operator verify disk and unit removal. A missing inventory entry alone cannot confirm deletion. |
 
 Never replay an uncertain change, even with a new ID. After you resolve the outcome, use the latest Cell returned by `status` for any further work.
+
+## Follow one runner's events
+
+This optional lab lets an application pick up where it left off after a disconnect. It reads the runner's recorded operations, even when the worker is offline or the Cell has been deleted. It does not stream guest output.
+
+Use a disposable controller and launcher built with `--features events`. Ask the operator to [enroll the dedicated runner](https://github.com/bitop-cells/cells-controller#enroll-a-runner-in-the-disposable-event-lab). Set `CELLS_EVENT_FEED_ID` to the assigned 32 lowercase hex digits. The SDK passes that ID to the launcher when you opt in, enabling the `read_runner_events` tool. The normal launcher keeps its existing tools.
+
+Keep the imports and `config` from either example above. Replace the launch and cleanup steps with the matching reader. Run **one reader at a time**. Both use the same checkpoint in your private directory, so Python can continue from a page that Node processed.
+
+```python
+path = home / "private/events.cursor"
+after = path.read_text() if path.exists() else None
+feed = os.environ["CELLS_EVENT_FEED_ID"]
+with Client(**config, event_feed_id=feed) as client:
+    for page in client.subscribe_events(after, limit=16, max_pages=4):
+        for event in page.events:
+            print(event.cursor, event.action, event.state, flush=True)
+        temp = path.with_suffix(".next")
+        with temp.open("w") as saved:
+            saved.write(page.cursor)
+            saved.flush()
+            os.fsync(saved.fileno())
+        temp.replace(path)
+```
+
+```ts
+import { existsSync, readFileSync, renameSync } from 'node:fs'
+
+const path = join(homedir(), 'private/events.cursor')
+const after = existsSync(path) ? readFileSync(path, 'utf8') : undefined
+const eventFeedId = process.env.CELLS_EVENT_FEED_ID
+if (!eventFeedId) throw new Error('Set CELLS_EVENT_FEED_ID')
+const client = await Client.connect({ ...config, eventFeedId })
+try {
+  for await (const page of client.subscribeEvents({ after, limit: 16, maxPages: 4 })) {
+    for (const event of page.events) {
+      console.log(event.cursor, event.action, event.state)
+    }
+    const temp = join(homedir(), 'private/events.next')
+    writeFileSync(temp, page.cursor, { mode: 0o600, flush: true })
+    renameSync(temp, path)
+  }
+} finally {
+  await client.close()
+}
+```
+
+The first read starts at enrollment. Each call takes up to 32 events per page and each iterator returns up to eight nonempty pages. The examples stop at the current end or after four pages. Set `wait_seconds` in Python or `waitSeconds` in Node to poll at the end for up to 30 seconds. A request already in progress keeps its own timeout.
+
+**Save the cursor after processing a whole page.** A crash before the save can repeat events. Deduplicate by the full event cursor and commit the checkpoint with any durable application changes. Pair related transitions using `operation_id`. A stop can include an extra `exec` to quiet background jobs. Keep the original request IDs and receipts for recovery.
+
+If a read raises `CellsError`, preserve your checkpoint. Reconnect with the same feed to read again. If the operator replaces the feed, keep the old checkpoint separately and start a new file for the new feed. Never advance past an error or repeat a command to generate a missing event.
 
 ## Choose a profile
 

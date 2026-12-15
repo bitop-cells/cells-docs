@@ -597,6 +597,61 @@ An unconfirmed launch counts even before it has a Cell ID. A confirmed
 refusal releases its reservation. An uncertain delete stays charged
 after an empty inventory. See [the verification record](VERIFICATION.md#shared-team-budgets-rc47).
 
+## Runner event delivery
+
+The optional `events` build adds one private PostgreSQL-backed read.
+An operator enrolls a dedicated service runner, its linked member and
+the initial certificate pins on a disposable ledger. Use a fresh
+32-character lowercase hex feed ID for each enrollment. The member,
+other runners and task workers cannot read the feed. The runner still
+cannot reach fleet `/v1/events`.
+
+Send `GET /v1/compute/events/<feed_id>.<position>/<limit>` over the
+existing pinned API connection. Use `0` for the first position and then
+the complete cursor returned by the previous page. Positions and limits
+are canonical decimal integers. Positions stop at 9007199254740991 and
+limits range from 1 to 32. Omit the query, body, `Origin`,
+`Last-Event-ID` and `Idempotency-Key`.
+
+```json
+{
+  "cursor": "40e45eb64898411c88a12fca19ebaa59.1",
+  "more": true,
+  "events": [
+    {
+      "cursor": "40e45eb64898411c88a12fca19ebaa59.1",
+      "at": 1797329100,
+      "operation_id": "09a318818ebc4b05a2a58fbcbf2ef112",
+      "action": "run",
+      "state": "pending",
+      "cell_id": null
+    }
+  ]
+}
+```
+
+The example requests one event. `more` reflects the same database
+snapshot. An empty page preserves the supplied cursor and sets `more`
+to false. Events are contiguous within the feed in audit commit order.
+`at` is Unix time in seconds and can move backwards. `operation_id`
+pairs transitions within this feed. It cannot recover a launch or
+replace a request key. A Cell ID may be unavailable during a launch.
+
+Actions are `create`, `run`, `exec`, `put`, `get`, `start`, `stop` and
+`delete`. States are `pending`, `ok`, `refused` and `unconfirmed`.
+`pending` means the controller recorded intent. A local refusal can
+follow it in the same transaction. `unconfirmed` can mean the worker
+completed an action and the confirmation was lost. Follow the
+operation's recovery procedure. Keep deletion receipts independently.
+
+Malformed pages or requests never advance a server checkpoint. Bad
+cursor syntax or limits return 400. Foreign, retired, unknown and
+future positions return 403. Ledger failures and missing indexed
+events return 503. Persist progress in the consumer and deduplicate
+by cursor. A lost reply can be read again from the same position.
+See the [two SDK examples](site/content/docs/agents/sdk.mdx#follow-one-runners-events)
+and the [signed lab](VERIFICATION.md#runner-event-delivery-rc52).
+
 ## Agent handoff
 
 The default-off `handoff` feature requires PostgreSQL and one
