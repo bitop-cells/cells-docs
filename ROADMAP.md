@@ -19,8 +19,8 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks and nine
 Human access checks have passed. Some features remain available only in
-the lab. The next stage is Reusable environments. Project import already
-works, so the next milestone is reproducible development images.
+the lab. Reusable environments now covers project import and a verified
+offline development image. Reusable launch templates come next.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -161,11 +161,19 @@ takes runner limits from its controller configuration.
 
 ### Reproducible development images RC42
 
-Start with one Ubuntu development image for isolated ARM64 guests. Pin
-the base archive, tools and build inputs. Compare the bytes from two
-clean offline builds, refuse altered inputs and run a development workload
-in a disposable Firecracker Cell. Keep the standard Ubuntu image and the
-launch API unchanged while evaluating the result.
+Four [offline builds](VERIFICATION.md#reproducible-development-images-rc42)
+produced identical disks and manifests. An agent built and tested a Go
+program in an isolated ARM64 Ubuntu microVM. Restart preserved the program
+and input. A second Cell started with the compiler and neither the project
+nor the build cache. Standard installations still offer Ubuntu and BusyBox.
+
+### Reusable launch templates RC43
+
+Give a self-hosted team a reusable, reviewable description of an isolated
+Cell. Show the agent the image, architecture, resources, lease and network
+before launch. Refuse a changed template or an unavailable placement.
+Check quota again at launch. Prove that two launches start independently
+and that a lost reply can be reconciled without creating a third Cell.
 
 ### Cross-worker networking RC29
 
@@ -236,8 +244,8 @@ records the restrictions and cleanup.
 The operator Mac is still required for the three-Cell private network
 trial. Its preview displays one fetched document. The client-independent
 outbound profile in RC24 is a separate capability.
-The trial installed packages into temporary guests. A reproducible
-development image remains open.
+The trial installed packages into temporary guests. RC42 later verified a
+preinstalled toolchain in a separate, offline lab.
 
 ## Running in the private pilot
 
@@ -450,8 +458,8 @@ permissions and disposable Cells. Their test routes have been removed.
 6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
    credentials, encryption, digest verification, owner-only downloads,
    retention and quotas. Test access after expiry and from another account.
-7. **Workspaces.** Add reviewed development images, reusable templates and
-   isolated caches. Verify provenance and rebuilds from pinned inputs.
+7. **Workspaces.** Build on the RC42 lab result with reusable templates
+   and isolated caches. An image catalog for managed workers remains open.
 8. **My work.** RC14 groups runs by project and attention level. RC18 adds
    [cross-page history search](VERIFICATION.md#cross-page-history-search)
    across up to 2,000 recent summaries. RC23 adds the agent map and Cell list.

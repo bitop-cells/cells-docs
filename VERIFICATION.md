@@ -39,6 +39,55 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Reproducible development images RC42
+
+On December 15, four independent runs of the
+[offline image recipe](https://github.com/bitop-cells/cells-runtime/tree/main/managed/development)
+produced the same compressed 1 GiB ext4 disk and the same manifest.
+Each build ran without network access, checked both input archives,
+populated a new filesystem and passed `e2fsck -fn`.
+
+| Input or result | SHA-256 |
+| --- | --- |
+| Ubuntu 24.04.5 ARM64 archive | `a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2` |
+| Signed worker's padded Ubuntu drive | `672643f937e6ac868f103f54a1db28da06da53ef494567d906c15cc1b60f75fc` |
+| Go 1.27.4 Linux ARM64 archive | `3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92` |
+| Combined root archive | `c6dd0728065b32ad740ef3dc550d4d9b8fad56de44fa83942d706930214fecc0` |
+| Compressed scratch disk, 110,406,908 bytes | `04b9f0c1640cc4f31ac5969d2289e6fb2691addabad52648d18afc49542ffd06` |
+| Recipe and input manifest | `5d27417b7bdab0c9b1a1f9d6d6dd48e1acde91b071d1066cf90bc7f3489507a4` |
+
+Changing either input, the Ubuntu drive padding or the disk failed
+verification. A forged manifest describing a modified disk also failed.
+The lab refused a substituted symlink, stale recipe and mismatched
+fixture mode. A forced builder timeout left no container behind.
+
+The first design unpacked the toolchain during boot and missed the
+existing 12-second guest readiness deadline. The final lab prepares the
+root on a new scratch disk before boot. The signed Ubuntu drive and the
+worker timeout stay unchanged. The fixture checks both worker signatures
+and all four boot hashes before building its test initrd.
+
+The [development stack](https://github.com/bitop-cells/cells-web#verify-an-offline-development-image)
+used PostgreSQL, the controller, an encrypted worker link, the 24-tool
+MCP launcher and a nested ARM64 Firecracker guest. Each Cell had one
+vCPU, 512 MiB, a 300-second lease and only loopback. We observed the following on the final run.
+
+- The managed host launched the first Cell in 9.8 seconds. The agent
+  formatted a text filter, compiled it, ran an uncached unit test and
+  checked the executable against a random input. The build and test
+  finished in 114.2 seconds with 554,536 KiB free on the work disk.
+- Stop retained one reservation. Generation two kept the original expiry
+  and ran the same binary on the same data without rebuilding.
+- A second Cell launched from the same image with a different ID.
+  Go was present. The first project's directory and Go cache were absent.
+  After each deletion, disk and unit receipts, an empty supervisor list,
+  zero assignments and zero unreleased reservations agreed.
+
+The test host substituted placement and service management. The
+Firecracker process, Ubuntu guest, compiler, work disk and guest commands
+were real. This verifies one experimental ARM64 image. It does not certify
+an installed worker, a general image catalog or cross-architecture builds.
+
 ## Administrator quotas RC41
 
 On December 15, the [policy fixture](https://github.com/bitop-cells/cells-web#verify-administrator-quotas)

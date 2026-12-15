@@ -28,6 +28,26 @@ Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has n
 
 Pick a class and override memory or disk only when you need a smaller or intermediate size. These sizes describe the current pilot limits. The controller can still refuse a launch that does not fit.
 
+### Prepare a development environment
+
+Start by telling the agent which tools and versions your project needs. A standard Ubuntu Cell has a shell and a base filesystem. Check for a compiler before you spend the rest of the lease setting up a build.
+
+> Launch an isolated Ubuntu Cell. Check the CPU architecture, available disk space and Go version. If Go is missing, stop before downloading anything and tell me what I need to provide.
+
+The agent can run this with `exec_cell` inside Ubuntu.
+
+```sh
+uname -m
+df -h /work
+if command -v go >/dev/null; then go version; else echo "Go is missing"; fi
+```
+
+- For a small offline tool, [transfer a Linux binary](#transfer-larger-files) that matches the guest architecture. Check its SHA-256 against a trusted copy before marking it executable. A single upload can hold up to 8 MiB.
+- For a larger toolchain, use an AMD64 Ubuntu runner with [approved HTTPS access](#public-https-access) and verify the download against the publisher's digest. Keep long builds in a [background process](#keep-working-between-calls).
+- Stop and restart the same Cell to keep installed tools and files within its original lease. Save anything you need before deletion or expiry.
+
+**Development image experiment.** A disposable ARM64 Ubuntu Cell with Go preinstalled built and tested a program offline. The same program ran after a restart. The standard launcher has no development image option.
+
 ### Isolation
 
 Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.

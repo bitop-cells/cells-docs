@@ -1,34 +1,35 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC42",
-    "title": "Reproducible development images",
-    "summary": "Start with one pinned Ubuntu development image for a disposable ARM64 Cell. Keep the standard Ubuntu image and launch contract unchanged.",
+    "release": "RC43",
+    "title": "Reusable launch templates",
+    "summary": "Let agents choose a named, reviewed configuration for an isolated Cell. Check the architecture and resources before launch and keep the existing runner, quota and cleanup controls.",
     "repos": [
-      "cells-runtime",
+      "cells-mcp",
+      "cells-controller",
       "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
         "active",
-        "Define the base image, development tools and pinned inputs"
+        "Define a versioned template and bind it to a dedicated runner"
       ],
       [
         "pending",
-        "Build the image offline from reviewed inputs"
+        "Show the exact configuration and preview placement without allocating"
       ],
       [
         "pending",
-        "Compare independent clean builds and reject altered inputs"
+        "Launch through the existing Cell path with fresh quota and placement checks"
       ],
       [
         "pending",
-        "Run a development workload inside an isolated Firecracker Cell"
+        "Reject changes and recover an uncertain launch without replay"
       ],
       [
         "pending",
-        "Verify cleanup and document how to reproduce the result"
+        "Prove fresh work disks, verified deletion and quota recovery on Firecracker"
       ]
     ]
   },
@@ -75,6 +76,38 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC42",
+      "title": "Reproducible development images",
+      "summary": "Four clean builds produced identical disks and manifests. An isolated ARM64 Ubuntu Cell built and tested a Go program offline, then ran it again on the same disk after restart. A new Cell had the compiler but no previous project or build cache. Both deletions released quota. The image remains a lab fixture.",
+      "repos": [
+        "cells-runtime",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define the base image, development tools and pinned inputs"
+        ],
+        [
+          "done",
+          "Build the image offline from reviewed inputs"
+        ],
+        [
+          "done",
+          "Compare independent clean builds and reject altered inputs"
+        ],
+        [
+          "done",
+          "Run a development workload inside an isolated Firecracker Cell"
+        ],
+        [
+          "done",
+          "Verify cleanup and document how to reproduce the result"
+        ]
+      ]
+    },
     {
       "release": "RC41",
       "title": "Policy, quota and audit controls",
@@ -475,9 +508,9 @@
     [
       "Reusable environments",
       "In progress",
-      "File transfers, Git snapshots and restart within a lease provide a starting point.",
-      "Build the same development image twice, check its provenance and boot it offline before starting environment templates.",
-      "RC22, RC42",
+      "Directory and Git import work today. The lab verified a reproducible offline development image and clean, independent work disks.",
+      "Reuse a reviewed launch configuration. Check that quota, isolation and placement still apply, then reconcile a lost launch reply.",
+      "RC22, RC42, RC43",
       [
         [
           "done",
@@ -485,13 +518,14 @@
           "RC22"
         ],
         [
-          "active",
+          "done",
           "Build reproducible development images",
           "RC42"
         ],
         [
-          "pending",
-          "Launch reusable environment templates"
+          "active",
+          "Launch reusable environment templates",
+          "RC43"
         ],
         [
           "pending",
