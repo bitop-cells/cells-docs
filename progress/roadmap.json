@@ -1,10 +1,11 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC51",
-    "title": "Python and TypeScript SDKs",
-    "summary": "Control a Cell from either language through the existing authenticated launcher. Recover a lost launch reply by request ID and verify cleanup.",
+    "release": "RC52",
+    "title": "Event delivery",
+    "summary": "Follow changes for one authorized runner and resume from a saved position after disconnect or restart.",
     "repos": [
+      "cells-controller",
       "cells-mcp",
       "cells-web",
       "cells-docs"
@@ -12,23 +13,23 @@
     "steps": [
       [
         "active",
-        "Define the same small compute API for Python and TypeScript"
+        "Define the event fields and subscriber scope"
       ],
       [
         "pending",
-        "Use the existing runner identity and command journal"
+        "Deliver ordered changes for the authenticated runner"
       ],
       [
         "pending",
-        "Verify exact replies and reject stale generations"
+        "Resume after disconnect or controller restart"
       ],
       [
         "pending",
-        "Recover a lost launch response without repeating the request"
+        "Check duplicate handling and separation from other runners"
       ],
       [
         "pending",
-        "Run both clients against an offline guest and verify deletion"
+        "Verify the complete sequence against an isolated guest"
       ]
     ]
   },
@@ -75,6 +76,38 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC51",
+      "title": "Python and TypeScript SDKs",
+      "summary": "Each SDK recovered the other’s lost launch reply with the original request ID. Four offline Cells and six boots verified transfers, restart and cleanup through the existing compute launcher.",
+      "repos": [
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define the same small compute API for Python and TypeScript"
+        ],
+        [
+          "done",
+          "Use the existing runner identity and command journal"
+        ],
+        [
+          "done",
+          "Verify exact replies and reject stale generations"
+        ],
+        [
+          "done",
+          "Recover a lost launch response without repeating the request"
+        ],
+        [
+          "done",
+          "Run both clients against an offline guest and verify deletion"
+        ]
+      ]
+    },
     {
       "release": "RC50",
       "title": "Agent handoff",
@@ -860,9 +893,9 @@
     [
       "Automation",
       "In progress",
-      "MCP, CLI and the controller API already support the pilot. A three-service demo still required an operator.",
-      "Provide Python and TypeScript SDKs for the existing runner workflow.",
-      "RC51",
+      "Python and TypeScript clients now use the same compute launcher as a coding agent. Both recovered a lost launch and verified cleanup.",
+      "Deliver an ordered stream of runner events with a saved position.",
+      "RC51, RC52",
       [
         [
           "done",
@@ -880,13 +913,14 @@
           "Pilot"
         ],
         [
-          "active",
+          "done",
           "Provide supported SDKs",
           "RC51"
         ],
         [
-          "pending",
-          "Deliver events to subscribers"
+          "active",
+          "Deliver events to subscribers",
+          "RC52"
         ],
         [
           "pending",

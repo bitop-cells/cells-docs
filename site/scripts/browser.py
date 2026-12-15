@@ -40,7 +40,7 @@ def serve(route):
 
 pages = re.findall(r"<loc>([^<]+)</loc>", (out / "sitemap.xml").read_text())
 for route in (
-    "first-cell", "agents/apps", "agents/compute", "operators/deployment",
+    "first-cell", "agents/apps", "agents/compute", "agents/sdk", "operators/deployment",
     "operators/installation", "operators/hosts", "operators/management", "quickstart",
 ):
     assert site + "/docs/" + route in pages, route
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     page.keyboard.press("ControlOrMeta+k")
     dialog = page.get_by_role("dialog")
     for term in ("Install Bitop Cells", "Register a worker", "Manage the fleet",
-                 "Launch your first Cell", "Work in a Cell", "cleanup"):
+                 "Launch your first Cell", "Work in a Cell", "Python and TypeScript SDKs", "cleanup"):
         dialog.locator("input").first.fill(term)
         expect(dialog).to_contain_text(re.compile(term, re.I))
     page.keyboard.press("Escape")

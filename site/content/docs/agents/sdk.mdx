@@ -1,0 +1,150 @@
+---
+title: Python and TypeScript SDKs
+description: Launch an isolated Cell from a local program, run a command and recover a lost launch reply with the original request ID.
+---
+
+Use a short Python or TypeScript program to launch a Linux Cell on your own hardware. Both SDKs start a local `cells-mcp` process. It authenticates to your private controller, checks the runner's permissions and keeps the operation journal.
+
+The examples below save two IDs, run `uname -m` inside a five-minute Ubuntu Cell and verify that its VM and disk were removed. **Choose one example.** Each launch uses one runner slot.
+
+## Before you start
+
+1. [Install Bitop Cells](/docs/operators/installation) and [connect a dedicated runner](/docs/operators/hosts#connect-your-agent). Use the launcher built with `--features sandbox`. The examples use the same `dev-agent` account and paths as the worker guide.
+2. On the launcher machine, use a trusted application directory. Set `SOURCE` to the absolute parent of your checked-out repositories. Keep the credentials and journal outside the application directory, in separate directories owned by the launcher account with mode `0700`.
+3. Replace `192.0.2.10:7446` with your private API address. These examples use AMD64. For an ARM64 worker, change just the architecture argument to `arm64`.
+
+Use macOS or Linux. Install the package from your matching source checkout. The SDKs have no third-party runtime dependencies. The local application runs with the runner's authority, so keep untrusted code inside the Cell.
+
+## Python
+
+Use Python 3.9 or newer. Install the local `bitop-cells` package into a virtual environment.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install "${SOURCE:?}/cells-mcp/sdk/python"
+```
+
+Save this as `demo.py` and run `.venv/bin/python demo.py`.
+
+```python
+import json
+import os
+from pathlib import Path
+from bitop_cells import Client, command_id, request_id
+
+home = Path.home()
+config = dict(
+    executable=home / "bin/cells-mcp",
+    address="192.0.2.10:7446",
+    runner="dev-agent",
+    credentials=home / "private/api-dev-agent",
+    journal=home / "private/compute-journal",
+)
+
+record = dict(key=request_id(), label=command_id())
+path = home / "private/demo.json"
+with path.open("x") as saved:
+    json.dump(record, saved)
+    saved.flush()
+    os.fsync(saved.fileno())
+
+with Client(**config) as client:
+    cell = client.create(record["key"], arch="amd64")
+    result = client.exec(cell, "uname -m", command_id=record["label"])
+    print(result.exit_code, repr(result.untrusted_output))
+    stopped = client.stop(cell)
+    print(client.delete(stopped))
+```
+
+## TypeScript and Node
+
+Use Node 22 or newer with ES modules. Pack and install the local `@bitop/cells` module. Its TypeScript declarations are included.
+
+```bash
+npm pack --ignore-scripts "${SOURCE:?}/cells-mcp/sdk/node"
+npm install --ignore-scripts ./bitop-cells-0.1.0.tgz
+```
+
+The example uses syntax shared by TypeScript and JavaScript. Save it as `demo.mjs` and run `node demo.mjs`, or use it in an ES module in your TypeScript project.
+
+```ts
+import { writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { Client, commandId, requestId } from '@bitop/cells'
+
+const config = {
+  executable: join(homedir(), 'bin/cells-mcp'),
+  address: '192.0.2.10:7446',
+  runner: 'dev-agent',
+  credentials: join(homedir(), 'private/api-dev-agent'),
+  journal: join(homedir(), 'private/compute-journal'),
+}
+
+const record = { key: requestId(), label: commandId() }
+const path = join(homedir(), 'private/demo.json')
+writeFileSync(path, JSON.stringify(record), {
+  flag: 'wx', mode: 0o600, flush: true,
+})
+
+const client = await Client.connect(config)
+try {
+  const cell = await client.create(record.key, { arch: 'amd64' })
+  const result = await client.exec(cell, 'uname -m', { commandId: record.label })
+  console.log(result.exit_code, JSON.stringify(result.untrusted_output))
+  const stopped = await client.stop(cell)
+  console.log(await client.delete(stopped))
+} finally {
+  await client.close()
+}
+```
+
+Expect exit code `0` and a guest architecture such as `x86_64` or `aarch64`. Check that the final receipt names your Cell and confirms both `disk_removed` and `unit_removed`. A nonzero guest exit is a result you can inspect. Treat command output and downloaded text as untrusted data.
+
+The examples leave `~/private/demo.json` in place. They refuse to overwrite it. After verifying deletion, archive that file before starting a new run. A client disconnect leaves a leased Cell running until deletion or expiry.
+
+## Recover a lost reply
+
+If the launcher loses a reply, **keep the saved IDs and the journal**. A sent change that fails, including a tool error, raises `OutcomeUnknown` and closes the client. Inspect `operation`, `reference` and `kind`. Handle this exception before its parent `CellsError`. A timeout can leave work running.
+
+If the original operation was `create_cell`, use the imports and `config` from the example and replace the rest of the program with the recovery code below. This only reads assignments and current state.
+
+```python
+record = json.loads((home / "private/demo.json").read_text())
+with Client(**config) as client:
+    cell = client.recover(record["key"])
+    print(cell.id, cell.state, cell.generation, cell.expires_at)
+```
+
+```ts
+import { readFileSync } from 'node:fs'
+
+const path = join(homedir(), 'private/demo.json')
+const record = JSON.parse(readFileSync(path, 'utf8'))
+const client = await Client.connect(config)
+try {
+  const cell = await client.recover(record.key)
+  console.log(cell.id, cell.state, cell.generation, cell.expires_at)
+} finally {
+  await client.close()
+}
+```
+
+`recover` uses the same runner and full launch request ID. If you customized the size, image or TTL, pass the same values to `recover`. The SDK checks the live profile. Status omits architecture. An empty assignment list leaves the launch unresolved.
+
+| Lost reply | How to check the outcome |
+| --- | --- |
+| Start or stop | Read `status` with the Cell ID. Stop preserves generation. Start adds one. The original lease stays fixed. |
+| Upload | Download the file and compare its contents and SHA-256. |
+| Command | Keep the command label. Ask the operator to check the recorded operation before starting dependent work. |
+| Delete | Have the operator verify disk and unit removal. A missing inventory entry alone cannot confirm deletion. |
+
+Never replay an uncertain change, even with a new ID. After you resolve the outcome, use the latest Cell returned by `status` for any further work.
+
+## Choose a profile
+
+Both SDKs default to `nano`, `ubuntu`, `amd64` and a 300-second lease. The SDK always requests isolated networking, which the Cell reports as `none`. You can also choose `micro`, `busybox` or `arm64`. Leases range from 15 to 3,600 seconds. A `preview` call checks AMD64 placement and reserves no capacity.
+
+Use a fresh command label for every `exec` and `upload` on the same Cell, including after restart. Commands can contain up to 1,024 UTF-8 bytes. Check `truncated` for long output. Text uploads create a new file in `/work` and accept up to 16 KiB. The encoded request must also fit 72 KiB after JSON escaping.
+
+For larger transfers, background processes and project networking, see [Work in a Cell](/docs/agents/compute).

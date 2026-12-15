@@ -11,6 +11,8 @@ A typical session has five parts. The agent [launches a Cell](#launch-a-cell) wi
 
 When an administrator links the runner to your account, [My work](/docs/my-work#find-a-cell) shows its assigned Cells, quota and recent power and lease readings. Copy the ID and ask the agent to check the machine if its state is unknown.
 
+To control a Cell from a local program, use the [Python and TypeScript SDKs](/docs/agents/sdk). They start this same launcher and default to a five-minute, isolated `nano` Cell.
+
 ## What your agent gets
 
 Each Cell is a private Linux microVM with **1 vCPU** and a fixed lease. It has no network access unless the runner is approved for [public HTTPS access](#public-https-access) or [project connections](#connect-project-members). The Cell stays up after the agent disconnects until it is deleted or its lease ends.

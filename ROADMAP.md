@@ -19,8 +19,8 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks, six Reusable environments checks and seven Teams
-and agents checks have passed. Automation has three of seven checks
-complete. The next milestone is providing supported SDKs. Some
+and agents checks have passed. Automation has four of seven checks
+complete. The next milestone is delivering events to subscribers. Some
 features remain available only in the lab.
 Container parity belongs to Capacity and durability.
 
@@ -241,10 +241,18 @@ verified deletion. The feature is off by default.
 
 ### Python and TypeScript SDKs RC51
 
-Provide small clients for the existing compute launcher. Use the
-operator's dedicated runner and retain its authorization, request IDs
-and recovery rules. Prove that either client can recover a lost launch
-reply, continue the same offline guest and verify cleanup.
+The [Python and TypeScript clients](site/content/docs/agents/sdk.mdx)
+use a dedicated runner through the existing compute launcher. Each
+[recovered the other's lost launch reply](VERIFICATION.md#python-and-typescript-sdks-rc51),
+verified files across a guest restart and confirmed teardown. Both
+packages install from source. No new controller permissions are needed.
+
+### Event delivery RC52
+
+Give a subscriber a way to follow its own runner's changes. Resume from
+a saved position after disconnect or controller restart. Verify ordering,
+ownership isolation, duplicate handling and recovery on a disposable
+stack before considering live access.
 
 ### Cross-worker networking RC29
 

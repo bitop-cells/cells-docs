@@ -39,6 +39,49 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Python and TypeScript SDKs RC51
+
+On December 15 the [local SDK packages](site/content/docs/agents/sdk.mdx)
+passed the package tests and the signed disposable stack in both
+directions. The packages use an ordinary multi-Cell `cells-mcp` binary
+built with `sandbox`. No new runner, transport or production API is required.
+
+- Run `./sdk/check` in cells-mcp after installing the compiler with
+  `npm ci --prefix sdk/tooling --ignore-scripts`. The temporary wheel
+  install needs pip, setuptools and wheel. With mypy 1.18.2,
+  `SDK_MYPY=1 ./sdk/check` also checks the Python 3.9 type surface.
+  Python 3.9 and 3.12 passed 14 tests each. Node 22 passed 13 tests
+  and TypeScript 6.0.3 compiled a strict consumer against the package.
+  The stdio peer exercises partial frames, duplicate fields, child exit,
+  interrupted writes, lease expiry in the queue and conflicting receipts.
+- Both guide examples and their read-only recovery snippets ran against
+  a local test peer using the installed packages. The call log showed
+  one launch per run. An existing ID record blocked a second invocation.
+- For the separate guest check, use the signed PostgreSQL stack with
+  hybrid curl and the isolated ARM64 `--with-lifecycle` lab. Run
+  `CELLS_TEST_FIRECRACKER=/absolute/path/to/lab ./check sdk` in cells-web.
+  Each SDK used its source entry point and started its own launcher.
+  Both received a positive AMD64 preview on simulated inventory without
+  adding an operation. The controller then used an ARM64 test site.
+- Four offline Ubuntu Cells booted in turn under one quota slot. In
+  two cases a local relay withheld a successful launch reply. The other
+  language recovered the exact Cell through the original key and a
+  fresh journal. Each of those two cases verified ARM64, loopback-only
+  networking, a UTF-8 file and its digest, a nonzero guest exit, a
+  controller restart and a guest restart with the original lease.
+  A stale generation was refused and its marker was absent.
+- Both other launches returned directly. All four cases checked the
+  ID, initial 300-second lease, resources, isolation from another
+  runner, quota denial and one successful run. Each required confirmed
+  disk and unit removal, empty supervisor inventory, no assignments
+  and no outstanding reservation.
+
+Placement inventory was simulated. The guest commands, transfers and
+six boots used nested Firecracker on ARM64. The dropped replies were
+between the launcher and SDK. The test establishes no recovery guarantee
+for a missing worker acknowledgement. Packages are available from the
+checkout. No registry release or live fleet change was part of this check.
+
 ## Agent handoff RC50
 
 On December 15 the signed disposable stack transferred command access

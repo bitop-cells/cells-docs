@@ -3,7 +3,7 @@
     "---Start here---",
     "index", "operators/installation", "operators/hosts", "first-cell",
     "---Work in a Cell---",
-    "agents/compute", "agents/apps", "networking", "my-work",
+    "agents/compute", "agents/sdk", "agents/apps", "networking", "my-work",
     "---Operate your cloud---",
     "operators/deployment", "operators/identity", "operators/management",
     "---One-shot approved tasks---",
