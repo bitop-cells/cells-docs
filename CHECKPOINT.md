@@ -8,7 +8,7 @@ Work on the expanded self-hosted Cloud Platform roadmap was paused cleanly at th
 | --- | --- | --- |
 | `cells-core` | `0385ea97042c8f9b2d191831802e0e941ecfbae3` | `RC94` preview `PolicyReason`, `RC95–RC96` SDN/IPAM/nftables/`*.cells.internal` DNS contracts (`sdn` feature), `RC105` AWS IAM/Cedar Cloud Policy Engine (`policy-engine` feature) |
 | `cells-runtime` | `7cb1d33eb6a3e781f0c8d6526fb6768bc887c78a` | `RC82` host volume/RWX/snapshot/orphan dataplane, `RC85` egress policy sync, `RC88` worker image cache sync + `deploy/build-ubuntu-dev-rootfs.sh`, `RC89` live WireGuard handshake age & RTT, `RC90` NVIDIA/iGPU discovery & 1:1 exclusive locking, `RC95–RC96` scoped `*.cells.internal` UDP DNS responder |
-| `cells-controller` | `eb1ecd8511b73c5b7ebe8801ff07a3320a25631b` | `RC82` storage dataplane Hub dispatch, `RC83` background long-running service reconciler, `RC84` Gateway ingress (Traefik/Caddy renderer + opt-in HTTP/WS reverse proxy), `RC85` egress sync, `RC86` dynamic identity & self-service agent mTLS cert bundles, `RC88` curated starter catalog seeding & image sync, `RC89` dynamic host join tokens & CSR/mTLS approval, `RC90` GPU scheduling (`gpu-eval`), `RC91` policy-checked `POST /v1/workspace/cells`, `RC94` specific preview policy reasons, `RC95–RC96` SDN/host-subnet/DNS APIs (`sdn`), `RC105` IAM Policy Engine & Simulator APIs (`policy-engine`) |
+| `cells-controller` | `90cfc299428671bf34a3f57ea59651a46de23c88` | `RC82` storage dataplane Hub dispatch, `RC83` background long-running service reconciler, `RC84` Gateway ingress (Traefik/Caddy renderer + opt-in HTTP/WS reverse proxy), `RC85` egress sync, `RC86` dynamic identity & self-service agent mTLS cert bundles, `RC88` curated starter catalog seeding & image sync, `RC89` dynamic host join tokens & CSR/mTLS approval, `RC90` GPU scheduling (`gpu-eval`), `RC91` policy-checked `POST /v1/workspace/cells`, `RC94` specific preview policy reasons, `RC95–RC96` SDN/host-subnet/DNS APIs (`sdn`), `RC105` IAM Policy Engine & Simulator APIs (`policy-engine`) |
 | `cells-web` | `4b60b84d7a7f9eb6136fddecfef0a3c92e10917e` | `RC86` self-service agent MCP bundle download, `RC89` Admin "Add Host" join-command generator & pending host approvals, `RC91–RC93` Member direct launch wizard (presets + image picker), Member Services/Ingress/Snapshots/RWX CRUD, Admin Compute Pools CRUD, unified live MCP + control-plane Projects, `POST /api/session/renew` in-place session renewal & mobile/theme polish, `RC105` Admin Policy Editor & interactive Policy Simulator |
 | `cells-mcp` | `cc5e0b13b90033871864d405c30599e810fe65dd` | `RC94` distinct MCP error states (`cell_not_found`, `cell_stopped`, `stale_generation`, `lease_expired`, `configuration_changed`), bounded async per-Cell lock queueing (`cell_busy`), optional human-friendly `name` on `create_cell`, `exit_code`/`signal`/`exit_reason` on `stop_process`, and specific `preview_cell` refusal reasons |
 | `cells-cli` | `3bd261d12b650e02934abab4320806e178be1ddc` | `RC89` 1-command worker installer (`deploy/install-worker.sh`) & `cells-ctl join --enroll` |
@@ -37,13 +37,17 @@ All sibling CI workflows (`cells-mcp`, `cells-runtime`, `cells-controller`, `cel
   - `RC103`: External secrets manager (Infisical/OpenBao) & private OCI registry + BuildKit builder.
   - `RC104`: Control-plane HA, PostgreSQL portal sessions, rolling host maintenance & automated DR drills.
 
-## Live Cluster State (Untouched at Pause)
+## Homelab Teardown State (Completed 2026-12-15)
 
-- Kubernetes namespace `bitop-cells` on `admin@bitop-talos` (GitOps repo `~/homelab/bitop-talos-cells` at `2bb2880`) is still running the pre-Wave-1 Cloud Platform builds:
-  - `cells-controller`: `ghcr.io/ncecere/bitop-cells-controller@sha256:120272eaf118d474dfe29b2e2ae5e9de25b6a7fde84db4a559b5a49420e370be`
-  - `cells-web`: `ghcr.io/ncecere/bitop-cells-portal@sha256:e18f53b53e2c26e439f7ac995559317524a56725659a7e3e9af4238b67f85871`
-  - All 6 deployments (`cells-controller`, `cells-docs`, `cells-executor`, `cells-monitor`, `cells-web`, `cells-website`) were `1/1 Running` with 4/4 workers connected and 0 active Cells.
-- None of the Wave 1 / Wave 2 commits (`RC82–RC86`, `RC88–RC96`, `RC105`) have been dual-signed or deployed to Kubernetes or the worker hosts yet.
+All live homelab installations were backed out cleanly after pushing code and state to GitHub:
+- **Kubernetes (`admin@bitop-talos`)**: Deleted `bitop-cells` namespace, both CNPG clusters (`cells-pg`, `cells-db`), all 4 `VolumeSnapshot`s, and all 6 `Retain` `local-ssd` PVs. Zero Bitop Cells resources remain in the cluster, and `~/homelab/bitop-talos` `main` has zero Bitop Cells manifests (manifests remain preserved only on the unmerged `deploy/bitop-cells` worktree branch in `~/homelab/bitop-talos-cells`).
+- **Pangolin & Traefik (`147.93.41.167`)**: Deleted Pangolin resources `115` (`docs.cells.bitop.dev`), `116` (`platform.cells.bitop.dev`), and `117` (`cells.bitop.dev`), and removed all 4 `cells-116-*` lines from `/root/config/traefik/dynamic_config.yml`.
+- **Authentik (`auth.bitop.dev`)**: Deleted OAuth2 provider `34` (`Bitop Cells`) and groups `cells-admins` and `cells-users`.
+- **Linux Hosts**:
+  - `bitop-coder-00`: Removed `/home/nick/.t3/projects/bitop-cells-verification`.
+  - `bitop-coder-01`, `bitop-coder-02`, `bitop-coder-03`: Stopped/disabled and removed all `bitop-cells-*` systemd units/sockets, torn down `wg-cells` and removed `/etc/wireguard/wg-cells.{conf,key}`, removed `/etc/bitop-cells`, `/var/lib/{private/,}bitop-cells-controller`, `/usr/local/{bin,libexec}/cells-*`, `/home/nick/.local/{bin/cells-*,share/bitop-cells}`, `/home/nick/.config/bitop-cells`, and `/home/nick/.t3/projects/bitop-cells-verification`.
+  - `bitop-spark`: Stopped/disabled and removed all `bitop-cells-*` / `bitopcells.slice` units and mount unit, detached loop device and deleted the 51 GiB `/var/lib/bitop-cells-store.ext4`, removed `/opt/bitop-cells` and `/home/cells-worker`, and deleted the `cells-worker` system user.
+- **Local Mac**: Stopped `cells-docs/progress/track.py --watch` and unregistered the `cells-compute` MCP server from T3 Code.
 
 ## How to Resume Later
 
