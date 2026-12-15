@@ -474,11 +474,13 @@ function navigate() {
 window.updateCells = (next) => {
   if (data && data.at >= next.at) return;
   const focused = document.activeElement?.dataset;
+  // One release can verify a milestone in more than one stage.
+  const stage = document.activeElement?.closest("article.plan")?.id;
   data = next;
   paint();
-  if (focused?.checks)
-    document
-      .querySelector(`button[data-checks="${CSS.escape(focused.checks)}"]`)
+  if (focused?.checks && stage)
+    $(stage)
+      ?.querySelector(`button[data-checks="${CSS.escape(focused.checks)}"]`)
       ?.focus({ preventScroll: true });
   if (focused?.stage)
     document

@@ -63,23 +63,28 @@ def exercise(browser, out, mock):
     plan = json.loads((track.HERE / "roadmap.json").read_text())
     assert page.locator(".milestones .pill.live").count() == 1
     for work in [plan["current"], *plan.get("queued", []), *plan.get("lab", [])]:
-        button = page.locator(f'button[data-checks="{work["release"]}"]')
-        details = button.locator("xpath=ancestor::details")
-        if not details.evaluate("el => el.open"):
-            details.locator("summary").click()
-        count = sum(step[0] == "done" for step in work["steps"])
-        if work in plan.get("lab", []):
-            assert count == len(work["steps"])
-            assert "Verified in lab" in button.locator("xpath=ancestor::li").inner_text()
-            assert "verified in the lab only" in page.locator("#intro").inner_text()
-        assert f'{count}/{len(work["steps"])} checks' in button.inner_text()
-        button.click()
-        assert page.locator("dialog h2").inner_text() == work["title"]
-        assert page.locator("dialog progress").get_attribute("value") == str(count)
-        for state, label in work["steps"]:
-            assert label in page.locator("dialog").inner_text()
-        page.keyboard.press("Escape")
-        assert button.evaluate("el => document.activeElement === el")
+        buttons = page.locator(f'button[data-checks="{work["release"]}"]')
+        matches = [step for step in steps if len(step) == 3 and step[2] == work["release"]]
+        assert buttons.count() == len(matches) > 0
+        for button in buttons.all():
+            details = button.locator("xpath=ancestor::details")
+            if not details.evaluate("el => el.open"):
+                details.locator("summary").click()
+            count = sum(step[0] == "done" for step in work["steps"])
+            if work in plan.get("lab", []):
+                assert count == len(work["steps"])
+                assert "Verified in lab" in button.locator("xpath=ancestor::li").inner_text()
+                assert "verified in the lab only" in page.locator("#intro").inner_text()
+            assert f'{count}/{len(work["steps"])} checks' in button.inner_text()
+            button.click()
+            assert page.locator("dialog h2").inner_text() == work["title"]
+            assert page.locator("dialog progress").get_attribute("value") == str(count)
+            for state, label in work["steps"]:
+                assert label in page.locator("dialog").inner_text()
+            page.keyboard.press("Escape")
+            assert button.evaluate("el => document.activeElement === el")
+            page.evaluate("window.updateCells({...data, at: new Date(Date.parse(data.at)+1000).toISOString()})")
+            assert button.evaluate("el => document.activeElement === el")
     for width in (1440, 1024, 768, 390, 320):
         page.set_viewport_size({"width":width,"height":860})
         for tab in ("roadmap","github","overview"):

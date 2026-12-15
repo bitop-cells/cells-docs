@@ -7,6 +7,48 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Member app snapshots RC37
+
+The [snapshot protocol](API.md#experimental-member-app-snapshots) passed
+all five lab checks on December 15. Both the standard launcher and the
+deployed member portal omit it. Use the
+[Firecracker snapshot fixture](https://github.com/bitop-cells/cells-web#verify-member-app-snapshots)
+with disposable identities and its fixed HTML service.
+
+1. A dedicated launcher shared one port on a running, offline Ubuntu
+   Cell with its linked member. Other runners, members and a fleet
+   credential could not open it. Listing triggered no guest request.
+2. Withdrawing an offer while the status reply was paused prevented
+   the service read. An expired offer and repeated keys also produced
+   no read. A second offer for the same Cell failed.
+3. After signed OIDC login, two concurrent selections produced one
+   loopback GET, one image and one refusal. A fresh offer displayed
+   changed application pixels in the Cells view. Guest cookies, markup
+   and script stayed out of the portal.
+4. Revocation, logout, worker reconnection and expiry during rendering
+   each withheld the image. Redirects failed. Stop and restart invalidated
+   the old generation. Restarting the controller discarded outstanding
+   grants. Deletion left zero assignments and no unreleased ownership.
+5. The browser tests checked light and dark layouts at 320, 390, 768 and
+   1440 pixels, including session loss, reassignment, malformed replies
+   and expiry. The default bundle omitted the snapshot controls.
+
+The test used PostgreSQL, the controller, an encrypted worker link, a
+real ARM64 Firecracker guest and a loopback-only service. The fixture
+simulates placement and service units. The guest uses its boot clock
+because the VM can lack a real-time clock. A delayed second request
+consumes the original budget. Guest tests passed on native ARM64 and
+AMD64 Linux. The supervisor socket tests checked both expiry with data
+already buffered and a stalled peer.
+
+Each render ran in a fresh network-disabled container with no host
+mounts or credentials. The test bridge bounded the RGB scanlines and
+encoded a new PNG. The Docker profile required disabling Chromium's
+inner sandbox. Keep this renderer confined to the fixture. Production
+needs an independently isolated renderer and a reviewed rollout.
+Revocation cannot recall pixels already delivered or undo a GET already
+sent. This test did not open a public route or change pilot permissions.
+
 ## Container Cells RC36
 
 On December 14, the [provider tests](tests/providers/Cargo.toml) passed

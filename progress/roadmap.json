@@ -1,10 +1,12 @@
 {
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-15",
   "current": {
-    "release": "RC37",
-    "title": "Revocable application previews",
-    "summary": "The operator can already view a private app locally. Next, let an agent share a preview with the linked member for a short time and withdraw it early.",
+    "release": "RC38",
+    "title": "Browser terminal and files",
+    "summary": "The next Human access milestone lets a linked member open a terminal and inspect files on a running Cell. Work starts with disposable accounts and a private VM. The pilot stays read-only.",
     "repos": [
+      "cells-runtime",
+      "cells-agent",
       "cells-controller",
       "cells-mcp",
       "cells-web"
@@ -12,23 +14,23 @@
     "steps": [
       [
         "active",
-        "Bind a preview to the linked member, Cell, generation, port and lease"
+        "Bind access to a linked member, agent approval, Cell generation and short deadline"
       ],
       [
         "pending",
-        "Let the agent issue and revoke a short-lived preview"
+        "Attach a browser terminal with resize, interrupt and reconnect"
       ],
       [
         "pending",
-        "Authenticate the member with OIDC and allow one read"
+        "List and read files under the Cell work directory without following links"
       ],
       [
         "pending",
-        "Verify expiry, revocation, replay and cross-member isolation"
+        "End access on revocation, expiry, logout, restart and reassignment"
       ],
       [
         "pending",
-        "Exercise a real app over the encrypted disposable stack"
+        "Verify the work in an isolated Firecracker VM and check narrow layouts"
       ]
     ]
   },
@@ -75,6 +77,40 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC37",
+      "title": "Revocable application previews",
+      "summary": "One signed-in member opened a single image of an Ubuntu app. Withdrawal before dispatch prevented the GET. Revocation, logout, link replacement and expiry during rendering withheld the image.",
+      "repos": [
+        "cells-runtime",
+        "cells-agent",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind a preview to the linked member, Cell, generation, port and lease"
+        ],
+        [
+          "done",
+          "Let the agent issue and revoke a short-lived preview"
+        ],
+        [
+          "done",
+          "Authenticate the member with OIDC and allow one read"
+        ],
+        [
+          "done",
+          "Verify expiry, revocation, replay and cross-member isolation"
+        ],
+        [
+          "done",
+          "Recheck the Firecracker service across cancellation and worker reconnection"
+        ]
+      ]
+    },
     {
       "release": "RC35",
       "title": "Interactive terminals",
@@ -189,9 +225,9 @@
     ],
     [
       "Connectivity",
-      "In progress",
-      "Private DNS, TCP, grant recovery and stream counts work across workers. Authenticated local HTTP reads passed on a disposable Firecracker VM.",
-      "Share a short-lived app preview with the linked member. Test one-use access and early revocation.",
+      "Verified in lab",
+      "Private DNS, TCP and stream counts work across workers. Local forwarding and one-use member snapshots passed on an isolated Firecracker VM.",
+      "Keep member snapshots off in the pilot until a production renderer has been reviewed. Interactive app access remains open.",
       "RC24–30, RC32, RC34, RC37",
       [
         [
@@ -230,8 +266,8 @@
           "RC30"
         ],
         [
-          "active",
-          "Share authenticated, revocable application previews",
+          "done",
+          "Share a one-use, authenticated app snapshot with revocation",
           "RC37"
         ],
         [
@@ -243,10 +279,10 @@
     ],
     [
       "Human access",
-      "Partial",
-      "Members can see assignments, power state, remaining lease time, quota, project stream totals and task history. Administrators can check capacity and host health.",
-      "Add terminal and file access, logs, metrics, previews and lifecycle controls. Expand admin policy, quota and audit tools.",
-      "RC23, RC31, RC34",
+      "In progress",
+      "Members can inspect assignments, power and leases, quota, project streams and task history. One-use app snapshots passed in isolation.",
+      "Verify browser terminal and file access with explicit approval from the linked agent. Then add logs and metrics.",
+      "RC23, RC31, RC34, RC37–38",
       [
         [
           "done",
@@ -269,16 +305,18 @@
           "RC31, RC34"
         ],
         [
-          "pending",
-          "Open a browser terminal and browse files"
+          "active",
+          "Open a browser terminal and browse files",
+          "RC38"
         ],
         [
           "pending",
           "View Cell logs and metrics"
         ],
         [
-          "pending",
-          "Preview an application from the workspace"
+          "done",
+          "View an app snapshot from the workspace",
+          "RC37"
         ],
         [
           "pending",

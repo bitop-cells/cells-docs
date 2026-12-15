@@ -1,6 +1,6 @@
 # Cells delivery roadmap
 
-Updated December 14, 2026. The [product direction](DIRECTION.md) explains
+Updated December 15, 2026. The [product direction](DIRECTION.md) explains
 the agent workflow. The [initial proposal](PLAN.md) records the original
 design. This page separates live evidence from work still to do.
 
@@ -11,11 +11,10 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-Work follows the stage order on the local tracker. The first open
-milestone is sharing authenticated, revocable application previews in
-Connectivity. Container parity belongs
-to Capacity and durability. The tracker identifies milestones verified
-only in an isolated lab separately from pilot availability.
+Work follows the stage order on the local tracker. All eight Interactive
+compute checks and nine Connectivity checks have passed. Some features
+remain available only in the lab. Next is a browser terminal and file
+browser in Human access. Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
 
@@ -103,10 +102,23 @@ Operator access remains local. This feature does not publish an app.
 
 ### Authenticated application previews RC37
 
-Next, let an agent share a short-lived preview with its linked member.
-Bind it to a single running generation and service. Verify identity,
-one-use delivery, expiry and early revocation with disposable credentials.
-Keep the pilot unchanged while this path is under test.
+All five [snapshot checks](VERIFICATION.md#member-app-snapshots-rc37)
+passed in isolation. A linked member signed in with OIDC, opened the
+Cells view and saw a fresh image of an app running in a Firecracker VM.
+Two concurrent opens produced one guest GET. Revocation before dispatch
+prevented the GET. Withdrawal during rendering withheld the image.
+
+The pilot still has no member previews. The lab returns a single static
+image. Interactive applications, multiple files and a production renderer
+remain open.
+
+### Browser terminal and files RC38
+
+Next, let a linked member open a terminal and inspect files in a running
+Cell with the agent's explicit approval. Start with disposable identities
+and the isolated Ubuntu VM. Check the exact assignment, generation, lease
+and session throughout. Verify that a lost response cannot repeat input
+and that logout or withdrawal ends access. Keep the pilot read-only.
 
 ### Cross-worker networking RC29
 
@@ -320,7 +332,7 @@ permissions and disposable Cells. Their test routes have been removed.
 | Agent to Cell | RC21–22 provide interactive commands, processes and file transfers. One GET of the service root on port 8080 verified in RC13. The temporary permission was retired. |
 | Automatic service registration and removal | RC15 derives task service access from the current assignment and withdraws it on cancellation, completion or expiry. RC27 registers peer names for the duration of each directed grant. Application readiness is separate. |
 | Network visibility in the admin console | RC14 service inventory shows the Cell, host, request, usage and expiry. RC20 adds agent and operator requests among the latest 20 fleet operations. Bandwidth and peer traffic remain open. |
-| Interactive application previews | RC20 operator CLI renders one reviewed document offline. Multi-file applications remain open. |
+| Interactive application previews | RC20 operator CLI renders one reviewed document offline. RC37 verifies a one-use static image in the member workspace in isolation. Interactive member previews and multi-file applications remain open. |
 | Scoped port forwarding | RC20 operator CLI supports 1–8 authenticated GETs of the service root via loopback. No TCP tunnel. |
 | Configurable network policies | RC20 allows one reviewed HTTP port (1024–65535) per service plan. Task egress and caller overrides remain disabled. RC24 enables a separate approved compute proxy. |
 

@@ -471,6 +471,51 @@ on ledger failure or overflow. No additional lifecycle rights are granted.
 The MCP client derives the controller key from the principal and the
 agent's launch ID and only returns the Cell ID and name in its list.
 
+## Experimental member app snapshots
+
+The isolated `previews` build lets a dedicated runner offer a single
+application image to its linked member. Pilot builds omit these routes.
+The runner needs an owned, running Ubuntu 24.04 Cell with network
+`none`. The server derives the recipient from the account mapping.
+No request accepts an owner, URL, method, path or HTTP header override.
+
+| Caller | Request | Body |
+| --- | --- | --- |
+| Linked runner | `POST /v1/compute/previews` | `cell_id`, `generation`, `port`, `ttl_seconds` |
+| Same runner | `POST /v1/compute/previews/revoke` | `preview_id` |
+| Linked member | `GET /v1/workspace/previews` | Empty |
+| Linked member | `POST /v1/workspace/previews/open` | `preview_id` |
+
+Use the existing private mTLS connection. Runner operations require
+a new 32-character lowercase hex `Idempotency-Key`. The launcher uses
+`request_id` for that header. A successful share returns that key as
+both `request_id` and `preview_id`, plus the Cell ID, generation, port
+and Unix `expires_at`. Use the original key to revoke a share after a
+lost reply. Revocation requires its own fresh key. No operation retries.
+
+Choose port 1024–65535 except 3128 and a lifetime of 5–60 seconds.
+The lease can shorten the offer. One Cell can have one offer. A member
+can have eight, with 64 total per controller. The controller allows
+eight issue attempts per runner in ten seconds. Revocation does not
+spend that budget.
+
+Member calls omit the idempotency header. Listing exposes the agent
+name, Cell ID, generation, port, expiry and preview ID. Listing never
+fetches the application. The first authorized selection consumes the
+offer before the guest makes one loopback `GET /`. The response carries
+the selected metadata, observation time and a base64 RGB PNG. The
+personal portal verifies the upstream owner and strips `task_owner`.
+Browser requests use the workspace path with `X-Cells-View: previews`,
+the same-origin member session and CSRF token. The UI never receives
+the application markup, response headers or a forwarding URL.
+
+Any failure after selection can consume the offer. A busy worker,
+expired lease, missing renderer, revoked offer or stale assignment can
+produce 409. Worker link replacement, a lifecycle or project change on
+the worker, and controller restart invalidate grants. Revocation can
+withhold a read already in flight. It cannot undo a guest GET or recall
+an image already delivered. Only offer a read-only service root.
+
 ## Experimental agent terminal
 
 The disposable stack builds the controller and launcher with the
