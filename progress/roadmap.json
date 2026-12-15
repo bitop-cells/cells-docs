@@ -36,270 +36,6 @@
   },
   "queued": [
     {
-      "release": "RC88",
-      "title": "Ready-to-deploy MicroVM & container image catalog with worker sync",
-      "summary": "Build and maintain a curated catalog of ready-to-deploy Firecracker microVM rootfs images (minimal + ubuntu-dev:24.04 + GPU dev) and pinned containerd OCI images (Postgres, Redis, Python, Node, Caddy, etc.), synced automatically from controller to workers.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-web",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Build and sign curated microVM images (ubuntu-dev:24.04 with python3, curl, wget, git, nc, jq and build tools)"
-        ],
-        [
-          "pending",
-          "Seed curated pinned containerd OCI images and single-Cell starter templates ready for one-click deploy"
-        ],
-        [
-          "pending",
-          "Implement controller-to-worker image pull, SHA-256 digest verification and local cache sync"
-        ],
-        [
-          "pending",
-          "Unify Admin Create Cell built-in images with cp_images and report amd64/arm64 availability per pool"
-        ],
-        [
-          "pending",
-          "Verify offline agent dev workflows and one-click catalog microVM/container launches on live workers"
-        ]
-      ]
-    },
-    {
-      "release": "RC90",
-      "title": "Live GPU / iGPU discovery & passthrough on bitop-spark and accelerators",
-      "summary": "Report discrete NVIDIA GPUs and Intel/AMD iGPU render nodes in live worker inventory, wire 1:1 discrete GPU scheduling into the controller, and attach exclusive GPUs into Cells on bitop-spark.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-web",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Report discrete GPUs (nvidia-smi) and iGPU render nodes (/dev/dri) in worker host inventory"
-        ],
-        [
-          "pending",
-          "Wire cells-core gpu-eval 1:1 discrete placement accounting into live controller scheduling"
-        ],
-        [
-          "pending",
-          "Attach approved GPU devices into containerd and microVM Cells with exclusive host locking"
-        ],
-        [
-          "pending",
-          "Expose GPU inventory, pool GPU flags and accelerator selectors in Admin and User consoles"
-        ],
-        [
-          "pending",
-          "Verify GPU compute workload execution and exclusive device reclamation on bitop-spark"
-        ]
-      ]
-    },
-    {
-      "release": "RC91",
-      "title": "Direct browser Cell launch, terminal & file access for members (/work)",
-      "summary": "Enable direct policy-checked Cell launches from the member portal alongside interactive browser terminals, file browsing, lease renewal (RC56) and suspend/wake (RC57) in production.",
-      "repos": [
-        "cells-controller",
-        "cells-web",
-        "cells-mcp",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Enable production --features member,lifecycle on cells-web and add policy-checked POST /v1/workspace/cells"
-        ],
-        [
-          "pending",
-          "Upgrade Member Plan & Preview into a real Launch Cell wizard with image picker, presets and confirm"
-        ],
-        [
-          "pending",
-          "Expose interactive browser terminal, file browser and stop/start/delete controls on member Cells"
-        ],
-        [
-          "pending",
-          "Promote policy-bounded lease renewal (RC56) and suspend/wake (RC57) into production builds and UI"
-        ],
-        [
-          "pending",
-          "Verify human member launch, terminal, file upload, stop/start and delete end-to-end in /work"
-        ]
-      ]
-    },
-    {
-      "release": "RC92",
-      "title": "Complete Cloud CRUD UIs & unified Compute/Control-Plane Projects",
-      "summary": "Deliver every remaining Cloud Platform CRUD screen promised in docs (Services, Ingress, Snapshots, Compute Pools, Pending Host Approvals) and unify MCP compute projects with cp_project_meshes.",
-      "repos": [
-        "cells-controller",
-        "cells-web",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Add Member create, pause, resume and delete UIs for Long-Running Services, Gateway Ingress and Snapshots"
-        ],
-        [
-          "pending",
-          "Add Admin Compute Pools CRUD UI (isolation classes, GPU flags, overcommit, headroom) and Pending Host Approvals"
-        ],
-        [
-          "pending",
-          "Unify MCP compute projects with cp_project_meshes so agent-created projects appear live in /work#projects"
-        ],
-        [
-          "pending",
-          "Add shared RWX volume attachment controls and live personal storage quota meters in /work#storage"
-        ],
-        [
-          "pending",
-          "Verify full browser CRUD across Services, Ingress, Snapshots, Pools and unified Projects"
-        ]
-      ]
-    },
-    {
-      "release": "RC93",
-      "title": "Unified design system, session renewal & console ergonomics",
-      "summary": "Unify /work and /admin visual design, add in-place session renewal before the 30-minute expiry, align delete rules across MCP and Admin, and complete keyboard/mobile accessibility polish.",
-      "repos": [
-        "cells-web",
-        "cells-controller",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Unify /work and /admin styling with theme toggle, consistent headers, Refresh placement and host naming"
-        ],
-        [
-          "pending",
-          "Add in-place OIDC session renewal so operators and members do not lose context at session expiry"
-        ],
-        [
-          "pending",
-          "Align Cell delete confirmation and running-Cell delete rules between Admin Console and MCP"
-        ],
-        [
-          "pending",
-          "Fix Tasks Needs-attention actions, filter count sync and <summary> accessibility button semantics"
-        ],
-        [
-          "pending",
-          "Verify desktop and 390px mobile flows end-to-end with Playwright and headed-browser checks"
-        ]
-      ]
-    },
-    {
-      "release": "RC94",
-      "title": "MCP error specificity, named Cells, per-Cell queueing & preview reasons",
-      "summary": "Upgrade AI agent ergonomics in cells-mcp and cells-controller with distinct error states, specific preview_cell refusal codes, optional human-friendly Cell names, process exit reasons, and per-Cell queueing.",
-      "repos": [
-        "cells-core",
-        "cells-controller",
-        "cells-mcp",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Split generic generation/lease mismatch into distinct stale_generation, cell_stopped, cell_not_found and lease_expired errors"
-        ],
-        [
-          "pending",
-          "Return specific preview_cell refusal reasons (ttl_exceeds_limit, class_not_allowed, network_not_approved) instead of opaque runner_policy"
-        ],
-        [
-          "pending",
-          "Add optional human-friendly name parameter on create_cell and exit signal/reason on stop_process"
-        ],
-        [
-          "pending",
-          "Serialize or queue concurrent tool calls per Cell with clear retry guidance instead of raw Sandbox busy"
-        ],
-        [
-          "pending",
-          "Verify all upgraded MCP tool schemas, error codes and live cells-compute workflows"
-        ]
-      ]
-    },
-    {
-      "release": "RC95",
-      "title": "User & project Software-Defined Networks (Cells CNI over WireGuard)",
-      "summary": "Enable users and agents to create isolated multi-host Software-Defined Networks (SDNs) spanning Firecracker microVMs and containerd Cells over wg-cells, with per-host Cell IPAM, native TCP/UDP routing, zero-trust directed or opt-in private-LAN mode, and default-deny nftables firewalls.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Allow members and agents to create, manage and delete their own isolated SDNs bounded by policy quota"
-        ],
-        [
-          "pending",
-          "Allocate deterministic per-host Cell CIDRs (e.g. 10.96.<n>.0/24) and advertise them in wg-cells AllowedIPs"
-        ],
-        [
-          "pending",
-          "Plumb Firecracker TAP and containerd veth interfaces onto the same host Cell routing table"
-        ],
-        [
-          "pending",
-          "Enforce default-deny nftables/eBPF rules supporting zero-trust directed rules, opt-in private-LAN mode, egress and VPN routing while blocking host LAN/IMDS/cross-tenant traffic"
-        ],
-        [
-          "pending",
-          "Verify user-created SDN with native TCP and UDP traffic between a microVM and containerd Cell across two hosts"
-        ]
-      ]
-    },
-    {
-      "release": "RC96",
-      "title": "Internal project DNS (*.cells.internal) & stable service routing across restarts",
-      "summary": "Run a lightweight per-host project DNS responder resolving <service>.<project>.cells.internal to current live Cell IPs so multi-service stacks keep working seamlessly across Cell restarts and cross-host migrations.",
-      "repos": [
-        "cells-core",
-        "cells-runtime",
-        "cells-controller",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Run a scoped per-host DNS stub reachable from Cell TAP/veth interfaces for *.cells.internal"
-        ],
-        [
-          "pending",
-          "Sync live service and project Cell IP records from controller to workers on launch, stop and migration"
-        ],
-        [
-          "pending",
-          "Enforce strict tenant/project DNS scoping so Cells can only resolve approved peers in their own project"
-        ],
-        [
-          "pending",
-          "Support virtual service names for multi-replica or restarted long-running services with short TTLs"
-        ],
-        [
-          "pending",
-          "Verify zero-config service discovery across Cell restart and cross-host rescheduling"
-        ]
-      ]
-    },
-    {
       "release": "RC97",
       "title": "Firecracker RAM checkpoint/fork, warm pools & HTTP auto-wake",
       "summary": "Add true Firecracker memory+vCPU snapshots for ~100ms warm boots and parallel speculative agent branching, pre-warmed template pools, and Gateway HTTP-triggered auto-wake for scale-to-zero services.",
@@ -330,40 +66,6 @@
         [
           "pending",
           "Verify parallel agent forks and scale-to-zero HTTP auto-wake latency on live workers"
-        ]
-      ]
-    },
-    {
-      "release": "RC105",
-      "title": "Cloud Policy Engine (Cedar/IAM RBAC, ABAC, SCPs & Policy Simulator)",
-      "summary": "Embed an AWS IAM/Cedar-style authorization engine in cells-core and cells-controller with default-deny permit/forbid/require-approval rules, org-wide SCP guardrails, agent permission boundaries, resource policies, explainable denials, and an Admin Policy Simulator.",
-      "repos": [
-        "cells-core",
-        "cells-controller",
-        "cells-web",
-        "cells-mcp",
-        "cells-docs"
-      ],
-      "steps": [
-        [
-          "pending",
-          "Embed schema-validated Cedar/IAM policy engine in cells-core supporting Permit, Forbid and RequireApproval (HITL) decisions"
-        ],
-        [
-          "pending",
-          "Persist org guardrails (SCPs), team/user policies, agent permission boundaries and resource policies in PostgreSQL with full audit trail"
-        ],
-        [
-          "pending",
-          "Enforce policy evaluation across compute, SDN, storage, ingress, GPU and secrets APIs with exact denying statement IDs in 403/preview responses"
-        ],
-        [
-          "pending",
-          "Build Policy Editor (schema-checked) and interactive Policy Simulator ('Can principal X run action Y on resource Z?') in Admin Identity & Policies"
-        ],
-        [
-          "pending",
-          "Verify explicit-forbid precedence, agent permission boundary caps, resource sharing and HITL RequireApproval hooks end-to-end"
         ]
       ]
     },
@@ -603,6 +305,304 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC105",
+      "title": "Cloud Policy Engine (Cedar/IAM RBAC, ABAC, SCPs & Policy Simulator)",
+      "summary": "Embed an AWS IAM/Cedar-style authorization engine in cells-core and cells-controller with default-deny permit/forbid/require-approval rules, org-wide SCP guardrails, agent permission boundaries, resource policies, explainable denials, and an Admin Policy Simulator.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Embed schema-validated Cedar/IAM policy engine in cells-core supporting Permit, Forbid and RequireApproval (HITL) decisions"
+        ],
+        [
+          "done",
+          "Persist org guardrails (SCPs), team/user policies, agent permission boundaries and resource policies in PostgreSQL with full audit trail"
+        ],
+        [
+          "done",
+          "Enforce policy evaluation across compute, SDN, storage, ingress, GPU and secrets APIs with exact denying statement IDs in 403/preview responses"
+        ],
+        [
+          "done",
+          "Build Policy Editor (schema-checked) and interactive Policy Simulator ('Can principal X run action Y on resource Z?') in Admin Identity & Policies"
+        ],
+        [
+          "done",
+          "Verify explicit-forbid precedence, agent permission boundary caps, resource sharing and HITL RequireApproval hooks end-to-end"
+        ]
+      ]
+    },
+    {
+      "release": "RC96",
+      "title": "Internal project DNS (*.cells.internal) & stable service routing across restarts",
+      "summary": "Run a lightweight per-host project DNS responder resolving <service>.<project>.cells.internal to current live Cell IPs so multi-service stacks keep working seamlessly across Cell restarts and cross-host migrations.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Run a scoped per-host DNS stub reachable from Cell TAP/veth interfaces for *.cells.internal"
+        ],
+        [
+          "done",
+          "Sync live service and project Cell IP records from controller to workers on launch, stop and migration"
+        ],
+        [
+          "done",
+          "Enforce strict tenant/project DNS scoping so Cells can only resolve approved peers in their own project"
+        ],
+        [
+          "done",
+          "Support virtual service names for multi-replica or restarted long-running services with short TTLs"
+        ],
+        [
+          "done",
+          "Verify zero-config service discovery across Cell restart and cross-host rescheduling"
+        ]
+      ]
+    },
+    {
+      "release": "RC95",
+      "title": "User & project Software-Defined Networks (Cells CNI over WireGuard)",
+      "summary": "Enable users and agents to create isolated multi-host Software-Defined Networks (SDNs) spanning Firecracker microVMs and containerd Cells over wg-cells, with per-host Cell IPAM, native TCP/UDP routing, zero-trust directed or opt-in private-LAN mode, and default-deny nftables firewalls.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Allow members and agents to create, manage and delete their own isolated SDNs bounded by policy quota"
+        ],
+        [
+          "done",
+          "Allocate deterministic per-host Cell CIDRs (e.g. 10.96.<n>.0/24) and advertise them in wg-cells AllowedIPs"
+        ],
+        [
+          "done",
+          "Plumb Firecracker TAP and containerd veth interfaces onto the same host Cell routing table"
+        ],
+        [
+          "done",
+          "Enforce default-deny nftables/eBPF rules supporting zero-trust directed rules, opt-in private-LAN mode, egress and VPN routing while blocking host LAN/IMDS/cross-tenant traffic"
+        ],
+        [
+          "done",
+          "Verify user-created SDN with native TCP and UDP traffic between a microVM and containerd Cell across two hosts"
+        ]
+      ]
+    },
+    {
+      "release": "RC94",
+      "title": "MCP error specificity, named Cells, per-Cell queueing & preview reasons",
+      "summary": "Upgrade AI agent ergonomics in cells-mcp and cells-controller with distinct error states, specific preview_cell refusal codes, optional human-friendly Cell names, process exit reasons, and per-Cell queueing.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Split generic generation/lease mismatch into distinct stale_generation, cell_stopped, cell_not_found and lease_expired errors"
+        ],
+        [
+          "done",
+          "Return specific preview_cell refusal reasons (ttl_exceeds_limit, class_not_allowed, network_not_approved) instead of opaque runner_policy"
+        ],
+        [
+          "done",
+          "Add optional human-friendly name parameter on create_cell and exit signal/reason on stop_process"
+        ],
+        [
+          "done",
+          "Serialize or queue concurrent tool calls per Cell with clear retry guidance instead of raw Sandbox busy"
+        ],
+        [
+          "done",
+          "Verify all upgraded MCP tool schemas, error codes and live cells-compute workflows"
+        ]
+      ]
+    },
+    {
+      "release": "RC93",
+      "title": "Unified design system, session renewal & console ergonomics",
+      "summary": "Unify /work and /admin visual design, add in-place session renewal before the 30-minute expiry, align delete rules across MCP and Admin, and complete keyboard/mobile accessibility polish.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Unify /work and /admin styling with theme toggle, consistent headers, Refresh placement and host naming"
+        ],
+        [
+          "done",
+          "Add in-place OIDC session renewal so operators and members do not lose context at session expiry"
+        ],
+        [
+          "done",
+          "Align Cell delete confirmation and running-Cell delete rules between Admin Console and MCP"
+        ],
+        [
+          "done",
+          "Fix Tasks Needs-attention actions, filter count sync and <summary> accessibility button semantics"
+        ],
+        [
+          "done",
+          "Verify desktop and 390px mobile flows end-to-end with Playwright and headed-browser checks"
+        ]
+      ]
+    },
+    {
+      "release": "RC92",
+      "title": "Complete Cloud CRUD UIs & unified Compute/Control-Plane Projects",
+      "summary": "Deliver every remaining Cloud Platform CRUD screen promised in docs (Services, Ingress, Snapshots, Compute Pools, Pending Host Approvals) and unify MCP compute projects with cp_project_meshes.",
+      "repos": [
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Add Member create, pause, resume and delete UIs for Long-Running Services, Gateway Ingress and Snapshots"
+        ],
+        [
+          "done",
+          "Add Admin Compute Pools CRUD UI (isolation classes, GPU flags, overcommit, headroom) and Pending Host Approvals"
+        ],
+        [
+          "done",
+          "Unify MCP compute projects with cp_project_meshes so agent-created projects appear live in /work#projects"
+        ],
+        [
+          "done",
+          "Add shared RWX volume attachment controls and live personal storage quota meters in /work#storage"
+        ],
+        [
+          "done",
+          "Verify full browser CRUD across Services, Ingress, Snapshots, Pools and unified Projects"
+        ]
+      ]
+    },
+    {
+      "release": "RC91",
+      "title": "Direct browser Cell launch, terminal & file access for members (/work)",
+      "summary": "Enable direct policy-checked Cell launches from the member portal alongside interactive browser terminals, file browsing, lease renewal (RC56) and suspend/wake (RC57) in production.",
+      "repos": [
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Enable production --features member,lifecycle on cells-web and add policy-checked POST /v1/workspace/cells"
+        ],
+        [
+          "done",
+          "Upgrade Member Plan & Preview into a real Launch Cell wizard with image picker, presets and confirm"
+        ],
+        [
+          "done",
+          "Expose interactive browser terminal, file browser and stop/start/delete controls on member Cells"
+        ],
+        [
+          "done",
+          "Promote policy-bounded lease renewal (RC56) and suspend/wake (RC57) into production builds and UI"
+        ],
+        [
+          "done",
+          "Verify human member launch, terminal, file upload, stop/start and delete end-to-end in /work"
+        ]
+      ]
+    },
+    {
+      "release": "RC90",
+      "title": "Live GPU / iGPU discovery & passthrough on bitop-spark and accelerators",
+      "summary": "Report discrete NVIDIA GPUs and Intel/AMD iGPU render nodes in live worker inventory, wire 1:1 discrete GPU scheduling into the controller, and attach exclusive GPUs into Cells on bitop-spark.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Report discrete GPUs (nvidia-smi) and iGPU render nodes (/dev/dri) in worker host inventory"
+        ],
+        [
+          "done",
+          "Wire cells-core gpu-eval 1:1 discrete placement accounting into live controller scheduling"
+        ],
+        [
+          "done",
+          "Attach approved GPU devices into containerd and microVM Cells with exclusive host locking"
+        ],
+        [
+          "done",
+          "Expose GPU inventory, pool GPU flags and accelerator selectors in Admin and User consoles"
+        ],
+        [
+          "done",
+          "Verify GPU compute workload execution and exclusive device reclamation on bitop-spark"
+        ]
+      ]
+    },
+    {
+      "release": "RC88",
+      "title": "Ready-to-deploy MicroVM & container image catalog with worker sync",
+      "summary": "Build and maintain a curated catalog of ready-to-deploy Firecracker microVM rootfs images (minimal + ubuntu-dev:24.04 + GPU dev) and pinned containerd OCI images (Postgres, Redis, Python, Node, Caddy, etc.), synced automatically from controller to workers.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Build and sign curated microVM images (ubuntu-dev:24.04 with python3, curl, wget, git, nc, jq and build tools)"
+        ],
+        [
+          "done",
+          "Seed curated pinned containerd OCI images and single-Cell starter templates ready for one-click deploy"
+        ],
+        [
+          "done",
+          "Implement controller-to-worker image pull, SHA-256 digest verification and local cache sync"
+        ],
+        [
+          "done",
+          "Unify Admin Create Cell built-in images with cp_images and report amd64/arm64 availability per pool"
+        ],
+        [
+          "done",
+          "Verify offline agent dev workflows and one-click catalog microVM/container launches on live workers"
+        ]
+      ]
+    },
     {
       "release": "RC89",
       "title": "1-command worker installer, dynamic CSR/mTLS host join & bitop-spark WireGuard",
@@ -2885,7 +2885,7 @@
       "Fleet, runtimes & hardware",
       "In progress",
       "Promote lab-verified containerd Cells and GPU planning into live production across all hosts, ship full developer base images and enroll bitop-spark into the WireGuard mesh.",
-      "RC89 1-command worker installer, dynamic CSR join and WireGuard RTT verified; next up is production containerd Cells (RC87).",
+      "RC88, RC89 and RC90 verified in Git; only production containerd rollout (RC87) remains in Stage 14.",
       "RC87\u2013RC90",
       [
         [
@@ -2894,7 +2894,7 @@
           "RC87"
         ],
         [
-          "pending",
+          "done",
           "Ship ready-to-deploy microVM & container image catalog with worker sync",
           "RC88"
         ],
@@ -2904,7 +2904,7 @@
           "RC89"
         ],
         [
-          "pending",
+          "done",
           "Enable live GPU/iGPU discovery and exclusive passthrough on bitop-spark",
           "RC90"
         ]
@@ -2912,23 +2912,23 @@
     ],
     [
       "Human + Admin console parity",
-      "Planned",
+      "Verified in lab",
       "Give members real direct Cell launch, browser terminal/files and full CRUD for Services, Ingress, Snapshots and Pools, while unifying /work and /admin design and session renewal.",
-      "Enable production member direct launch and interactive Cell workspace in /work.",
+      "All Stage 15 console parity milestones (RC91\u2013RC93) verified in Git and Playwright.",
       "RC91\u2013RC93",
       [
         [
-          "pending",
+          "done",
           "Enable direct browser Cell launch, terminal, files, renewal and suspend/wake in /work",
           "RC91"
         ],
         [
-          "pending",
+          "done",
           "Build remaining CRUD UIs (Services, Ingress, Snapshots, Pools, Pending Hosts) and unify Projects",
           "RC92"
         ],
         [
-          "pending",
+          "done",
           "Unify /work and /admin design system, add session renewal and complete mobile/a11y polish",
           "RC93"
         ]
@@ -2936,13 +2936,13 @@
     ],
     [
       "Agent & developer experience",
-      "Planned",
+      "Verified in lab",
       "Sharpen MCP diagnostics, tool schemas and concurrency handling based on live end-to-end agent testing.",
-      "Split generic MCP state errors and return specific preview_cell refusal codes.",
+      "RC94 MCP error specificity, per-Cell queueing, named Cells and preview reasons verified in Git.",
       "RC94",
       [
         [
-          "pending",
+          "done",
           "Improve MCP error specificity, named Cells, per-Cell queueing and preview refusal reasons",
           "RC94"
         ]
@@ -2950,18 +2950,18 @@
     ],
     [
       "Cells CNI & L3 overlay networking",
-      "Planned",
+      "Verified in lab",
       "Evolve from per-port user-space TCP relays into a zero-trust L3 Cell overlay over wg-cells with per-host Cell IPAM, native TCP/UDP nftables policy enforcement and internal *.cells.internal DNS.",
-      "Allocate per-host Cell CIDRs over wg-cells and enforce default-deny nftables across microVMs and containerd.",
+      "RC95\u2013RC96 user/project SDNs, host IPAM, default-deny nftables and *.cells.internal DNS verified in Git.",
       "RC95\u2013RC96",
       [
         [
-          "pending",
+          "done",
           "Enable user & project Software-Defined Networks (Cells CNI, IPAM & default-deny nftables)",
           "RC95"
         ],
         [
-          "pending",
+          "done",
           "Add internal project DNS (*.cells.internal) with stable service routing across restarts",
           "RC96"
         ]
@@ -2969,9 +2969,9 @@
     ],
     [
       "Policy engine, instant fork, IDE & agent security",
-      "Planned",
+      "In progress",
       "Add an AWS IAM/Cedar-style policy engine (SCPs, ABAC, permission boundaries & simulator), Firecracker RAM checkpoint/fork and auto-wake, HITL approval gates, zero-secret credential brokering, DLP/session replay and local IDE SSH tunnels.",
-      "Implement Firecracker memory checkpoint/fork and warm pools.",
+      "RC105 AWS IAM/Cedar Cloud Policy Engine & Simulator verified in Git; RC97\u2013RC100 remain queued.",
       "RC97\u2013RC100, RC105",
       [
         [
@@ -2980,7 +2980,7 @@
           "RC97"
         ],
         [
-          "pending",
+          "done",
           "Build AWS IAM/Cedar-style Cloud Policy Engine (SCPs, ABAC, permission boundaries & simulator)",
           "RC105"
         ],
