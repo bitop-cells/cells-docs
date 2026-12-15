@@ -19,9 +19,9 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks and six Reusable environments checks have passed.
-Four of seven Teams and agents checks have passed. The next milestone
-is delivering a secret to approved work without exposing it to the
-requesting agent. Some features remain available only in the lab.
+Five of seven Teams and agents checks have passed. The next milestone
+is issuing a credential for one project. Some features remain available
+only in the lab.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -215,11 +215,19 @@ also apply to agent clones. Standard builds keep individual quotas.
 
 ### Scoped secrets RC48
 
-Deliver a short-lived test secret only to an approved workload. Bind the
-grant to the authenticated identities and exact work. Check expiry,
-revocation, reuse, failure and cleanup. Keep the value out of the agent
-conversation, command history, reports, durable storage and logs.
-Use synthetic secrets in a disposable offline installation.
+In the [isolated synthetic check](VERIFICATION.md#scoped-secrets-rc48),
+a member approved one fixed verifier. The agent received only the
+result. Revocation, expiry and controller restart prevented delivery
+of unused approvals. The test recovered a lost reply without repeating
+the work and removed all seven test Cells. Standard installations have
+no secret-check tools.
+
+### Project-specific credentials RC49
+
+Issue a separate credential for one approved project. Check that it
+can inspect the intended Cells while other projects and general runner
+operations stay inaccessible. Verify expiration, withdrawal, changes
+in membership and recovery after restart with disposable identities.
 
 ### Cross-worker networking RC29
 

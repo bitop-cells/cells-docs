@@ -135,6 +135,32 @@ For example, give two runners two slots each and a shared limit of 1 GiB of scra
 
 Keep the ledger and policy together across restarts. A missing file cannot retire active budgets. To remove them, drain all teams, apply an empty `teams` list with the same ledger ID, and confirm that no active charges remain before removing the file and switching to a standard build.
 
+## Test a one-use synthetic check
+
+This optional lab lets a linked member approve one check on the first
+boot of an isolated ARM64 Ubuntu Cell. The worker makes a temporary
+test value and passes it to a fixed verifier. The agent receives the
+result only. Standard installations omit both tools. Keep real secrets
+out of this exercise, including the chat, command line and test files.
+
+1. Use the disposable worker and the named runner. Record the approved
+   Cell ID, generation, lease expiry, approval deadline and approval ID.
+   The approval lasts at most 60 seconds. The member can revoke it
+   until the controller spends it.
+2. Save a separate verification request ID before asking the runner to
+   call `verify_cell_secret` once. A late revocation cannot recall
+   work the controller has already authorized.
+3. If the reply is lost, keep the journal. Call `cell_secret_result`
+   with the approval ID. Accept `verified` only when the full approval
+   and verification request ID match. An `unconfirmed` result means
+   the check may already have run. An unknown or unavailable record
+   also needs investigation. Never submit the check again under
+   either the original ID or a new one.
+4. Check the original ledger entry, then verify that the test Cell's
+   disk and unit are gone and that the runner's quota was released.
+   A controller restart invalidates unused approvals. It preserves
+   the record of a spent attempt.
+
 ## Change or withdraw access
 
 Before reassigning a runner, have the current owner disconnect project rules, remove membership and release the Cells. Every launcher with the same runner identity can control its assignments. A lower quota limits future allocations and does not evict current ones.

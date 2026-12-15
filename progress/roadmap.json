@@ -1,12 +1,11 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC48",
-    "title": "Scoped secrets",
-    "summary": "Let approved work use a short-lived secret without giving its value to the requesting agent.",
+    "release": "RC49",
+    "title": "Project-specific credentials",
+    "summary": "Let an agent inspect one approved project without granting it general runner access.",
     "repos": [
       "cells-core",
-      "cells-runtime",
       "cells-controller",
       "cells-mcp",
       "cells-web",
@@ -15,23 +14,23 @@
     "steps": [
       [
         "active",
-        "Bind approval to the exact work and verified identities"
+        "Bind a separate credential to one project revision, runner and owner"
       ],
       [
         "pending",
-        "Deliver a synthetic secret only to the approved process"
+        "Expose only the approved project's assigned Cells"
       ],
       [
         "pending",
-        "Reject expired, revoked, reused and mismatched grants"
+        "Deny access to sibling projects and ordinary runner operations"
       ],
       [
         "pending",
-        "Keep the value out of reports, logs and retained files"
+        "Enforce expiry, withdrawal and project changes across restarts"
       ],
       [
         "pending",
-        "Verify failure handling and cleanup in the isolated stack"
+        "Verify isolated credentials, guest assignments and cleanup"
       ]
     ]
   },
@@ -78,6 +77,41 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC48",
+      "title": "Scoped secrets",
+      "summary": "One approved process received a synthetic test value. The agent recovered a lost result without seeing the value or repeating delivery. Revocation, expiry, restart and cleanup passed across seven isolated Cells.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind approval to the exact work and verified identities"
+        ],
+        [
+          "done",
+          "Deliver a synthetic secret only to the approved process"
+        ],
+        [
+          "done",
+          "Reject expired, revoked, reused and mismatched grants"
+        ],
+        [
+          "done",
+          "Keep the value out of reports, logs and retained files"
+        ],
+        [
+          "done",
+          "Verify failure handling and cleanup in the isolated stack"
+        ]
+      ]
+    },
     {
       "release": "RC47",
       "title": "Shared team budgets",
@@ -716,9 +750,9 @@
     [
       "Teams and agents",
       "In progress",
-      "Individual quotas and explicit ownership are available. The lab verified shared limits on Cells, CPU, memory and scratch across runners.",
-      "Deliver a scoped secret to approved work.",
-      "RC23, RC25, RC47, RC48",
+      "Individual quotas and explicit ownership are available. The lab verified team budgets and a one-use synthetic secret check.",
+      "Issue credentials for one approved project.",
+      "RC23, RC25, RC47, RC48, RC49",
       [
         [
           "done",
@@ -741,13 +775,14 @@
           "RC47"
         ],
         [
-          "active",
+          "done",
           "Deliver scoped secrets to approved work",
           "RC48"
         ],
         [
-          "pending",
-          "Issue project-specific credentials"
+          "active",
+          "Issue project-specific credentials",
+          "RC49"
         ],
         [
           "pending",

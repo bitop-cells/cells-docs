@@ -232,6 +232,14 @@ Use `delete_cell` to release a machine.
 Grouping alone gives no network access. To let one member reach another,
 see [connect project members](#connect-project-members).
 
+## Check a synthetic secret in the lab
+
+The optional [one-use check](/docs/operators/management#test-a-one-use-synthetic-check)
+lets an agent confirm that one approved verifier received a test value.
+The worker creates the value. Never paste a secret into a tool call or
+chat. If the response is lost, ask for the result using the original
+approval ID. Do not ask the agent to repeat the check.
+
 ## Run commands
 
 `exec_cell` takes the Cell ID, the current `generation`, a fresh `command_id` and a command.

@@ -39,6 +39,40 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Scoped secrets RC48
+
+On December 15 the [one-use check](https://github.com/bitop-cells/cells-web#verify-a-one-use-synthetic-check)
+ran on seven disposable ARM64 Firecracker Cells. The first exercised
+the supervisor directly. Six more ran through the signed stack with
+mutual TLS, PostgreSQL and the agent launcher. Placement and service
+management used test substitutes. The guest boots, private vsock
+exchange, verifier process and scratch disks were real.
+
+- The linked member approved the first boot of a specific isolated
+  Ubuntu Cell. Only its runner could request verification. The worker
+  generated a 32-byte synthetic value in memory. A fixed guest process
+  read the challenge from an anonymous pipe and reported its result by
+  exit status. Ordinary guest commands, file access and restart failed.
+- While the worker held a successful reply, a duplicate request and a
+  late revocation both failed. Revocation before consumption, expiry
+  and controller restart each prevented an unused approval from
+  delivering anything. A delayed greeting reduced the remaining
+  four-second delivery window in the supervisor tests.
+- A new client recovered a lost successful reply by approval ID. An
+  unexpected field in a worker reply left the attempt `unconfirmed`.
+  Neither case repeated verification. Damaged ledger data returned
+  HTTP 503 and an unknown approval returned 404.
+- The fixture checked the stopped scratch disks and serial output
+  for the synthetic marker. It also checked the signed flow's recorded
+  requests, results, journals and ledger. The scans covered the raw
+  marker and hexadecimal and Base64 representations. All seven Cells
+  were removed. The six controller allocations released their quota.
+
+This exercise trusts the supervisor, guest kernel and fixed verifier.
+It used no live secret provider or user-supplied workload. Marker scans
+cannot prove the absence of every possible encoding. Standard builds
+keep the ordinary 24 compute tools and omit the check routes.
+
 ## Shared team budgets RC47
 
 On December 15 the [signed budget tests](https://github.com/bitop-cells/cells-web#verify-shared-team-budgets)

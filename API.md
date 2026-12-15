@@ -597,6 +597,56 @@ An unconfirmed launch counts even before it has a Cell ID. A confirmed
 refusal releases its reservation. An uncertain delete stays charged
 after an empty inventory. See [the verification record](VERIFICATION.md#shared-team-budgets-rc47).
 
+## One-use synthetic checks
+
+This private lab uses the `secrets` feature, an isolated PostgreSQL
+ledger and a dedicated ARM64 test worker. The standard API omits these
+routes. The controller reads `STATE_DIRECTORY/secret-check.json` from
+an owner-only regular file with mode `0600`. The worker must use the
+same policy. The fixture uses this example.
+
+```json
+{"version":1,"owner":"compute-owner","runner":"compute-one","host":"worker","workload":"verify-synthetic-v1"}
+```
+
+All paths below are relative to `/v1/compute/secret-check`. The pinned
+client certificate identifies the caller. Only the named runner and its
+linked member can participate. GET requests have no body or key.
+
+| Method and suffix | Caller | Effect |
+| --- | --- | --- |
+| GET at base | Runner | Read `runner` and `workload` before enabling the tools. |
+| POST `/approve` | Member | Approve one check on the first boot. Use the approval ID as `Idempotency-Key`. |
+| POST `/revoke` | Member | Withdraw an unused approval with a fresh key. |
+| POST at base | Runner | Spend the approval with a fresh key and request one verification. |
+| GET `/<approval_id>` | Member or runner | Read the original approval, its state and its verification request ID. |
+
+All three POSTs take the same closed object with `approval_id`, `runner`,
+`workload`, `cell_id`, `generation`, `expires_at` and `valid_until`.
+IDs for approvals and requests are 32 lowercase hexadecimal characters.
+Use generation 1 and the exact lease expiry in Unix seconds. Approval
+must expire within 60 seconds and leave at least 10 seconds on the
+lease. Allow more than five seconds for the worker clock check.
+The supervisor generates the test value locally. The caller cannot
+supply a secret, script, path or destination.
+
+Each launch can receive at most one approval. The controller rechecks
+the original launch, ownership, assignment and worker connection at
+the queue, then commits consumption before dispatch. A revocation that
+commits first prevents delivery. Once consumed, the check cannot be
+recalled. Replacing the link or restarting the controller invalidates
+unused approvals. A positive verification reply has `approval`,
+`outcome: "verified"` and `request_id`.
+
+For recovery, preserve both IDs and the launcher journal. The lookup
+returns `approval`, `state` and `request_id`. The last field is null for
+`approved`, `revoked` and `expired`. Both `verified` and `unconfirmed`
+carry the original verification key. Accept success only for `verified`
+with the exact approval and key. HTTP 404 means the approval is unknown
+in this scope. HTTP 503 means the record could not be read. Never
+repeat an uncertain check under any key. Reconcile the original record
+and verify Cell deletion separately.
+
 ## Interactive runner inventory
 
 RC21 adds `GET /v1/sandboxes` for a service runner with a quota of 1–8 and
