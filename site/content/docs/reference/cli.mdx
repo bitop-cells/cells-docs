@@ -105,10 +105,66 @@ cells-ctl --json events 0
 
 Look for the operation, actor, target and resulting state. An unknown key, a dispatched operation, an unconfirmed result or an incomplete inventory needs [operator reconciliation](/docs/operators/management#reconcile-an-uncertain-operation). Do not repeat the action with either key. The activity log cannot reconstruct lost command output.
 
+## Bootstrap a control plane (`init`) and join workers (`join`)
+
+In addition to operating an existing fleet, `cells-ctl` includes two offline bootstrap commands that automate control-plane setup and worker onboarding without Docker or hand-written YAML. See [Easy install & multi-region mesh](/docs/operators/multi-region) for the full architectural walkthrough.
+
+### Initialize a control plane
+
+`cells-ctl init` generates a hardened `0700`/`0600` deployment bundle containing `bootstrap.json` (TLS 1.3 `X25519MLKEM768` policy, initial admin/members/pools, and PostgreSQL mTLS bootstrap SQL), a short-lived HMAC-SHA256 signed join token (`cells_jt_v1.<payload>.<sig>`), and ready-to-deploy `systemd/` units or hardened `k8s/` manifests (`values.yaml` + `manifests.yaml`):
+
+```bash
+cells-ctl init \
+  --domain cells.example.org \
+  --mode systemd \
+  --admin ops-admin \
+  --pool default \
+  --token-ttl 900 \
+  --output /etc/bitop-cells/bootstrap
+```
+
+| Flag | Description |
+| --- | --- |
+| `--domain HOST` | Required control-plane domain (lowercase DNS name; rejects wildcards and IP literals). |
+| `--mode systemd\|k8s` | Output format: bare-metal/VM `systemd` units or Kubernetes Helm-style values and manifests. |
+| `--admin LABEL` | Initial platform administrator handle. |
+| `--pool LABEL` | Default compute pool label (repeatable or single default pool). |
+| `--token-ttl SECONDS` | Join token validity window (default `900`, bounded for short-lived onboarding). |
+| `--output DIR` | Target directory created with `0700` permissions (refuses world-writable, symlinked, or existing non-empty directories). |
+
+### Join a Linux worker host
+
+`cells-ctl join` runs local hardware and runtime preflight checks on the candidate Linux machine—OS, `amd64`/`arm64` architecture, `/dev/kvm`, `firecracker`, `containerd`, `runc`, cgroup v2, and free disk space—validates the signed join token and HTTPS control-plane endpoint, and writes a `worker.json` enrollment request (`POST /v1/admin/hosts/{host}/approve`) plus `cells-worker.service`:
+
+```bash
+cells-ctl join \
+  --controller https://cells.example.org:7446 \
+  --token "cells_jt_v1.<payload>.<sig>" \
+  --host worker-east-01 \
+  --pool default \
+  --region us-east \
+  --zone us-east-a \
+  --wg-pubkey "<44-char-base64-curve25519-pubkey>" \
+  --output /etc/bitop-cells/worker
+```
+
+| Flag | Description |
+| --- | --- |
+| `--controller URL` | HTTPS controller endpoint (plaintext `http://` is refused unless `--allow-insecure-local` is passed for loopback testing). |
+| `--token TOKEN` | HMAC-SHA256 signed `cells_jt_v1.*` token minted by `cells-ctl init` or an administrator. |
+| `--host LABEL` | Unique worker alias registered with the controller. |
+| `--pool`, `--region`, `--zone` | Pool and topology tags used by the multi-region WireGuard mesh scheduler. |
+| `--wg-pubkey KEY` | Canonical 44-character base64 Curve25519 WireGuard public key for direct host-to-host project routing. |
+| `--output DIR` | Owner-only `0700` directory where `worker.json` and `cells-worker.service` are written. |
+
+New workers enter a `pending_approval` state until an administrator approves them in **Admin → Hosts** or via `POST /v1/admin/hosts/{host}/approve`.
+
 ## Common tasks
 
 | Goal | Command | What to check |
 | --- | --- | --- |
+| Bootstrap a cluster | `cells-ctl init --domain DOMAIN --mode systemd\|k8s --output DIR` | Inspect generated `bootstrap.json`, join token expiry, and `0600` file modes |
+| Prepare a worker | `cells-ctl join --controller URL --token TOKEN --host ALIAS --output DIR` | Confirm detected `microvm` / `container` capabilities and approve in Admin |
 | Inspect a worker | `cells-ctl --json host inspect ALIAS` | Available capacity and whether new work is accepted |
 | Check a guest | `cells-ctl --json status ID` | State, current generation and lease |
 | Read usage | `cells-ctl --json stats ID` | Latest reading from the worker |

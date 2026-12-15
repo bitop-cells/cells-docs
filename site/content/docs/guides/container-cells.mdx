@@ -1,0 +1,82 @@
+---
+title: Container Cells, lease renewal & suspend/wake
+description: Run OCI Container Cells on containerd without Docker, extend leases under explicit policies, suspend and wake idle environments with retained scratch storage, and evaluate discrete 1:1 GPU placements.
+---
+
+Bitop Cells supports both **Firecracker microVMs** (`isolation: "microvm"`) and **rootless/unprivileged `containerd` Container Cells** (`isolation: "container"`), alongside policy-bounded lease renewal, idle suspend/wake, and discrete GPU placement planning.
+
+## Container Cells on containerd (no Docker)
+
+Enabling `--features containers` adds first-class OCI Container Cells backed directly by **`containerd` and `runc`** via `cells-containerd` — with zero Docker daemon dependency.
+
+| Property | MicroVM Cell (`microvm`) | Container Cell (`container`) |
+| --- | --- | --- |
+| Isolation engine | Firecracker KVM microVM with dedicated Linux kernel | `containerd` + `runc` namespace/cgroup sandbox |
+| Guest privilege | Unprivileged guest process inside isolated VM | `UID 65534`, `0` Linux capabilities, seccomp profile, read-only rootfs |
+| Scratch storage | Dedicated ext4 block disk | Preallocated loop-mounted ext4 `/work` volume with hard `ENOSPC` quota enforcement |
+| Default networking | Loopback-only (`none`) | Loopback-only (`none`), with full support for mixed `microvm`/`container` project meshes |
+| MCP & API contract | `create_cell`, `exec_cell`, `upload_file`, `download_file`, `terminal_cell`, `stop_cell`, `start_cell`, `delete_cell` | Identical MCP tools, generation fencing, reconnect, and 5-field verified deletion receipts |
+
+### Strict isolation separation
+
+- **No silent fallback.** A `microvm` request never lands on a container-only worker, and a `container` request never silently falls back to a microVM host.
+- **Zero-leak cleanup proof.** Deleting a Container Cell returns a five-field removal receipt (`disk_removed`, `unit_removed`, `processes_removed`, `mounts_removed`, `network_removed`) confirming zero leftover containerd tasks, loop devices, mounts, cgroups, or scratch images even across worker restarts.
+- **Mixed project networking.** Private DNS and directed TCP rules work across all four isolation pairs (`microvm -> microvm`, `container -> microvm`, `microvm -> container`, `container -> container`) on both single-worker and multi-worker deployments.
+
+## Policy-bounded lease renewal
+
+By default, a Cell runs for a fixed lease up to one hour. Enabling `--features renewal` lets approved runners extend a running Cell in bounded steps up to an explicit hard ceiling without creating a new guest:
+
+```json
+{
+  "policy_id": "long-build-policy",
+  "step_seconds": 3600,
+  "max_renewals": 12,
+  "max_end_at": 1765086400
+}
+```
+
+### Renewal safety invariants
+
+- **Explicit identity & ceiling binding.** Policies pin exact `policy_id`, `grant_id`, `runner`, `owner`, `host`, `cell_id`, `generation`, and certificate digests. The hard ceiling never exceeds 7 days past `initial_expires_at`, and each step is bounded to `60..=86400` seconds (`max_renewals` `1..=64`).
+- **Worker acknowledgement before commit.** PostgreSQL persists a `pending` claim under advisory lock without advancing `current_expires_at` until the worker returns a closed, exact acknowledgement confirming `state == "running"` and `expires_at == requested_expires_at`.
+- **Lost-reply safety & delete precedence.** Any timeout, transport error, or controller restart settles the spent attempt as `unconfirmed` and moves the policy to `blocked` without replaying. Any `stop`, `delete`, or `revoke` always takes precedence over renewal.
+- **MCP tools (`--features renewal`).** Exposes `cell_renewal_status`, `renew_cell_lease`, and `revoke_cell_renewal` with create-only local journal claims.
+
+## Suspend and wake idle environments
+
+Enabling `--features suspend` lets you reclaim active CPU and memory from idle environments while keeping `/work` scratch storage intact until the hard lease deadline:
+
+<Steps>
+<Step>
+### Suspend (`active -> suspending -> suspended`)
+
+Triggered explicitly (`suspend_cell`) or after an `IdlePolicy` timeout (`30..=3600s`). CPU and memory reservations stay held while `suspending` and release only after confirmed stop. A PostgreSQL trigger (`suspend_retain_storage`) keeps scratch disk charges and ownership open until verified deletion.
+</Step>
+
+<Step>
+### Wake (`suspended -> waking -> active`)
+
+Calling `wake_cell` verifies host compute capacity, re-checks authority, rejects expired/deleted/revoked Cells, boots the retained `/work` disk, and increments `generation` by `1` while keeping the original immutable `expires_at` deadline. Stale commands referencing the old generation fail closed (`409 Conflict`).
+</Step>
+
+<Step>
+### Reconcile uncertain transitions
+
+If a reply drops mid-suspend or mid-wake, `reconcile_suspend` settles state from observed worker inventory without double-charging or replaying spent idempotency keys.
+</Step>
+</Steps>
+
+## Discrete 1:1 GPU placements & additional providers
+
+Enabling `--features gpu-eval` in `cells-core` provides deterministic accelerator placement evaluation:
+
+- **Discrete 1:1 accounting.** GPUs are accounted as whole discrete units (`total_units - allocated_units >= requested`), never approximated as CPU multipliers. Shared/fractional GPU requests fail closed (`GpuSharingUnsupported`).
+- **Fail-closed capability checks.** Unverified providers, missing passthrough readiness, insufficient VRAM, or older driver/provider versions are rejected before admission.
+- **Pool protection & local preference.** CPU-only workloads are blocked from `gpu_pool_reserved` hosts unless `allow_cpu_on_gpu_pool: true` is explicitly set. Local providers are deterministically ranked ahead of opted-in remote providers (`allow_remote_provider: true`) with checked host-side overhead accounting.
+
+## Related guides
+
+- See [Cloud control plane & Admin Console](/docs/operators/cloud-platform) to configure per-policy renewal and idle-suspend caps.
+- Need indefinite uptime instead of bounded leases? See [Long-running services, RWX storage & Gateway ingress](/docs/guides/long-running-services).
+- Review [Work in a Cell](/docs/agents/compute) for the core 24-tool MCP compute contract.

@@ -3,9 +3,9 @@ title: Manage the fleet
 description: Check host health and quotas, investigate uncertain operations, drain a worker and verify recovery after maintenance.
 ---
 
-Use **Administration** for fleet decisions. Use [My work](/docs/my-work) to see a member's assignments. Only a platform administrator can drain and resume hosts in the portal. The examples below use an enrolled operator CLI in controller mode on a trusted workstation. Keep that identity separate from the agent launcher.
+Use **Administration** for fleet decisions. Use [My work](/docs/my-work) to see a member's assignments. Only a platform administrator can drain and resume hosts or edit cloud-platform policies in the portal. The examples below use an enrolled operator CLI in controller mode on a trusted workstation. Keep that identity separate from the agent launcher.
 
-To add a machine, follow [Register a worker](/docs/operators/hosts). You can check the fleet from the operator CLI before installing the optional portal.
+To add a machine manually, follow [Register a worker](/docs/operators/hosts). For single-command cluster setup (`cells-ctl init` / `join`), multi-region WireGuard mesh routing, and portable S3 snapshots, see [Easy install & multi-region mesh](/docs/operators/multi-region). For the full Cloud Admin Console (policies, teams, users, storage pools, orphan reclamation, pinned images, templates, egress policies, WireGuard peers, alerts, and backups), see [Cloud platform administration](/docs/operators/cloud-platform). You can check the fleet from the operator CLI before installing the optional portal.
 
 ## Check capacity before placing work
 
@@ -322,6 +322,18 @@ Before reassigning a runner, have the current owner disconnect project rules, re
 Removing a network approval blocks new use after the controller reloads its roster. Existing connections can survive that change. For a project rule, the linked runner can still call `disconnect_project` with the project name, revision and a fresh request ID. Verify the closed connection and test that the previous address no longer reaches the service. If the runner is unavailable, stop the affected guest or withdraw the worker policy after checking which other guests share it. Confirm cleanup.
 
 A [two-worker grant](/docs/operators/deployment#enable-two-worker-project-connections) closes only when both workers confirm. If one confirmation is missing, request the withdrawal again with a fresh request ID or wait for the expiry and the five-second margin. Stopping either member or disabling the profile on either worker cuts the traffic at once. The controller relays this traffic and can read it. Limit controller access accordingly. See [deployment rollback](/docs/operators/deployment#roll-back-a-release) and [browser access revocation](/docs/operators/identity#sign-out-and-revoke-access).
+
+## Operator alerts & offsite restore drills
+
+When the `alerts` feature is enabled, the controller evaluates control-plane health deterministically—host link loss, capacity saturation, PostgreSQL pool/ledger pressure, reconciliation stalls, and expiring certificates—without ever reading guest data or secrets. Operators and human managers inspect active alerts via **Alerts** in the Admin Console or `GET /v1/alerts`, inspect history via `GET /v1/alerts/history`, and acknowledge alerts with a fresh `Idempotency-Key` via `POST /v1/alerts/ack`. Acknowledged warnings that escalate to `critical` automatically resurface as `firing`.
+
+To rehearse disaster recovery from an isolated offsite archive without touching the live cluster, run the encrypted offsite restore drill in `cells-controller`:
+
+```bash
+python3 cells-controller/deploy/offsite_restore_drill.py --pg-bin /path/to/postgresql-18/bin
+```
+
+The drill dumps the ledger from a disposable PostgreSQL 18 cluster, encrypts it with a fresh per-backup AES-256-GCM key, signs the canonical manifest with Ed25519, verifies fail-closed rejection on tampered archives/manifests/keys and replayed backup IDs, destroys the source cluster, and restores row-for-row into a clean non-superuser `cells` database.
 
 ## Rehearse recovery
 

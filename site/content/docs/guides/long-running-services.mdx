@@ -1,0 +1,110 @@
+---
+title: Long-running services, RWX storage & Gateway ingress
+description: Run indefinite self-healing services with health probes, shared multi-Cell RWX volumes, Kubernetes-Gateway-style HTTPS ingress routes, flexible egress and project VPN gateway Cells.
+---
+
+Short-lived leased Cells are ideal for coding agents, CI jobs, and ephemeral sandboxes. When you want Bitop Cells to host **persistent self-hosted applications** (databases, workflow engines, internal tools, or multi-service media and web stacks), enable the `long-services` and `service-stacks` capabilities.
+
+## Indefinite long-running services
+
+Standard Cells expire at a fixed deadline. A `LongRunningService` runs with an **indefinite lease** under explicit policy approval and reconciles continuously toward its desired state:
+
+- **Restart policies:** `always`, `on_failure`, or `never`.
+- **Health probes:** Optional `tcp` (port reachability) or `http` (port + clean `/path`) probes with bounded interval (`5..=300s`), timeout (`1..=30s`), and failure threshold (`1..=20`).
+- **Crash-loop backoff:** Deterministic exponential backoff (`5s`, `10s`, `20s`, `40s`, `80s`, `160s`, capped at `300s`) prevents rapid restart storms on broken configs.
+- **Host reboot recovery:** Services with `auto_recover_on_reboot: true` transition through `AwaitHostRecovery` when a worker goes offline and relaunch automatically once the node returns.
+
+### Service endpoints
+
+| Route | Methods | Scope | Purpose |
+| --- | --- | --- | --- |
+| `/v1/admin/services` and `/v1/admin/services/{id}` | `GET`, `POST`, `DELETE` | Admin | Manage all fleet long-running services |
+| `/v1/workspace/services` and `/v1/workspace/services/{id}` | `GET`, `POST`, `DELETE` | Member | Deploy, inspect, pause, and delete personal long-running services |
+
+Deleting a service that is still targeted by an active Gateway Ingress route returns `409 Conflict` until the route is removed or retargeted.
+
+## Shared multi-Cell RWX volumes
+
+Single-Cell volumes (`rwo`) protect exclusive databases from concurrent corruption. Multi-service stacks often need several Cells in the same project to read and write the **same directory tree** simultaneously (for example, a downloader, an indexer/organizer, and a media or file server sharing `/data` for instant atomic moves and hardlinks).
+
+| Access mode | Wire value | Behavior |
+| --- | --- | --- |
+| ReadWriteOnce | `rwo` | At most one Cell attached at a time; concurrent multi-attach is refused |
+| ReadWriteMany | `rwx` | Up to `max_attachments` (`1..=64`) Cells in the same project/owner attached simultaneously with consistent UID/GID mapping |
+| ReadOnlyMany | `rox` | Multiple concurrent readers; any attachment with `read_only: false` is refused |
+
+Supported backends are `host_bind`, `virtiofs`, `nfs`, and `smb`. All host export paths are strictly confined under `/srv/cells/shared/` or `/var/lib/cells/shared/` with traversal (`..`) rejected, and guest mount paths forbid `/`, `/proc`, `/sys`, and `/dev`.
+
+When multiple services declare the same `same_filesystem_group` on a POSIX-capable shared backend (`host_bind`, `virtiofs`, or `nfs`) under a common mount root (such as `/data`), `validate_shared_attachments` guarantees atomic `rename(2)` and hardlink compatibility across those services.
+
+## Gateway & reverse-proxy ingress routes
+
+Rather than exposing raw worker NodePorts, Bitop Cells exposes long-running services through declarative **Gateway Ingress Routes** (`IngressRoute`) — the same mental model as Kubernetes Ingress / Gateway API:
+
+```json
+{
+  "id": "app-web-route",
+  "hostname": "app.home.example.org",
+  "path_prefix": "/",
+  "project_id": "home-stack",
+  "owner": "alice",
+  "target_service_id": "web-frontend",
+  "target_port": 8080,
+  "websocket": true,
+  "tls_mode": "auto_acme",
+  "auth_mode": "portal_oidc",
+  "allowed_teams": ["core"],
+  "enabled": true,
+  "updated_at": 1765000000
+}
+```
+
+### Route controls and security invariants
+
+- **Auth modes:**
+  - `portal_oidc` — Requires an authenticated Bitop Cells portal session before proxying.
+  - `team_only` — Restricts access to members of `allowed_teams`.
+  - `mtls` — Requires a trusted client certificate.
+  - `public` — Serves unauthenticated HTTPS traffic (for public webhooks or apps with built-in authentication).
+- **TLS modes:** `auto_acme`, `internal_ca`, or `passthrough`.
+- **Anti-hijacking enforcement:** PostgreSQL enforces `UNIQUE (hostname, path_prefix)` and verifies the active holder inside an advisory-locked transaction so one user can never hijack another user's hostname or path.
+- **Domain allowlists:** `validate_route_hostname` rejects apex bindings, wildcards, suffix spoofing, IP literals, and domains outside the operator's approved base domains.
+- **Portable across hosts:** Because the reverse-proxy gateway forwards over the [WireGuard node mesh](/docs/operators/multi-region) (with controller relay fallback), moving a service between workers or regions keeps its public hostname and TLS certificate intact.
+
+Manage routes in **Admin Console → Networking → Gateway Ingress**, **My work → Projects → Gateway Ingress Routes**, or via `/v1/admin/ingress` and `/v1/workspace/ingress`.
+
+## Flexible egress, project VPN gateways and GPU passthrough
+
+Multi-service stacks can combine three opt-in capabilities validated deterministically by `validate_stack_blueprint`:
+
+1. **Custom TCP/UDP egress rules (`EgressRule`).** Policy-approved port ranges (`1..=65535`, `tcp` or `udp`) with explicit FQDN or CIDR destinations. Private RFC1918, loopback, link-local, IMDS (`169.254.169.254`), and `.local`/`.internal` destinations remain blocked whenever `block_private_cidrs: true`.
+2. **Project VPN gateway Cells (`VpnGatewaySpec`).** Route specific services inside a project through a dedicated WireGuard or OpenVPN gateway Cell while keeping sibling services on standard allowlisted egress. Every gateway spec requires `kill_switch: true` (preventing traffic leaks if the tunnel drops) and an explicit `allowed_client_services` allowlist.
+3. **Optional GPU / iGPU passthrough (`GpuPassthroughRequest`).** Request `intel`, `nvidia`, or `amd` `igpu_render` (for hardware video transcoding) or `discrete_gpu` accelerators, accounting total stack GPU demand alongside CPU, memory, disk, and shared volume quotas.
+
+## Deploy a multi-service stack
+
+<Steps>
+<Step>
+### Create a shared RWX volume
+
+Define a `SharedVolumeSpec` with `access_mode: "rwx"`, a confined export path under `/srv/cells/shared/<project>`, and consistent `uid`/`gid` ownership.
+</Step>
+
+<Step>
+### Declare services with pinned digests and restart policies
+
+Pin every containerd or microVM image to an exact `sha256:` digest, set `restart_policy: "always"`, attach the shared RWX volume at `/data`, and optionally attach selected client services to a project `vpn_gateway`.
+</Step>
+
+<Step>
+### Bind Gateway Ingress routes
+
+Create an `IngressRoute` per web UI targeting each service's internal port with `portal_oidc` or `team_only` authentication, then verify service health and route status in **My work → Projects** or **Admin Console → Networking**.
+</Step>
+</Steps>
+
+## Related guides
+
+- Explore [Cloud control plane & Admin Console](/docs/operators/cloud-platform) for policy ceilings and storage pools.
+- Review [Container Cells, lease renewal & suspend/wake](/docs/guides/container-cells) for `containerd` isolation and discrete GPU placement.
+- Connect remote hosts across regions with [Single-command install & multi-region mesh](/docs/operators/multi-region).

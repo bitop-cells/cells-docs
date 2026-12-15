@@ -3,7 +3,7 @@ title: A cloud for your agents
 description: Give your coding agent a Linux machine in your team's private cloud. It can build an app, run a database and come back to the same machine in a new chat.
 ---
 
-You host Bitop Cells on your own Linux servers. Each **Cell** is a Firecracker microVM with its own kernel, scratch disk and lease. Your agent uses Model Context Protocol (MCP) tools to launch the machine, run commands, move files and start services.
+You host Bitop Cells on your own Linux servers. Each **Cell** is an isolated **Firecracker microVM** (with its own kernel) or a hardened **`containerd` Container Cell** (no Docker) with a dedicated scratch disk and lease. Both your AI agents (via Model Context Protocol, SDKs, or CLI) and human operators/developers (via the Cloud Portal) can launch Cells, run commands, attach shared storage, connect private multi-service topologies, and host long-running services behind Gateway Ingress routes.
 
 Close the chat while your application runs. In a new chat, ask the same agent to find the Cell by ID and pick up where you left off. Download the files you want to keep before deleting the Cell or reaching the end of its lease.
 
@@ -57,11 +57,11 @@ To check your agent's machines, quota and private connections yourself, open [My
 
 ## What a Cell gives you
 
-- **A real Linux machine.** Ubuntu 24.04 or BusyBox, 1 vCPU, up to 1 GiB of memory and up to 4 GiB of scratch disk. Every Cell today is a Firecracker microVM.
-- **A lease you choose.** From 15 seconds to one hour, set at launch. It cannot be renewed. Stopping a Cell keeps its disk and its quota slot, and the original deadline still applies.
-- **State that lasts for the lease.** Files in `/work` stay until the Cell is deleted or expires. Background processes on Ubuntu keep running after the agent disconnects and end when the Cell stops or reboots. Download anything you need before the deadline.
-- **A private network by default.** An isolated Cell has loopback only. On a separately approved runner, an Ubuntu Cell on AMD64 can [fetch public HTTPS dependencies](/docs/agents/compute#public-https-access). No Cell gets a public URL or an inbound port.
-- **A quota you can see.** An operator gives each runner between one and eight slots. Running Cells, stopped Cells and launches with an uncertain outcome all count until deletion is verified.
+- **Two hardened isolation runtimes.** Choose a Firecracker microVM (dedicated Linux kernel, Ubuntu 24.04 or BusyBox) or a `containerd` + `runc` Container Cell (fast OCI startup, read-only rootfs, zero Docker). See [Container Cells, renewals, suspend & GPUs](/docs/guides/container-cells).
+- **Short leases, policy-bounded renewals, or long-running services.** Ephemeral Cells default to bounded leases (15 seconds to one hour) with optional [policy-bounded lease renewal](/docs/guides/container-cells#policy-bounded-lease-renewal) and [idle suspend/wake](/docs/guides/container-cells#suspend-and-wake-idle-environments) that frees CPU/RAM while retaining `/work`. Persistent workloads can run as [Long-Running Services](/docs/guides/long-running-services) with indefinite lifetime, restart policies, health probes, and automatic reboot recovery.
+- **Persistent storage & shared RWX volumes.** Every Cell has `/work` scratch storage, and multi-service stacks can mount shared `ReadWriteMany` (`rwx`) volumes across Cells with atomic hardlink support, plus portable encrypted S3/RustFS snapshots.
+- **Private-by-default networking, Gateway Ingress & VPN gateways.** Isolated Cells have loopback only. Approved workloads can use public HTTPS egress, custom TCP/UDP egress rules, dedicated kill-switch VPN gateway Cells, unlimited direct WireGuard project meshes, and TLS-terminated [Gateway Ingress routes](/docs/guides/long-running-services#gateway--reverse-proxy-ingress-routes).
+- **A quota and policy engine you can inspect.** Operators enforce per-runner, per-user, and team limits, pinned VM/OCI image catalogs, discrete 1:1 GPU placement policies, and real-time operator alerts via the [Cloud Admin Console](/docs/operators/cloud-platform).
 
 Check the [limits](/docs/reference/limits) before loading a large project.
 
@@ -84,6 +84,18 @@ Operators install the control plane on their own hosts, sign members in through 
 <Cards>
   <Card title="Install Bitop Cells" href="/docs/operators/installation">
     Build from source, prepare PostgreSQL, create offline fleet keys and start the controller.
+  </Card>
+  <Card title="Easy install & multi-region mesh" href="/docs/operators/multi-region">
+    Bootstrap with cells-ctl init/join, approve workers, route direct WireGuard meshes and restore portable S3 snapshots.
+  </Card>
+  <Card title="Cloud platform administration" href="/docs/operators/cloud-platform">
+    Manage policies, teams, storage pools, pinned images, templates, egress rules, WireGuard peers and alerts in the Admin Console.
+  </Card>
+  <Card title="Long-running services & Ingress" href="/docs/guides/long-running-services">
+    Run persistent multi-service stacks with indefinite leases, shared RWX volumes, Gateway Ingress TLS/auth and VPN gateways.
+  </Card>
+  <Card title="Container Cells, renewals & GPUs" href="/docs/guides/container-cells">
+    Use containerd Container Cells (zero Docker), policy-bounded lease renewals, idle suspend/wake and discrete GPU placement.
   </Card>
   <Card title="Register a worker" href="/docs/operators/hosts">
     Prepare a Linux KVM host, enroll its key, verify the outbound link and connect your agent.

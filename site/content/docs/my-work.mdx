@@ -5,9 +5,9 @@ description: See the Cells your agents hold, their power state and remaining lea
 
 Open `/work` on **your own portal** and sign in with the account your operator linked to Cells. If you run the server, you can [install the portal](/docs/operators/identity#install-the-portal) after connecting your first agent.
 
-**My work** is your personal dashboard. It displays which Cells each of your linked agents holds, their power state, remaining lease time and active quota slots.
+**My work** is your personal cloud dashboard. It displays which Cells each of your linked agents holds, their power state, remaining lease time and active quota slots. When the Cloud Platform control plane is enabled on your controller, **My work** also gives humans first-class self-service controls alongside their agents: launching Firecracker microVMs or `containerd` Container Cells, managing personal volumes and snapshots, authoring launch templates, configuring private project meshes, long-running services, and Gateway Ingress routes, and copying ready-to-paste MCP/SDK/CLI agent setup snippets.
 
-In the standard portal, every compute view is read-only while your agent handles launches, stops and deletions. You can also inspect [one-shot tasks](#find-a-task) submitted on your behalf even after the submitting agent's grant expires. All screenshots below show fictional agents, Cells and tasks.
+In installations without the Cloud Platform APIs enabled, compute views remain read-only while your agent handles launches, stops and deletions. You can always inspect [one-shot tasks](#find-a-task) submitted on your behalf even after the submitting agent's grant expires. All screenshots below show fictional agents, Cells and tasks.
 
 ## Find a Cell
 
@@ -87,6 +87,41 @@ Ask your agent to [verify the app inside its Cell](/docs/agents/apps) and report
 <Callout type="info" title="Member app snapshots are off in standard builds">
 In the isolated **App snapshots** experiment, an agent offered one short-lived static image of a running app to its linked member via **View snapshot** in **Cells**, with no active links, forms or scripts and optional withdrawal before delivery. Standard builds hide this control, and anyone who views an image can retain a local copy.
 </Callout>
+
+## Self-service cloud workspace
+
+When the controller exposes `/v1/workspace/*` cloud-plane endpoints, **My work** expands into a complete human + agent workspace across seven top-level tabs: **Overview**, **Cells**, **Projects**, **Storage**, **Templates**, **Agents**, and **Tasks**. Every mutation flows through the portal's CSRF- and session-bound `/api/workspace/cloud/*` proxy, scoped strictly to your signed-in member identity.
+
+### Launch a Cell from the browser
+
+Choose **+ Launch Cell** in **Cells** to open the guided launch wizard without needing to write a CLI command or prompt an agent:
+
+1. **Runtime & image.** Pick a pinned Firecracker microVM image or a `containerd` OCI Container Cell image from the enabled catalog, or pre-fill all fields from a [launch template](#use-launch-templates).
+2. **Compute & lease.** Select a size preset (`nano`, `micro`, or custom resources within your policy cap), architecture (`amd64` or `arm64`), and lease duration (`ttl`), or bind to an approved renewal or idle-suspend policy.
+3. **Network & preflight.** Choose `none` (isolated loopback), approved HTTPS egress, or a project mesh attachment, then preview capacity and policy eligibility before submitting with a fresh `Idempotency-Key`.
+
+### Manage projects, long-running services & Gateway Ingress
+
+Open **Projects** to inspect and configure multi-Cell topologies owned by your account:
+
+- **Private project meshes:** Inspect project members, directed service-to-service rules, and active transport (`LocalLoopback`, `DirectWireGuard`, or `ControllerRelayFallback`) alongside effective team/global egress policies.
+- **Long-running services:** Create, pause, resume, or delete indefinite services backed by restart policies (`always`, `on-failure`, `never`), TCP/HTTP health probes, shared RWX volume mounts, and reboot recovery. See [Long-running services & Ingress](/docs/guides/long-running-services).
+- **Gateway Ingress routes:** Bind custom subdomains (within your operator's `allowed_domains` suffix allowlist) to a target long-running service port with TLS (`edge`, `passthrough`, `internal-only`) and access control (`portal-oidc`, `team-only`, `mtls`, or `public`). Duplicate `(hostname, path_prefix)` bindings across tenants are rejected at the PostgreSQL layer (`409 Conflict`).
+
+### Personal storage, snapshots & caches
+
+Open **Storage** to manage persistent data attached to your Cells and stacks within your personal GiB quota:
+
+- **Volumes:** Provision persistent `rwo`, `rwx`, or `rox` volumes, inspect attachment state (`available`, `attached`, `deleting`), and detach or delete unused disks. Attached volumes cannot be deleted until detached (`409 Conflict`).
+- **Snapshots & caches:** Create point-in-time snapshots of volumes or Cells (including portable encrypted S3/RustFS snapshots for cross-host restore) and inspect shared ecosystem build caches (`cargo`, `npm`, `pip`, `go`, `apt`, `oci`).
+
+### Use launch templates
+
+Open **Templates** to browse operator-published global templates, team templates, and your own personal templates. Each template pins an immutable image digest (`sha256:...`), runtime, architecture, resource defaults, network profile, and secret-free environment variable names (`env_keys`). You can create, edit, or delete your own `personal` templates and resolve any visible template against live pool capacity and policy caps (`POST /v1/workspace/templates/{id}/resolve`) before launching. Global and team templates are read-only for members.
+
+### Connect self-service AI agents
+
+Open **Agents** to view your linked compute runners, live slot usage, active project streams, and copy ready-to-use connection snippets for **MCP (`mcp.json`)**, **Python SDK**, **TypeScript SDK**, and **`cells-ctl`** without asking an administrator for boilerplate configuration. Each snippet keeps private certificate paths local to your machine and never displays secret key material in the browser.
 
 ## Find a task
 
@@ -176,6 +211,12 @@ When a refresh fails, **My work** may display the last cached state. Choose **Re
 <Cards>
   <Card title="Work in a Cell" href="/docs/agents/compute">
     Manage running Cells, reconnect by Cell ID and confirm verified deletion.
+  </Card>
+  <Card title="Container Cells, renewals & GPUs" href="/docs/guides/container-cells">
+    Use containerd Container Cells, policy-bounded lease renewals, idle suspend/wake and GPU placement.
+  </Card>
+  <Card title="Long-running services & Ingress" href="/docs/guides/long-running-services">
+    Run persistent multi-service stacks with shared RWX volumes and Gateway Ingress routes.
   </Card>
   <Card title="Task lifecycle" href="/docs/tasks/lifecycle">
     Read the full state and cleanup matrix for one-shot tasks.

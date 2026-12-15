@@ -1,0 +1,117 @@
+---
+title: Single-command install & multi-region mesh
+description: Bootstrap a self-hosted Bitop Cells control plane with cells init, onboard Linux workers anywhere with cells join, connect regions over WireGuard, and move encrypted snapshots via S3/RustFS.
+---
+
+To remove manual PKI and per-file staging friction, `cells-cli` ships with k3s/Tailscale-style **`cells init`** and **`cells join`** commands, backed by a **WireGuard L3 multi-region mesh** and **portable S3/RustFS encrypted snapshots**.
+
+## Single-command control-plane bootstrap (`cells init`)
+
+Run `cells init` on your control-plane host (or deployment workstation) to generate a complete, hardened bootstrap directory with `0700` directory and `0600` file permissions:
+
+<Tabs items={['systemd host', 'Kubernetes / Helm']}>
+<Tab value="systemd host">
+
+```bash
+cells init \
+  --output /etc/bitop-cells/bootstrap \
+  --domain cells.example.org \
+  --region homelab \
+  --pool coders \
+  --mode systemd \
+  --token-ttl 3600
+```
+
+</Tab>
+<Tab value="Kubernetes / Helm">
+
+```bash
+cells init \
+  --output ./cells-k8s-bootstrap \
+  --domain cells.example.org \
+  --region us-east \
+  --pool general \
+  --mode k8s \
+  --token-ttl 3600
+```
+
+</Tab>
+</Tabs>
+
+### What `cells init` generates
+
+- **`bootstrap.json`** — Domain, region, default pool, controller/portal endpoints, PostgreSQL TLS 1.3 (`X25519MLKEM768`) initialization SQL, and initial admin/member/pool seed records.
+- **`join-token.json`** — An HMAC-SHA256 signed, canonical `cells_jt_v1.<payload>.<sig>` short-lived worker join token (`token_id`, `server_url`, `region`, `pool`, `issued_at`, `expires_at`, `single_use`, and key fingerprint).
+- **`systemd/` or `k8s/`** — Hardened `cells-controller.service` + `cells-portal.service` units (in `systemd` mode) or Helm-style `values.yaml` + non-root restricted `manifests.yaml` (in `k8s` mode).
+
+`cells init` refuses world-writable directories, symlinked targets, path traversal, and overwriting existing bundles.
+
+## Single-command worker join (`cells join`)
+
+Copy the printed `cells join` command onto any Linux host (homelab server, bare-metal box, or cloud VPS):
+
+```bash
+cells join \
+  --server https://cells.example.org \
+  --token "$JOIN_TOKEN" \
+  --region homelab \
+  --pool coders \
+  --output /etc/bitop-cells/worker
+```
+
+<Steps>
+<Step>
+### Automated hardware & runtime preflight checks
+
+`cells join` verifies Linux OS, normalizes architecture (`amd64` / `arm64`), inspects `/dev/kvm`, `firecracker`, `containerd`, `runc`, cgroup v2, and free disk space, and automatically derives host capabilities (`microvm`, `container`, or both). Plaintext `http://` servers are refused unless `--allow-insecure-local` is explicitly passed for loopback testing.
+</Step>
+
+<Step>
+### Stage worker enrollment & systemd unit
+
+Writes `worker.json` (containing `HostJoinRequest`, preflight report, capabilities, and optional WireGuard public key) plus `systemd/cells-worker.service` with strict `0600` permissions. Pass `--dry-run` to validate hardware and token expiry without writing files.
+</Step>
+
+<Step>
+### Tailscale-style host approval
+
+Approve the pending worker in **Admin Console → Hosts** or via `POST /v1/admin/hosts/<host>/approve`. Once approved, the worker activates its pinned mTLS link and appears as `Accepting` in its assigned region and pool.
+</Step>
+</Steps>
+
+## WireGuard multi-region node mesh & direct project routing
+
+When your hosts span homelab LANs, remote VPS nodes, or multiple cloud regions, the `mesh-storage` subsystem coordinates encrypted WireGuard L3 connectivity and region-aware scheduling:
+
+### Deterministic placement affinity
+
+`select_mesh_host` evaluates `accepting` hosts matching any hard `required_region`, `required_zone`, `required_pool`, and CPU/memory/disk floors, then ranks eligible nodes deterministically:
+
+1. **Co-located (`CoLocated`)** — Same host as existing project members when capacity fits.
+2. **Same region (`SameRegion`)** — Lowest-RTT peer inside the same region.
+3. **Cross region (`CrossRegion`)** — Lowest-RTT healthy peer across regions, with deterministic host-ID tie-breaking.
+
+### Unlimited multi-Cell direct routing with NAT fallback
+
+`plan_project_routing` lifts the earlier 2-member / 1-rule cross-worker limit and chooses per-rule transport automatically for any number of Cells and directed TCP rules:
+
+- **`LocalLoopback`** when source and destination Cells sit on the same host.
+- **`DirectWireGuard`** when both workers are healthy WireGuard peers with direct UDP reachability.
+- **`ControllerRelayFallback`** automatically whenever either peer sits behind restrictive NAT or lacks a public endpoint — so multi-region projects stay reachable without manual firewall gymnastics.
+
+`render_wg_peer_config` emits clean `[Peer]` stanzas (`/32` or `/128` `AllowedIPs`, `Endpoint` when reachable, `PersistentKeepalive = 25`) and never includes private keys or `[Interface]` secrets.
+
+## Portable encrypted S3/RustFS snapshots
+
+To move environments across hosts or regions instead of trapping data on one node, `PortableSnapshotManifest` binds encrypted snapshot artifacts to S3-compatible object storage (such as RustFS or S3):
+
+- **Content-addressed & authenticated:** Every artifact stores `version: 1`, `cipher: "aes-256-gcm"`, distinct 64-hex `plaintext_sha256` and `ciphertext_sha256`, 128-hex Ed25519 signature, KMS/alias-only `key_id` (raw key material is rejected), and exact `<prefix>/<snapshot_id>/<ciphertext_sha256>.enc` key binding over HTTPS endpoints.
+- **Safe cross-host restore planning:** `plan_cross_host_restore` enforces matching architecture (`amd64`/`arm64`), matching runtime (`microvm`/`container`), verified manifest integrity, and sufficient destination disk headroom before restoring onto another node or region.
+
+For full database disaster recovery drills using AES-256-GCM + Ed25519 signed manifests, see `cells-controller/deploy/offsite_restore_drill.py` documented in [Back up and restore](/docs/operators/backup).
+
+## Related guides
+
+- Follow [Install Bitop Cells](/docs/operators/installation) for both the Quickstart and manual air-gapped setup.
+- Monitor WireGuard peer RTT, direct routing status, and Ingress routes in [Cloud control plane & Admin Console](/docs/operators/cloud-platform).
+- Deploy persistent multi-Cell stacks across regions with [Long-running services, RWX storage & Gateway ingress](/docs/guides/long-running-services).

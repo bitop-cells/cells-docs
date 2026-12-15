@@ -107,6 +107,44 @@ For automation, use a supported client that verifies replies and keeps a journal
 
 Use `Content-Type: application/json` for a body. Before each mutation save a fresh 32-character lowercase hexadecimal ID and send it as the `Idempotency-Key` header. Keep the actual target and generation alongside it. Always use the observed generation, even if it differs from this example. A used key is a conflict.
 
+## Cloud platform, services & lifecycle APIs
+
+When the corresponding opt-in controller features are enabled (`control-plane`, `storage-catalog`, `catalog`, `net-plane`, `long-services`, `alerts`, `renewal`, `suspend`), the controller exposes strongly typed, canonical-JSON endpoints serialized on PostgreSQL advisory lock `438496305003`. Every mutating request requires a fresh 32-hex `Idempotency-Key` header and rejects unknown fields, duplicate JSON keys, and cross-tenant writes fail-closed.
+
+### Administrator routes (`/v1/admin/*` and `/v1/alerts*`)
+
+Restricted strictly to `Operator` and human `Manager` principals (`403` for members, runners, submitters, viewers, and service managers):
+
+| Route prefix | Methods | Purpose |
+| --- | --- | --- |
+| `/v1/admin/policies` | `GET`, `PUT` | Read and atomically update cluster-wide default quotas, lease bounds, and runtime policy caps. |
+| `/v1/admin/teams`, `/v1/admin/users`, `/v1/admin/agents`, `/v1/admin/pools` | `GET`, `POST`, `PUT`, `DELETE` | Manage multi-tenant teams, human accounts, AI compute runners, and compute host pools dynamically in PostgreSQL. |
+| `/v1/admin/hosts/{host}/approve` | `POST` | Approve a pending worker joined via `cells-ctl join` into its target pool and topology. |
+| `/v1/admin/audit` | `GET` | Paginated, immutable control-plane audit log across all admin mutations. |
+| `/v1/admin/storage`, `/v1/admin/storage/pools`, `/v1/admin/storage/volumes`, `/v1/admin/storage/snapshots`, `/v1/admin/storage/caches`, `/v1/admin/storage/orphans` | `GET`, `POST`, `PUT`, `DELETE` | Inspect aggregate storage usage, manage pools, volumes, snapshots, caches, and idempotently reclaim verified host orphan disks under `/var/lib/cells/` or `/srv/cells/`. |
+| `/v1/admin/images`, `/v1/admin/templates` | `GET`, `POST`, `PUT`, `DELETE` | Manage pinned-digest (`sha256:...`) microVM/OCI images and global/team launch templates (`ON DELETE RESTRICT` while referenced). |
+| `/v1/admin/network/egress`, `/v1/admin/network/wireguard`, `/v1/admin/network/meshes` | `GET`, `POST`, `PUT`, `DELETE` | Manage fail-closed egress allowlists, WireGuard mesh peer keys/endpoints, and project mesh topologies. |
+| `/v1/admin/services`, `/v1/admin/ingress` | `GET`, `POST`, `PUT`, `DELETE` | Manage fleet-wide long-running services and Gateway Ingress routes (`UNIQUE (hostname, path_prefix)` anti-hijacking). |
+| `/v1/admin/alerts/rules`, `/v1/admin/backups`, `/v1/alerts`, `/v1/alerts/history`, `/v1/alerts/ack` | `GET`, `POST`, `PUT` | Configure threshold rules, record verified backup manifests, inspect firing/resolved alerts, and acknowledge active alerts. |
+
+### Member workspace routes (`/v1/workspace/*`)
+
+Restricted strictly to authenticated human `Member` principals and scoped to `actor` (owner spoofing or cross-tenant targets return `403`):
+
+| Route prefix | Methods | Purpose |
+| --- | --- | --- |
+| `/v1/workspace/storage`, `/v1/workspace/storage/volumes`, `/v1/workspace/storage/snapshots`, `/v1/workspace/storage/caches` | `GET`, `POST`, `DELETE` | Manage personal volumes, snapshots, and caches within per-owner GiB quotas (host orphan inventory is hidden). |
+| `/v1/workspace/images`, `/v1/workspace/templates`, `/v1/workspace/templates/{id}/resolve` | `GET`, `POST`, `PUT`, `DELETE` | Browse enabled visible images, manage personal templates, and deterministically resolve a template against live pool capacity and policy caps. |
+| `/v1/workspace/network/meshes`, `/v1/workspace/network/egress` | `GET` | Read-only view of the member's own project meshes plus global and team-applicable egress policies. |
+| `/v1/workspace/services`, `/v1/workspace/ingress` | `GET`, `POST`, `PUT`, `DELETE` | Create, update, pause/resume, and delete the member's own long-running services and Gateway Ingress routes within operator `allowed_domains`. |
+
+### Runner lifecycle extensions (`/v1/compute/*`)
+
+| Route | Caller | Purpose |
+| --- | --- | --- |
+| `GET /v1/compute/renewal`, `POST /v1/compute/renewal/renew`, `POST /v1/compute/renewal/revoke` | Pinned compute runner (revoke also allowed for linked owner) | Policy-bounded monotonic lease renewal (`RC56`) enforcing `step_seconds`, `max_renewals`, and hard `max_end_at` ceilings. |
+| `GET /v1/compute/suspend/{cell_id}`, `POST /v1/compute/suspend`, `POST /v1/compute/wake` | Owning compute runner | Release CPU/RAM on idle/explicit suspend while preserving `/work` storage and hard `expires_at`, then wake with `generation + 1` (`RC57`). |
+
 ## Interpret the response
 
 | Response | Next action |

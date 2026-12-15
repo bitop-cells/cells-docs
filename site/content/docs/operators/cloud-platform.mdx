@@ -1,0 +1,119 @@
+---
+title: Cloud control plane & Admin Console
+description: Manage dynamic policies, teams, users, AI agents, compute pools, storage catalogs, image/template registries, egress rules, alerts and backups through PostgreSQL-backed APIs and the redesigned Admin Console.
+---
+
+Beyond static file-based pilot setups, Bitop Cells provides a **PostgreSQL-backed dynamic control plane** and a full **Cloud Admin Console** for operating a multi-user, multi-agent private cloud. Every write executes inside an advisory-locked PostgreSQL transaction (`pg_advisory_xact_lock`), preserves mTLS certificate pinning, and writes to immutable append-only audit logs.
+
+<Callout type="info" title="Feature-gated opt-in modules">
+Dynamic control-plane endpoints compile behind explicit Cargo features (`control-plane`, `storage-catalog`, `catalog`, `net-plane`, `alerts`, and `long-services`) so standard minimal builds stay untouched until you enable them.
+</Callout>
+
+## Admin Console architecture
+
+The redesigned Admin Console at `/admin` organizes fleet operations into four sidebar groups:
+
+| Section | Views | Purpose |
+| --- | --- | --- |
+| **Monitor** | **Overview**, **Activity**, **Alerts** | Real-time host/pool utilization, live operations and immutable audit log, operator alerts and threshold rules |
+| **Resources** | **Cells**, **Hosts**, **Pools**, **Storage** | Fleet Cell lifecycle, multi-region hosts and pending join approvals, compute pool ratios/headroom, volumes/snapshots/caches/orphan disk reclamation |
+| **Platform** | **Networking**, **Catalog** | Project meshes and active streams, Gateway Ingress routes, Long-Running Services, egress allowlists, WireGuard peer mesh, VM/OCI images and launch templates |
+| **Access** | **Identity & Policies**, **Services** | Platform policy editor, teams and budgets, users, AI agents, encrypted backup status and approved task services |
+
+All browser requests from `/admin` flow through the portal's allowlisted, CSRF-bound proxy at `/api/admin/cloud/*`, which verifies the signed OIDC session and dedicated admin credential before forwarding to `/v1/admin/*` or `/v1/alerts*` on the controller. Read-only operators are blocked from mutating requests (`POST`/`DELETE`).
+
+## Dynamic policies, teams, users, agents and pools
+
+Enabling `--features control-plane` initializes `cp_policies`, `cp_teams`, `cp_users`, `cp_agents`, `cp_pools`, and append-only `cp_audit_events` (guarded by a PostgreSQL `BEFORE UPDATE OR DELETE` trigger).
+
+### Platform policy contract
+
+A `PlatformPolicy` defines exact ceilings for both human direct launches and self-service AI agents:
+
+```json
+{
+  "id": "dev-standard",
+  "name": "Developer Standard",
+  "description": "Balanced bounds for developers and coding agents",
+  "allowed_isolations": ["microvm", "container"],
+  "allowed_networks": ["none", "project", "internet"],
+  "egress_policy_id": "dev-egress",
+  "allowed_image_ids": ["ubuntu-24-04-vm", "ubuntu-24-04-ct"],
+  "max_cells_per_owner": 4,
+  "max_vcpu_per_cell": 4,
+  "max_memory_mib_per_cell": 8192,
+  "max_disk_gib_per_cell": 64,
+  "max_lease_seconds": 3600,
+  "max_renewals": 6,
+  "idle_suspend_seconds": 900,
+  "allow_human_direct_launch": true,
+  "allow_self_service_agents": true,
+  "updated_at": 1765000000
+}
+```
+
+Key enforcement invariants:
+
+- **No privilege escalation by self-service agents.** When a member creates or updates an AI agent via `POST /v1/workspace/agents`, the controller enforces `allow_self_service_agents`, the user's `max_agents` cap, and `check_agent_ceiling` so the agent's quota and allowed network can never exceed the owner's effective policy.
+- **Referential protection.** Deleting a policy referenced by any team, user, or agent returns `409 Conflict`.
+- **Idempotent static seeding.** `seed_control_plane_if_empty` seeds initial policies, teams, users, agents, and pools only when tables are empty so operator edits are never overwritten on restart.
+
+### Dynamic control-plane endpoints
+
+| Route | Methods | Scope | Purpose |
+| --- | --- | --- | --- |
+| `/v1/admin/policies` and `/v1/admin/policies/{id}` | `GET`, `POST`, `DELETE` | Admin | Create, list, update, and delete platform policies |
+| `/v1/admin/teams` and `/v1/admin/teams/{id}` | `GET`, `POST`, `DELETE` | Admin | Manage teams, shared vCPU/RAM/storage budgets, and default policies |
+| `/v1/admin/users` and `/v1/admin/users/{id}` | `GET`, `POST`, `DELETE` | Admin | Manage user roles (`admin`, `operator`, `manager`, `member`, `viewer`), team memberships, and agent limits |
+| `/v1/admin/agents` and `/v1/admin/agents/{id}` | `GET`, `POST`, `DELETE` | Admin | Manage mTLS-pinned AI agent runners across all owners |
+| `/v1/admin/pools` and `/v1/admin/pools/{id}` | `GET`, `POST`, `DELETE` | Admin | Configure regional compute pools, isolation classes, GPU flags, overcommit ratios, and protected headroom |
+| `/v1/admin/audit` | `GET` | Admin | Inspect the immutable control-plane audit log |
+| `/v1/workspace/policy` | `GET` | Member | Read the authenticated member's effective policy ceiling |
+| `/v1/workspace/agents` and `/v1/workspace/agents/{id}` | `GET`, `POST`, `DELETE` | Member | Self-service create, update, and revoke personal AI agents within owner policy bounds |
+
+## Storage catalog and orphaned disk reclamation
+
+Enabling `--features storage-catalog` adds durable tracking for `cp_storage_pools` (`local-ext4`, `zfs`, `s3-object`), `cp_volumes`, `cp_snapshots`, `cp_caches` (`cargo`, `npm`, `pip`, `go`, `apt`, `generic`), `cp_orphan_disks`, and `cp_storage_audit`.
+
+<Steps>
+<Step>
+### Register a storage pool
+
+Create a regional storage pool in **Resources → Storage → Storage Pools** or via `POST /v1/admin/storage/pools`. Pool accounting enforces `used_gib + reserved_gib <= total_gib` at both the Rust and PostgreSQL `CHECK` layers.
+</Step>
+
+<Step>
+### Provision and track tenant volumes, snapshots and caches
+
+Members manage their own resources under `/v1/workspace/storage/{volumes,snapshots,caches}`. Volume creation verifies owner quota and rejects `draining` pools; deletion refuses `attached` volumes (`409 Conflict`) and restores `reserved_gib` atomically once detached and deleted.
+</Step>
+
+<Step>
+### Inspect and reclaim orphaned disks safely
+
+Worker cleanup failures or interrupted deletes register entries in **Storage → Orphan Reclamation** (`/v1/admin/storage/orphans`). Paths are strictly confined beneath `/var/lib/cells/...` or `/srv/cells/...` with traversal (`..`) rejected. Reclaiming an orphan via `POST /v1/admin/storage/orphans/{id}/reclaim` is idempotent and writes a permanent audit event.
+</Step>
+</Steps>
+
+## Images and reusable launch templates
+
+Enabling `--features catalog` manages curated base/dev images (`cp_images`) and reusable launch templates (`cp_templates`) under **Platform → Catalog**.
+
+- **Pinned digests only.** Every registered microVM rootfs or containerd OCI image requires an exact lowercase `sha256:` 64-hex digest. Floating `:latest` tags and path traversal are rejected.
+- **Secret-free templates.** `LaunchTemplate` records runtime, architecture, CPU, memory, disk, network profile, lease/renewal/idle bounds, volume IDs, and environment variable **key names only** (`^[A-Z_][A-Z0-9_]{0,63}$` — never `KEY=VALUE` secrets).
+- **Scoped visibility.** Admins curate `global` and `team` images and templates (`/v1/admin/images`, `/v1/admin/templates`). Members read enabled visible images and create/edit/delete their own `user`-scoped templates (`/v1/workspace/templates`), then validate launch specs deterministically via `POST /v1/workspace/templates/{id}/resolve`.
+
+## Networking policies, WireGuard peers and operator alerts
+
+Enabling `--features net-plane` and `--features alerts` exposes unified operator visibility under **Platform → Networking** and **Monitor → Alerts**:
+
+- **Egress Policies (`/v1/admin/network/egress`).** Support `deny_all`, `allowlist`, and `proxy_only` modes with strict FQDN/wildcard validation, IPv4/IPv6 CIDR validation, port lists, and mandatory private-CIDR/IMDS (`169.254.169.254`, RFC1918, loopback, ULA) blocking even if `0.0.0.0/0` is configured.
+- **WireGuard Mesh (`/v1/admin/network/wireguard`).** Tracks each worker's Curve25519 public key, overlay mesh IP, public endpoint, direct routing eligibility, RTT, and peer health (`healthy`, `degraded`, `pending`, `offline`). See [Single-command install & multi-region mesh](/docs/operators/multi-region).
+- **Operator Alerts (`/v1/alerts`, `/v1/alerts/history`, `/v1/alerts/ack`, `/v1/admin/alerts/rules`).** Deterministically flags unavailable hosts, capacity pressure thresholds, stuck deletions, and repeated operation failures without exposing guest payloads. Alerts deduplicate by canonical fingerprint, escalate warnings to critical automatically, and restrict acknowledgements strictly to operators and human managers.
+- **Encrypted Backup Status (`/v1/admin/backups`).** Records verified local and offsite backup manifests from [Back up and restore](/docs/operators/backup).
+
+## Next steps
+
+- Review [My work](/docs/my-work) for the redesigned human + agent User Portal.
+- Configure persistent workloads with [Long-running services, RWX storage & Gateway ingress](/docs/guides/long-running-services).
+- Bootstrap new control planes and join remote hosts using [Single-command install & multi-region mesh](/docs/operators/multi-region).
