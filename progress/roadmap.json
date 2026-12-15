@@ -1,11 +1,10 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC53",
-    "title": "Recurring work",
-    "summary": "Run approved checks on an isolated Cell while the client is disconnected. Keep the original lease and stop future checks on cancellation.",
+    "release": "RC54",
+    "title": "Multi-Cell applications",
+    "summary": "Deploy a frontend, API and database from an authorized runner. Connect only the required ports and remove the application without a per-app operator change.",
     "repos": [
-      "cells-controller",
       "cells-mcp",
       "cells-web",
       "cells-docs"
@@ -13,23 +12,23 @@
     "steps": [
       [
         "active",
-        "Define the permitted work, interval and end time"
+        "Define a repeatable three-Cell deployment and review its resource needs"
       ],
       [
         "pending",
-        "Persist each scheduled check with its own outcome"
+        "Launch the members under the runner’s existing quota"
       ],
       [
         "pending",
-        "Stop on cancellation, expiry or changed authority"
+        "Connect the frontend to the API and the API to PostgreSQL"
       ],
       [
         "pending",
-        "Recover through a controller restart without replaying work"
+        "Verify a real request, denied connections and recovery after disconnect"
       ],
       [
         "pending",
-        "Verify the sequence on a disposable guest"
+        "Remove the links and confirm each guest was deleted"
       ]
     ]
   },
@@ -76,6 +75,40 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC53",
+      "title": "Recurring work",
+      "summary": "One isolated Cell ran checks after the client disconnected. The controller kept each result through restart, honored cancellation and blocked further work after a lost result.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define the permitted work, interval and end time"
+        ],
+        [
+          "done",
+          "Persist each scheduled check with its own outcome"
+        ],
+        [
+          "done",
+          "Stop on cancellation, expiry or changed authority"
+        ],
+        [
+          "done",
+          "Recover through a controller restart without replaying work"
+        ],
+        [
+          "done",
+          "Verify the sequence on a disposable guest"
+        ]
+      ]
+    },
     {
       "release": "RC52",
       "title": "Event delivery",
@@ -927,9 +960,9 @@
     [
       "Automation",
       "In progress",
-      "Python and Node share one event checkpoint. Verified history survives a controller restart and Cell deletion.",
-      "Schedule bounded checks that continue after an agent disconnects.",
-      "RC51, RC52, RC53",
+      "Recurring checks continued without a client and kept their results through a restart. Cancellation and a lost result both prevented further execution.",
+      "Deploy a multi-Cell application through an existing project runner.",
+      "RC51, RC52, RC53, RC54",
       [
         [
           "done",
@@ -957,13 +990,14 @@
           "RC52"
         ],
         [
-          "active",
+          "done",
           "Schedule recurring work",
           "RC53"
         ],
         [
-          "pending",
-          "Deploy a multi-Cell app without operator setup"
+          "active",
+          "Deploy a multi-Cell app without operator setup",
+          "RC54"
         ]
       ]
     ],

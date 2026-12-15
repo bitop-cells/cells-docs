@@ -19,8 +19,9 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks, six Reusable environments checks and seven Teams
-and agents checks have passed. Automation has five of seven checks
-complete. The next milestone is scheduling recurring work. Some
+and agents checks have passed. Automation has six of seven checks
+complete. The next milestone is deploying a multi-Cell application
+without per-application operator changes. Some
 features remain available only in the lab.
 Container parity belongs to Capacity and durability.
 
@@ -257,11 +258,20 @@ after a real guest was removed. Both ends require explicit opt-in.
 
 ### Recurring work RC53
 
-Let a runner schedule a bounded series of approved checks on an existing
-isolated Cell. Verify that the controller can continue after the client
-disconnects, show each outcome and cancel future checks. Keep the
-original lease, generation and quota. Prove restart and lost-reply
-behavior on a disposable installation before considering live access.
+An enrolled runner can [start approved checks](site/content/docs/agents/compute.mdx#run-checks-after-disconnecting)
+and close the launcher. The [disposable lab](VERIFICATION.md#recurring-checks-rc53)
+verified three checks across a controller restart. Cancellation,
+withdrawal and an uncertain result each prevented further execution.
+One guest kept the same generation, lease and quota charge. The feature
+is off by default.
+
+### Multi-Cell applications RC54
+
+Deploy a frontend, API and PostgreSQL database using one authorized
+project runner. Require only the two directed connections the application
+needs. Verify a real query through the frontend, blocked alternatives,
+reconnection and complete cleanup. The operator should be able to
+provision the runner once and leave each deployment to the agent.
 
 ### Cross-worker networking RC29
 

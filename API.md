@@ -597,6 +597,65 @@ An unconfirmed launch counts even before it has a Cell ID. A confirmed
 refusal releases its reservation. An uncertain delete stays charged
 after an empty inventory. See [the verification record](VERIFICATION.md#shared-team-budgets-rc47).
 
+## Recurring checks
+
+The optional `schedules` build binds a single operator approval to a
+disposable PostgreSQL ledger. See the [controller setup](https://github.com/bitop-cells/cells-controller#approve-a-recurring-check-in-the-disposable-lab).
+Use a dedicated service runner linked to a member, with no task grant
+or enabled network. The approval pins an existing, running Ubuntu 24.04
+Cell with network `none` on a private ARM64 worker. The runner cannot
+supply an executable, command, owner or host through the API.
+
+| Request | JSON body |
+| --- | --- |
+| `GET /v1/compute/schedule` | Empty |
+| `POST /v1/compute/schedule/start` | Only `plan`, copied exactly from the approved response |
+| `POST /v1/compute/schedule/cancel` | Only `schedule_id` and the original `start_request_id` |
+
+Each POST needs its own fresh 32-character lowercase hex
+`Idempotency-Key`. Do not send a key on a GET. Omit queries, `Origin`
+and `Last-Event-ID`. A successful request returns HTTP 200 and a
+non-cacheable JSON object containing `plan`, `state`, `start_request_id`,
+`cancel_request_id`, `started_at` and `runs`. Unset scalar fields are
+explicitly null. The [launcher example](site/content/docs/agents/compute.mdx#run-checks-after-disconnecting)
+shows every plan field. Times are Unix seconds. The command digest
+covers the exact UTF-8 bytes.
+
+Approval alone has state `approved` and no runs. Start changes the
+state to `active`. It records 2–8 checks, with `due_at` equal to
+`started_at + number * interval_seconds`. Numbering starts at 1.
+The interval is 10–3,600 seconds and the final due time must precede
+the lease expiry by at least ten seconds. Each run also includes
+`state`, `operation_id`, `admitted_at` and `exit_code`. The operation ID
+identifies the runner's ledger `exec`. Event subscribers see the
+feed-specific projection of that ID.
+
+| Run state | Meaning |
+| --- | --- |
+| `pending` | Awaiting the approved window |
+| `running` | Admission committed and the slot is spent |
+| `passed` or `failed` | Verified exit code of zero or 1–255 respectively |
+| `missed` | No admission before the window closed |
+| `cancelled` | No future admission for this run |
+| `blocked` | The required authority or target could no longer be verified |
+| `unconfirmed` | The command may have run and its outcome is uncertain |
+
+Admission closes at the earliest of the next interval, 15 seconds
+after the due time and the original expiry. Missed checks stay skipped.
+An ordinary nonzero exit permits later checks. A series of final results
+or missed windows ends as `completed`. An uncertain outcome or an
+invalidated target blocks the series and cancels later slots.
+Cancellation changes the series to `cancelled` and leaves any already
+admitted check to settle. No operation extends the lease or restarts
+the guest.
+
+On a rejected or missing POST response, read the current schedule.
+Require the same plan and matching original request ID. HTTP 409
+indicates conflicting state. HTTP 503 leaves the outcome uncertain.
+Preserve the journal and never resubmit an uncertain change with
+either the same key or a new one. The enrolled runner can still read
+the receipt after guest deletion. Withdrawal ends that access.
+
 ## Runner event delivery
 
 The optional `events` build adds one private PostgreSQL-backed read.

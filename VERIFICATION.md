@@ -39,6 +39,42 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Recurring checks RC53
+
+The optional [schedule API](API.md#recurring-checks) ran in a disposable
+installation on December 15. The signed fixture uses an isolated ARM64
+Ubuntu 24.04 Firecracker guest. Run `./check schedules` in cells-web
+with the same environment and matching lifecycle fixture as RC52.
+
+- The PostgreSQL tests raced two admissions for the same occurrence.
+  Only one succeeded. They exercised cancelled work, missed windows,
+  stale assignments, a rolled-back admission, restart with an outstanding
+  command, and retention of the original launch charge.
+- The runner saved a start key. A relay dropped the encrypted response.
+  The launcher recovered the plan and key by reading the receipt.
+  After all submitting clients exited, the controller continued
+  independently. The fixture observed the ledger directly. Three checks
+  returned 0, 7 and 0 across a controller restart.
+- Another series retained its first outcome through cancellation and
+  restart. A damaged response after an actual guest write led to an
+  unconfirmed check. The test deliberately rolled back its first
+  settlement transaction. The second write recorded the result without
+  executing the command again. No later check ran in that series.
+- Withdrawing the approval while the controller ran blocked the next
+  check. A stopped guest blocked another series. The guest recorded
+  five admitted commands across the trial. The test checked its boot
+  ID, marker and uptime against the worker's calls, the runner's event
+  history and the PostgreSQL receipts. No command text or test output
+  appeared in the schedule journals, operations, activity or receipts.
+- One launch used one quota slot and its original 300-second lease.
+  The runner verified removal of the disk and unit, then read the last
+  receipt after restart. The fixture checked empty supervisor inventory,
+  zero active ownership and no remaining approval.
+
+This verifies the bounded lab controller. The operator must still
+approve the command and exact target. It confers no recurring access
+to production, secret checks or a new Cell after expiry.
+
 ## Runner event delivery RC52
 
 The disposable check uses the [private page contract](API.md#runner-event-delivery).
