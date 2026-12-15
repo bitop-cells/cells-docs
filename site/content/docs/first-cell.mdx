@@ -5,6 +5,8 @@ description: Ask your agent to launch an isolated Ubuntu Cell, work in it, resum
 
 Ask your agent to launch a Linux machine, leave a file on it and find that file from another chat. Before the lease ends, you’ll delete the Cell and verify that its disk is gone.
 
+If you are setting up your own server, [install Bitop Cells](/docs/operators/installation) and [connect your agent](/docs/operators/hosts#connect-your-agent) first.
+
 This walkthrough uses one free runner slot and a ten-minute lease. It needs no package downloads, project plan or task executor. The prompts use the **compute** tools in your local coding agent. Paste each one as written or say the same thing in your own words.
 
 ## 1. Check access
@@ -33,7 +35,7 @@ Open a new chat in the same project before the lease ends. Replace `CELL_ID` wit
 
 > Find CELL_ID in `list_cells`. Check its live state, generation and expiry with `sandbox_status`. If it is still running, call `download_file` for `marker.txt` using that ID and generation. Show the text. Do not launch another Cell.
 
-You should see `ready` again. The file stays on the Cell across chats for the rest of the lease. On a linked account, <MyWork /> also shows the assignment, its remaining lease and how many of the runner's [quota slots](/docs/my-work#check-quota) are in use. If the machine is missing, [check the runner and original request](/docs/agents/compute#reconnect-and-recover) before doing anything else.
+You should see `ready` again. The file stays on the Cell across chats for the rest of the lease. On a linked account, [My work](/docs/my-work) also shows the assignment, its remaining lease and how many of the runner's [quota slots](/docs/my-work#check-quota) are in use. If the machine is missing, [check the runner and original request](/docs/agents/compute#reconnect-and-recover) before doing anything else.
 
 ## 5. Release the slot
 

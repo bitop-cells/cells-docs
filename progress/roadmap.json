@@ -10,11 +10,11 @@
     ],
     "steps": [
       [
-        "active",
+        "done",
         "Select recent lifecycle events for the exact assignment and owner"
       ],
       [
-        "pending",
+        "active",
         "Read bounded resource measurements for the current running generation"
       ],
       [

@@ -4,6 +4,12 @@ Updated December 15, 2026. The [product direction](DIRECTION.md) explains
 the agent workflow. The [initial proposal](PLAN.md) records the original
 design. This page separates live evidence from work still to do.
 
+To run a cloud on your own hardware, [install the controller](site/content/docs/operators/installation.mdx),
+[register a worker](site/content/docs/operators/hosts.mdx) and connect the
+agent launcher. The public source comes with a tested set of component
+revisions. [Installation checks](VERIFICATION.md#self-hosted-installation-and-walkthrough)
+describe where the disposable test substitutes for physical hardware.
+
 ## First priority — on-demand compute for agents
 
 A local coding agent should be able to request a VM and keep using it

@@ -80,19 +80,34 @@ def check_pins(repo, workflow, expected):
             )
 
 
-def check_deploy_keys(repo, workflow, dependencies):
-    """Check each sibling checkout against its dedicated Actions secret."""
+def check_public_checkouts(repo, workflow, dependencies):
+    """Public sibling builds, including fork builds, need no private keys."""
+    if "secrets." in workflow or "secrets[" in workflow:
+        raise SystemExit(f"{repo}: Verify should require no repository secrets")
     steps = re.split(r"^ +-[ ]+uses: ", workflow, flags=re.MULTILINE)
     for dep in dependencies:
-        key = "CELLS_" + dep.removeprefix("cells-").upper() + "_READ_KEY"
         matches = [s for s in steps if f"repository: bitop-cells/{dep}\n" in s]
         if len(matches) != 1:
             raise SystemExit(f"{repo}: expected one checkout for {dep}")
         lines = [line.strip() for line in matches[0].splitlines()]
-        if ("ssh-key: ${{ secrets." + key + " }}" not in lines
-                or "persist-credentials: false" not in lines
-                or any(line.startswith("token:") for line in lines)):
-            raise SystemExit(f"{repo}: use only {key} without persistence for {dep}")
+        if (not lines[0].startswith("actions/checkout@")
+                or lines.count("persist-credentials: false") != 1
+                or any(line.startswith(("token:", "ssh-key:", "persist-credentials:"))
+                       and line != "persist-credentials: false" for line in lines)):
+            raise SystemExit(f"{repo}: use a public checkout without persistence for {dep}")
+
+
+def source_pins(text):
+    """Keep the documented Bash checkout list complete and unambiguous."""
+    pins = {}
+    for line in text.splitlines(keepends=True):
+        match = re.fullmatch(r"([a-f0-9]{40}) cells-([a-z]+)\n", line)
+        if not match or match[2] in pins:
+            raise SystemExit("sources.lock: expected a full commit and one distinct checkout per line")
+        pins[match[2]] = match[1]
+    if pins.keys() != EDGES.keys():
+        raise SystemExit("sources.lock: include every code repository exactly once")
+    return pins
 
 
 def connection_examples():
@@ -121,10 +136,15 @@ def connection_examples():
 
 
 def architecture(exact=False):
+    sources = source_pins((ROOT / "sources.lock").read_text())
     for project, expected in EDGES.items():
         repo = ROOT.parent / ("cells-" + project)
         if not (repo / "check").is_file():
             raise SystemExit(f"Missing checkout or check entry point: {repo}")
+        if exact:
+            current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            if sources[project] != current:
+                raise SystemExit(f"{repo.name}: expected {sources[project]} from sources.lock, found {current}")
         data = subprocess.check_output(
             [
                 "cargo",
@@ -158,7 +178,7 @@ def architecture(exact=False):
             for dep, folder in allowed.items()
         }
         check_pins(repo.name, workflow, heads)
-        check_deploy_keys(repo.name, workflow, heads)
+        check_public_checkouts(repo.name, workflow, heads)
     print("PASS sibling dependencies and CI pins", flush=True)
 
 
@@ -187,6 +207,7 @@ if __name__ == "__main__":
     if args.affected and scope not in ("fast", "all"):
         parser.error("--affected requires fast or all")
     docs()
+    source_pins((ROOT / "sources.lock").read_text())
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_workspace.py")], check=True)
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_worker_links.py")], check=True)
     subprocess.run(["python3", "-B", str(ROOT / "tests/test_progress_sources.py")], check=True)

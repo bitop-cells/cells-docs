@@ -3,7 +3,9 @@ title: Private deployment
 description: Deploy the private control plane, connect compute runners, verify a release and roll back safely.
 ---
 
-Keep the control plane on a private network. The personal portal is the browser entry point for members. The documentation site is a separate static application and never needs controller credentials.
+For a new fleet, [install the controller](/docs/operators/installation) and [register a worker](/docs/operators/hosts) first. This page covers release verification, upgrades, optional features and rollback.
+
+Keep the control plane on a private network. The optional [personal portal](/docs/operators/identity#install-the-portal) is the browser entry point for members. The documentation site is a separate static application and never needs controller credentials.
 
 ## Assign responsibilities
 
@@ -35,7 +37,7 @@ A valid signature identifies the package. It does not authorize a task or prove 
 
 ## Bring up a private installation
 
-This procedure assumes access to the private pilot release bundles, a trusted signing authority, a private network and a PostgreSQL primary. The public sites contain no installation credentials. For an existing fleet, save the current image digests, configuration and roster before upgrading.
+Build from the public source or use release bundles from a signer you trust. You supply the infrastructure, database and credentials. For an existing fleet, save the current image digests, configuration and roster before upgrading.
 
 1. **Prepare the hosts.** Verify Linux KVM support, architecture, CPU, memory and scratch capacity. Install the signed worker supervisor, link client and matching guest bundle. Keep new workers out of placement until local boot and cleanup checks pass.
 2. **Prepare storage.** Provision a private PostgreSQL ledger and a dedicated controller identity. Back up an existing ledger and [rehearse recovery](/docs/operators/management#rehearse-recovery). Run one active controller writer. A second scheduler can issue conflicting operations.

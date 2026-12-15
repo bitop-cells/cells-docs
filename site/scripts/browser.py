@@ -41,7 +41,7 @@ def serve(route):
 pages = re.findall(r"<loc>([^<]+)</loc>", (out / "sitemap.xml").read_text())
 for route in (
     "first-cell", "agents/apps", "agents/compute", "operators/deployment",
-    "operators/management", "quickstart",
+    "operators/installation", "operators/hosts", "operators/management", "quickstart",
 ):
     assert site + "/docs/" + route in pages, route
 with sync_playwright() as pw:
@@ -58,6 +58,10 @@ with sync_playwright() as pw:
             page.evaluate("document.fonts.ready")
             if url.rstrip("/") == site:
                 expect(page.locator("h1")).to_contain_text("coding agents")
+                expect(page.locator(".start a").first).to_have_attribute(
+                    "href", "/docs/operators/installation")
+                expect(page.locator(".start a").last).to_have_attribute(
+                    "href", "/docs/first-cell")
                 expect(page.locator(".session-example a")).to_have_attribute(
                     "href", "https://cells.bitop.dev/#workflow")
                 expect(page.locator(".session-example code")).to_have_text(
@@ -65,8 +69,11 @@ with sync_playwright() as pw:
                 for item in page.locator(".hub a").all():
                     item.focus()
                     expect(item).to_be_focused()
-            if os.getenv("CAPTURES") and url.rstrip("/") in (site, site + "/docs"):
-                label = "landing" if url.rstrip("/") == site else "guide"
+            if os.getenv("CAPTURES") and url.rstrip("/") in (
+                site, site + "/docs", site + "/docs/operators/installation", site + "/docs/operators/hosts"
+            ):
+                label = {site: "landing", site + "/docs": "guide"}.get(
+                    url.rstrip("/"), url.rstrip("/").split("/")[-1])
                 page.evaluate("window.scrollTo(0, 0)")
                 page.screenshot(path=Path(os.environ["CAPTURES"]) / f"{label}-{width}.png")
             assert page.evaluate(
@@ -75,11 +82,13 @@ with sync_playwright() as pw:
         print(f"PASS {len(pages)} pages at {width}px")
     page.goto(site, wait_until="networkidle")
     for label, path in [
+        ("Install Bitop Cells", "operators/installation"),
+        ("Register a worker", "operators/hosts"),
         ("Launch your first Cell", "first-cell"),
         ("Run an app", "agents/apps"),
         ("Connect private services", "networking"),
         ("Find your machines", "my-work"),
-        ("Deploy Cells", "operators/deployment"),
+        ("Deploy and upgrade", "operators/deployment"),
         ("Manage the fleet", "operators/management"),
     ]:
         expect(page.locator(".tracks a").filter(has_text=label)).to_have_attribute(
@@ -88,7 +97,8 @@ with sync_playwright() as pw:
     page.goto(site + "/docs/first-cell", wait_until="networkidle")
     page.keyboard.press("ControlOrMeta+k")
     dialog = page.get_by_role("dialog")
-    for term in ("Manage the fleet", "Launch your first Cell", "Work in a Cell", "cleanup"):
+    for term in ("Install Bitop Cells", "Register a worker", "Manage the fleet",
+                 "Launch your first Cell", "Work in a Cell", "cleanup"):
         dialog.locator("input").first.fill(term)
         expect(dialog).to_contain_text(re.compile(term, re.I))
     page.keyboard.press("Escape")

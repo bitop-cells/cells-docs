@@ -3,11 +3,17 @@ title: A cloud for your agents
 description: Give your coding agent a Linux machine in your team's private cloud. It can build an app, run a database and come back to the same machine in a new chat.
 ---
 
-Each **Cell** is a microVM with its own kernel, scratch disk and lease. Your agent uses Model Context Protocol (MCP) tools to launch the machine, run commands, move files and start services.
+You host Bitop Cells on your own Linux servers. Each **Cell** is a Firecracker microVM with its own kernel, scratch disk and lease. Your agent uses Model Context Protocol (MCP) tools to launch the machine, run commands, move files and start services.
 
 Close the chat while your application runs. In a new chat, ask the same agent to find the Cell by ID and pick up where you left off. Download the files you want to keep before deleting the Cell or reaching the end of its lease.
 
-**Start with [your first Cell](/docs/first-cell).** It takes one runner slot and a ten-minute lease. Bitop Cells is a private pilot, so an operator has to [connect a compute runner](/docs/operators/deployment#connect-a-compute-runner) for your agent before the tools appear.
+## Start here
+
+1. [Install Bitop Cells](/docs/operators/installation) on your private network. Build from the public source, create your own keys and start one controller.
+2. [Register a worker](/docs/operators/hosts) with KVM. Confirm its capacity and connect your agent through a dedicated runner.
+3. [Launch your first Cell](/docs/first-cell). If someone already set up the runner, start here. You need one free slot and a ten-minute lease.
+
+You can use the agent tools without a web browser. For a personal dashboard, add the [optional portal](/docs/operators/identity#install-the-portal) to your installation.
 
 ## What working in a Cell looks like
 
@@ -55,7 +61,7 @@ Operators install the control plane on their own hosts, sign members in through 
 
 | Goal | Where to start |
 | --- | --- |
-| Set up a private cloud and onboard an agent | [Deployment](/docs/operators/deployment) and [identity](/docs/operators/identity) |
+| Set up a private cloud and onboard an agent | [Installation](/docs/operators/installation) and [worker registration](/docs/operators/hosts) |
 | Investigate an allocation or maintain a host | [Manage the fleet](/docs/operators/management) |
 | Decide what a Cell may reach | [Networking](/docs/networking) |
 

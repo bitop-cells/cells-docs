@@ -1,0 +1,230 @@
+---
+title: Install Bitop Cells
+description: Build a self-hosted controller, prepare PostgreSQL, create your own trust keys and connect your first Linux worker.
+---
+
+You run Cells on hardware you control. This guide brings up one private controller and one Linux worker for a coding agent. You can launch a Cell without Kubernetes, a browser portal or an account with Bitop.
+
+If someone has already connected your agent, go straight to [your first Cell](/docs/first-cell). To add capacity to an existing installation, [register another worker](/docs/operators/hosts#add-another-host).
+
+## Plan a small installation
+
+The **worker** is a physical or virtual Linux host with KVM. A **Cell** is a short-lived Firecracker microVM on that host. A **runner** is the identity your agent uses to request Cells. You can give the first runner a single slot and leave all guest networking disabled.
+
+| Where | What runs there |
+| --- | --- |
+| Offline signing workstation | Enrollment tools and the fleet CA key. Transfer only the necessary bundles to other machines. |
+| Operator workstation | CLI with its own client key. Keep it separate from the agent. |
+| Control plane | One Linux controller with persistent state and a private PostgreSQL 18 primary. |
+| Worker | A dedicated Ubuntu 24.04 x86-64 host with KVM, systemd and an existing trusted operator. |
+| Agent machine | An MCP client and a local `cells-mcp` process with only the runner's credentials. |
+
+This is an early release for trusted operators. The AMD64 supervisor uses noninteractive sudo for VM management. Give it a dedicated host. Keep it away from unrelated workloads and untrusted local accounts.
+
+Use a private network with synchronized clocks. Replace `192.0.2.10` and `db.example.org` below with your controller's private IPv4 address and the name on your database certificate. Restrict each destination at the firewall.
+
+| Destination | Allow only |
+| --- | --- |
+| Controller TCP 7443 | Operator CLI |
+| Controller TCP 7445 | Outbound connections from enrolled workers |
+| Controller TCP 7446 | Agent launchers and the optional portal |
+| PostgreSQL TCP 5432 | Controller |
+
+The three controller ports are examples. Keep them distinct. Workers need no inbound Cells port. The browser never connects to these ports directly.
+
+## Get the source
+
+Start in a new directory on a trusted build machine. Use Bash, Git, Python 3 and Rust with Cargo. The Rust crates depend on [sibling repositories](https://github.com/bitop-cells/cells-docs#project-map). The `sources.lock` file in the documentation repository selects one commit for each component. Inspect that file before continuing. Save the docs commit printed by the first block with your release records.
+
+```bash
+set -euo pipefail
+mkdir bitop-cells
+cd bitop-cells
+git clone https://github.com/bitop-cells/cells-docs.git
+git -C cells-docs rev-parse HEAD
+cat cells-docs/sources.lock
+```
+
+Use the same docs revision on every build machine. For a rebuild, run `git -C cells-docs checkout --detach "$DOCS_COMMIT"` with that saved commit before reading the lock file.
+
+```bash
+set -euo pipefail
+while read -r commit repo; do
+  [[ "$commit" =~ ^[0-9a-f]{40}$ && "$repo" =~ ^cells-[a-z]+$ ]]
+  git clone --no-checkout "https://github.com/bitop-cells/$repo.git" "$repo" </dev/null
+  git -C "$repo" checkout --detach "$commit"
+done < cells-docs/sources.lock
+./cells-docs/check pins
+```
+
+Run the examples from this parent directory. Expect the dependency and CI pin checks to pass. Resolve any mismatch before building. Copy the reviewed source and Python environment prerequisites to the offline signing machine before generating any keys.
+
+Use the Rust toolchain in the repositories' Verify workflows. For Linux builds install a C toolchain, CMake, Perl and `pkg-config`. Use Python 3.11 or newer for the signing tools. On a connected staging machine matching the signer’s OS, CPU and Python version, prepare a wheel directory with `python3 -m pip download --only-binary=:all: -d wheels cryptography==50.0.1`. Review the files and transfer them to the offline signer. There, create a private Python environment.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install --no-index --find-links ./wheels cryptography==50.0.1
+```
+
+Build each binary on its target platform. These commands use the standard features. If you use prebuilt artifacts instead, [verify both signatures](/docs/operators/deployment#verify-signed-packages) before installing them.
+
+```bash
+# On the Linux controller
+(cd cells-controller && cargo build --locked --release --features pg --bin cells-controller)
+
+# On the operator workstation
+(cd cells-cli && cargo build --locked --release --bin cells-ctl)
+
+# On the agent machine
+(cd cells-mcp && cargo build --locked --release --features sandbox --bin cells-mcp)
+```
+
+## Prepare PostgreSQL
+
+Use an empty database for a new installation. The controller creates and updates its own tables and holds a session lock to enforce one writer. Connect directly to the primary. A transaction-pooling proxy can break that lock.
+
+As the database administrator, create a dedicated login and database in `psql`. The prompt keeps the password out of shell history.
+
+```sql
+SET password_encryption = 'scram-sha-256';
+CREATE ROLE cells LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password cells
+CREATE DATABASE cells OWNER cells;
+```
+
+Configure the private PostgreSQL listener with a server certificate whose DNS subject alternative name matches `db.example.org`. Use your own hostname resolving to a reachable private IPv4 address. The controller requires TLS 1.3 and the `X25519MLKEM768` group. Check support before choosing a database image. The example below uses `192.0.2.11` as the database server. Replace it and the certificate paths on your dedicated PostgreSQL 18 instance.
+
+```ini
+listen_addresses = '192.0.2.11'
+port = 5432
+ssl = on
+ssl_cert_file = '/etc/postgresql/tls/server.crt'
+ssl_key_file = '/etc/postgresql/tls/server.key'
+ssl_min_protocol_version = 'TLSv1.3'
+ssl_groups = 'X25519MLKEM768'
+```
+
+Let the database service read its private key and restrict access to that account. Include a `hostssl cells cells 192.0.2.10/32 scram-sha-256` rule for the controller's actual source IP in `pg_hba.conf`. Check rule order and restrict broader access to this database. The `cells` role needs a writable schema in its own database and room for concurrent writer, reader and readiness connections. Verify the settings after starting the server. Back up the ledger and rehearse recovery before accepting work.
+
+On the controller, stage two files in a private directory outside the source tree. Set `DB_FILES` to that directory on the controller.
+
+- `ca.crt` contains the PEM certificate chain that validates PostgreSQL.
+- `password` contains the exact password bytes, without a trailing newline. Use your secret manager. Keep the value out of arguments and environment variables.
+
+## Create your fleet identity
+
+First [prepare the worker and generate its key](/docs/operators/hosts#prepare-the-worker). Return here with the worker's public `host.pub` and the SHA-256 fingerprint you independently verified on its console. The private worker key stays there.
+
+On the signing workstation, set `SOURCE` to the absolute source parent directory from above. Keep the Python environment active. Choose a new private directory for this fleet, outside every checkout. Set `HOST_PUB` to the received file and `HOST_SHA256` to the independently verified 64-character lowercase fingerprint.
+
+```bash
+set -euo pipefail
+umask 077
+[[ "${SOURCE:?}" = /* && "${HOST_PUB:?}" = /* && "${HOST_SHA256:?}" =~ ^[a-f0-9]{64}$ ]]
+mkdir -m 700 "$HOME/cells-authority"
+cd "$HOME/cells-authority"
+DEPLOY="$SOURCE/cells-controller/deploy"
+python3 -B "$DEPLOY/bootstrap.py" trust \
+  --enroll worker-east "$HOST_PUB" "$HOST_SHA256"
+python3 -B "$DEPLOY/roster.py" trust/pins
+```
+
+Run `bootstrap.py` only once, on a new fleet. Keep `trust/ca.key` offline with an encrypted backup. The operator needs `trust/operator.key`. The `trust/pins` directory holds the initial public roster.
+
+In this directory, save the following as `accounts.json`. This example gives one agent a single isolated slot. The member can later see that agent's assignments in the optional portal. Reserve the member name for that person. Neither entry has fleet privileges.
+
+```json
+{
+  "member-demo": {"role": "member", "kind": "user", "quota": 0},
+  "dev-agent": {
+    "role": "runner", "kind": "service", "quota": 1,
+    "compute_owner": "member-demo"
+  }
+}
+```
+
+Create the first set of credentials locally. This command makes no connection to a cluster. Keep the printed worker bundle digest for the [activation step](/docs/operators/hosts#activate-the-link).
+
+```bash
+python3 -B "$DEPLOY/schedule.py" trust/pins trust/ca.key generation-1 \
+  --accounts accounts.json --local
+```
+
+Distribute each entry separately over an authenticated channel. **Never copy the whole generation or authority directory to a server.**
+
+| Send from the signing workstation | Destination |
+| --- | --- |
+| `generation-1/_controller/` only | Controller identity directory |
+| `generation-1/worker-east/` | This worker only. All four files are public pins and certificates. Verify the digest independently. |
+| `generation-1/operator/` and `trust/operator.key` | Trusted operator CLI only |
+| `generation-1/api-dev-agent/` | Private MCP launcher for this runner |
+| `generation-1/api-member-demo/` | Keep private until you configure the portal |
+
+Record the rotation dates and the CA deadline. Review the roster well before the initial 90-day client certificates expire. [Renew the roster](/docs/operators/hosts#renew-or-revoke) while the current pins are still valid. Plan CA replacement early. The schedule builder refuses a CA with 100 days or less remaining.
+
+## Start the controller
+
+On a fresh control-plane host, return to the source parent directory. Set `IDENTITY` to a private staging directory owned by the installer containing just the contents of `_controller`. The invoking shell must be able to enumerate those files before `sudo`. Set `DB_FILES` as described above. Use a dedicated system account. Run the following commands once on a new machine.
+
+```bash
+set -euo pipefail
+[[ "${IDENTITY:?}" = /* && "${DB_FILES:?}" = /* ]]
+test -r "$IDENTITY/key.der"
+sudo useradd --system --user-group --no-create-home \
+  --home-dir /var/lib/bitop-cells-controller --shell /usr/sbin/nologin cells-control
+sudo install -D -m 0755 cells-controller/target/release/cells-controller \
+  /usr/local/libexec/cells-controller
+sudo install -d -m 0750 -o root -g cells-control \
+  /etc/bitop-cells /etc/bitop-cells/identity /etc/bitop-cells/database
+sudo install -m 0640 -o root -g cells-control \
+  "$IDENTITY"/*.der "$IDENTITY"/{accounts.json,rotation.json,fleet} \
+  /etc/bitop-cells/identity/
+sudo install -m 0640 -o root -g cells-control "$DB_FILES"/{ca.crt,password} \
+  /etc/bitop-cells/database/
+```
+
+Save `sites.json` with one entry for each enrolled alias. Use the worker's real architecture. A runner needs an eligible worker with `trust` set to `private`.
+
+```json
+{
+  "worker-east": {
+    "region": "home", "zone": "east", "pool": "general",
+    "arch": "amd64", "trust": "private"
+  }
+}
+```
+
+Save `controller.env` with the three private bind addresses and the verified database name. Leave task grants and network approvals unset.
+
+```ini
+CELLS_LISTEN=192.0.2.10:7443
+CELLS_GATEWAY=192.0.2.10:7445
+CELLS_API=192.0.2.10:7446
+CELLS_PG_HOST=db.example.org
+```
+
+The [systemd service](https://github.com/bitop-cells/cells-controller/blob/main/deploy/self-host/bitop-cells-controller.service) sets the remaining paths and creates `/var/lib/bitop-cells-controller`. Protect and retain this directory across upgrades.
+
+```bash
+sudo install -m 0640 -o root -g cells-control sites.json controller.env /etc/bitop-cells/
+sudo install -m 0644 cells-controller/deploy/self-host/bitop-cells-controller.service \
+  /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now bitop-cells-controller
+for attempt in {1..15}; do
+  if sudo -u cells-control env CELLS_PG_DIR=/etc/bitop-cells/database \
+      CELLS_PG_HOST=db.example.org /usr/local/libexec/cells-controller ready; then
+    break
+  fi
+  test "$attempt" -lt 15
+  sleep 2
+done
+systemctl is-active bitop-cells-controller
+```
+
+Expect `active` and a zero exit code from `ready`. The readiness check reads the assignments table after startup. It checks database access only. The authenticated CLI check below verifies the controller and worker link together. If the service restarts, inspect `journalctl -u bitop-cells-controller` and check the database CA, name, TLS group, role, file permissions and site aliases. Keep certificate checks enabled.
+
+## Finish setup
+
+[Activate the worker link](/docs/operators/hosts#activate-the-link), verify it with the operator CLI, then [connect the agent](/docs/operators/hosts#connect-your-agent). Once the first Cell passes, you can add [browser sign-in](/docs/operators/identity) or follow the [upgrade and deployment guide](/docs/operators/deployment).

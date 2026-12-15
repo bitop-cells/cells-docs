@@ -1,9 +1,11 @@
 # Bitop Cells
 
-Bitop Cells is a private cloud for coding agents. A local agent can launch a
+Bitop Cells is a self-hosted cloud for coding agents. A local agent can launch a
 leased Linux VM, run services, exchange files and reconnect by Cell ID.
 An approved task is a separate workflow for repeatable checks.
 
+- **Run it yourself** with [Install Bitop Cells](https://docs.cells.bitop.dev/docs/operators/installation)
+  and [Register a worker](https://docs.cells.bitop.dev/docs/operators/hosts). You supply the Linux servers, PostgreSQL and keys.
 - **Use a Cell** with the [first launch guide](https://docs.cells.bitop.dev/docs/first-cell)
   and [application walkthrough](https://docs.cells.bitop.dev/docs/agents/apps).
 - **Deploy the platform** with the [control plane](CONTROL-PLANE.md),
@@ -12,15 +14,15 @@ An approved task is a separate workflow for repeatable checks.
   and [verification records](VERIFICATION.md).
 
 The [Fumadocs site](site/README.md) contains the public guides for developers,
-agents and operators. Build and publish from `site/` only. The engineering
-records in the rest of this repository stay private.
+agents and operators. Build and publish from `site/` only. This public repository also contains engineering
+records and test fixtures. They are separate from the site export.
 
 Run the [private progress tracker](progress/README.md) on your laptop for current work, milestones and GitHub checks.
 
 See the [delivery roadmap](ROADMAP.md) and [product direction](DIRECTION.md) for how coding
 agents, people following their work and platform admins use the same system.
 
-Think of the controller as the fleet manager, not the hypervisor. A host agent
+The controller manages placement and the fleet. A host agent
 runs Linux microVMs on KVM. The [compute contract](COMPUTE.md)
 keeps the hypervisor choice out of the Cell request and leaves room for
 containers and other providers later.
@@ -28,13 +30,19 @@ containers and other providers later.
 **Start here: [managed fleet](FLEET.md), [terminals, files and packages](DEVELOPMENT.md),
 [private API](API.md), [enrollment](ENROLLMENT.md).**
 Named Cells use a Rust supervisor on each enrolled host. A [dedicated
-controller](CONTROL-PLANE.md) on Talos schedules them over outbound hybrid
+controller](CONTROL-PLANE.md) schedules them over outbound hybrid
 TLS and records assignments and operations in PostgreSQL 18.
 The legacy Mac scheduler and the offline simulator are separate modes.
 
 **Try the [standalone compute pilot](https://github.com/bitop-cells/cells-cli#standalone-pilot-real-microvm).**
 It boots a Linux microVM on a prepared x86-64 KVM host. The [original release
 plan](PLAN.md) records the early design and demo.
+
+For a reproducible source build, use [sources.lock](sources.lock) at a
+saved documentation revision. The [installation guide](site/content/docs/operators/installation.mdx)
+checks out all seven code repositories at those commits. Check the set
+with `./cells-docs/check pins`. Update the lock alongside any coordinated
+release after verifying each repository on GitHub.
 
 For development, start with the [verification guide](VERIFICATION.md).
 Run `./check all` here for engineering docs and the seven code repositories.
@@ -55,17 +63,16 @@ controller. The offline lease simulator has its own SQLite database.
 | [cells-mcp](https://github.com/bitop-cells/cells-mcp) | On-demand agent compute, project tools, task submission and execution |
 | [cells-web](https://github.com/bitop-cells/cells-web) | Loopback console and authenticated [personal and admin portal](REMOTE.md) |
 | cells-docs | Engineering contracts, experiments and public guides under `site/` |
-| cells-website | Static product site and interactive examples |
+| [cells-website](https://github.com/bitop-cells/cells-website) | Static product site and interactive examples |
 
 ## Try the planner
 
-From an empty parent folder, with Rust, Cargo and authenticated GitHub CLI:
+From an empty parent folder, use Rust, Cargo and Git.
 
 ```sh
-gh repo clone bitop-cells/cells-core
-gh repo clone bitop-cells/cells-controller
-gh repo clone bitop-cells/cells-runtime
-gh repo clone bitop-cells/cells-cli
+for repo in core controller runtime cli; do
+  git clone "https://github.com/bitop-cells/cells-$repo.git"
+done
 (cd cells-core && cargo test --locked)
 (cd cells-controller && cargo test --locked)
 (cd cells-cli && cargo test --locked)

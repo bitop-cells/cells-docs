@@ -62,6 +62,10 @@ body { font-family: 'Inter Variable', sans-serif; }
 .hub header > div p:not(.eyebrow) { color: var(--color-fd-muted-foreground); max-width: 37rem; font-size: clamp(1rem,2vw,1.17rem); line-height: 1.65; }
 .hub header > div a { margin-top: 1.25rem; display:inline-flex; align-items:center; gap:.75rem; background: var(--color-fd-primary); color:var(--color-fd-primary-foreground); font-weight:590; font-size:.94rem; padding:.72rem 1rem; border-radius:.55rem; }
 .hub header > div a:hover { filter:brightness(.92); }
+.hub .start { display:flex; flex-wrap:wrap; gap:.65rem 1.15rem; margin-top:1.25rem; }
+.hub .start a { margin-top:0; }
+.hub .start a + a { padding-inline:0; background:transparent; color:var(--color-fd-primary); }
+.hub .start a + a:hover { text-decoration:underline; }
 .tracks { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.35rem; }
 .tracks a { display:grid; grid-template-columns:auto 1fr auto; gap:.6rem 1rem; align-items:center; padding:clamp(1rem,3vw,1.65rem); border:1px solid var(--color-fd-border); border-radius:.9rem; background:var(--color-fd-card); }
 .tracks svg { color:var(--color-fd-primary); }

@@ -1,13 +1,13 @@
 ---
 title: Work in a Cell
-description: The MCP tools a local coding agent uses to launch, use, resume, stop and delete its own Cells. An opt-in pilot for a dedicated, trusted runner, with optional public HTTPS access or project connections on separately approved runners.
+description: The MCP tools a local coding agent uses to launch, use, resume, stop and delete its own Cells. Connect a trusted runner and choose whether to allow public HTTPS or private project connections.
 ---
 
 This is the reference for on-demand agent compute, the set of MCP tools your agent uses inside its own Cells. Start with [your first Cell](/docs/first-cell) for a guided launch, then come back here for the details.
 
 A typical session has five parts. The agent [launches a Cell](#launch-a-cell) with a lease, [runs commands](#run-commands) and [background jobs](#keep-working-between-calls) in it, [moves files](#transfer-larger-files) in and out, [reconnects by Cell ID](#reconnect-and-recover) whenever a chat ends, and [deletes the Cell](#delete-when-finished) once the results are saved. A runner with a [quota](#quota) above one can hold several Cells at once and [group them by project](#group-cells-by-project). No project plan, digest or task ID is involved.
 
-> **Opt-in pilot.** This mode is not enabled by default and nothing registers it for you. It needs a dedicated, trusted runner identity, a compatible controller and a compatible `cells-mcp` launcher that an operator sets up deliberately. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) or [project connections](#connect-project-members) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. [One-shot task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved, repeatable checks.
+> **Enable compute explicitly.** [Install the controller](/docs/operators/installation), register a worker and [configure the MCP launcher](/docs/operators/hosts#connect-your-agent) with a dedicated runner. Cells are offline unless an operator also approves [public HTTPS access](#public-https-access) or [project connections](#connect-project-members) for the runner. The agent runs its own shell code in the guest, so use it only with an agent you trust to do that. [One-shot task submission](/docs/agents/mcp) is unchanged and remains the supported path for approved, repeatable checks.
 
 When an administrator links the runner to your account, [My work](/docs/my-work#find-a-cell) shows its assigned Cells, quota and recent power and lease readings. Copy the ID and ask the agent to check the machine if its state is unknown.
 
@@ -211,7 +211,7 @@ Omit `command` from `start_process` to keep a Bash shell open. Use `send_process
 
 Programs such as full-screen editors and pagers may need a terminal. Choose a non-interactive mode or supply input from a file. Use `stop_process` to end a stuck process.
 
-The pilot does not yet offer an interactive terminal (PTY). In an isolated Ubuntu Firecracker microVM, an agent resized a terminal, interrupted a foreground command with Ctrl-C and reconnected without repeating input after a lost reply. The shell closed after two idle minutes.
+The standard build does not yet offer an interactive terminal (PTY). In an isolated Ubuntu Firecracker microVM, an agent resized a terminal, interrupted a foreground command with Ctrl-C and reconnected without repeating input after a lost reply. The shell closed after two idle minutes.
 
 If someone wants to inspect the work, ask which file or command result they need and share only that result. [Temporary browser access for a person](/docs/my-work#can-i-open-a-shell-or-inspect-files) is a separate experiment.
 

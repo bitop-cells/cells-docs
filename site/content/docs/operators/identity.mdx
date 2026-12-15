@@ -3,6 +3,8 @@ title: Identity and access
 description: Link a member to a compute runner, separate fleet privileges and revoke access.
 ---
 
+The portal is optional. First [install Bitop Cells](/docs/operators/installation) and [verify the worker](/docs/operators/hosts#verify-the-host). You can use the compute tools without browser sign-in.
+
 The personal portal uses OpenID Connect for browser sign-in. The controller identifies its clients through mutual TLS. Keep each person's portal credential separate from both agent and executor credentials.
 
 ## Configure OpenID Connect
@@ -19,6 +21,52 @@ The portal uses one issuer at a time. If you switch providers, review each subje
 4. Verify the user sees their own history. Try a saved task link under a second test account and confirm the report stays private.
 
 A member owns historical reports even after a grant expires. Never reassign a member principal to a different person. Link a [dedicated compute runner](/docs/operators/deployment#connect-a-compute-runner) to show its assignments and usage. This mapping gives the member read access only. A task submitter needs an active [grant](/docs/operators/deployment#approve-one-plan) to see work scoped to its owner and plan.
+
+## Install the portal
+
+Use the reviewed `cells-web` and `cells-core` revisions from the [source checkout](/docs/operators/installation#get-the-source). Build on the portal host with Rust, Node.js 22.12 or later in the 22 series and npm 11. From `cells-web`, choose a new absolute output directory for the browser files. Only the dedicated portal build belongs here.
+
+```bash
+set -euo pipefail
+dist="$PWD/portal-dist"
+test ! -e "$dist"
+cargo build --locked --release --bin cells-portal
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build -- --mode portal --outDir "$dist"
+test -s "$dist/work.html"
+```
+
+Install `target/release/cells-portal` as `/usr/local/libexec/cells-portal`. Copy the contents of `portal-dist` to `/srv/cells/dist`, readable by a dedicated unprivileged portal account. Keep the executable, configuration and all credentials outside that tree. Mount the OIDC client secret and each member's controller credentials read-only for that account.
+
+Save a private `portal.json` file such as the following. Replace the example origin, issuer, client ID, secret path and subject. The `member-demo` directory in this example holds just the contents of `generation-1/api-member-demo` from the installation guide. The portal reads `key.der`, `cert.der`, `ca.der`, `server.der` and `rotation.json` from that directory.
+
+```json
+{
+  "origin": "https://cells.example.org",
+  "issuer": "https://id.example.org",
+  "client_id": "example-client-id",
+  "client_secret_file": "/run/secrets/cells/client-secret",
+  "dist": "/srv/cells/dist",
+  "listen": "127.0.0.1:7850",
+  "members": [
+    {
+      "sub": "example-immutable-subject",
+      "principal": "member-demo",
+      "dir": "/run/secrets/cells/member-demo"
+    }
+  ]
+}
+```
+
+Run the resulting binary as the portal account. Set `CELLS_API_ADDRESS` to the private controller API IP and port. Use your service manager to keep this process running.
+
+```bash
+CELLS_PORTAL_CONFIG=/etc/bitop-cells/portal.json \
+CELLS_API_ADDRESS=192.0.2.10:7446 \
+  /usr/local/libexec/cells-portal
+```
+
+The server checks each mapping with the controller before listening. From the portal host, check `curl --fail http://127.0.0.1:7850/readyz`. [Route the portal](#route-the-portal) through HTTPS, then visit `/work` at your own origin. Sign in and verify that **Agents** lists `dev-agent` with one slot. This example grants no fleet access. Keep the separate workstation console on loopback.
 
 ## Grant administration
 

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Blocks, Bot, Check, Cpu, Network, PanelsTopLeft, Play, Server, Terminal } from 'lucide-react';
+import { ArrowRight, Blocks, Bot, Check, Cpu, Download, Network, PanelsTopLeft, Play, Server, ServerCog, Terminal } from 'lucide-react';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
 import { site } from '@/lib/site';
@@ -7,6 +7,10 @@ import { site } from '@/lib/site';
 export const metadata = { alternates: { canonical: '/' } };
 
 const tracks = [
+  { title: 'Install Bitop Cells', icon: Download, path: '/docs/operators/installation',
+    summary: 'Build from source, start the controller with PostgreSQL and create your own fleet credentials.' },
+  { title: 'Register a worker', icon: ServerCog, path: '/docs/operators/hosts',
+    summary: 'Prepare a Linux host with KVM, verify its outbound link and connect a coding agent through MCP.' },
   { title: 'Launch your first Cell', icon: Cpu, path: '/docs/first-cell',
     summary: 'Ask your agent to launch Ubuntu, write a file, find it again in a new chat and verify deletion.' },
   { title: 'Run an app', icon: Terminal, path: '/docs/agents/apps',
@@ -15,8 +19,8 @@ const tracks = [
     summary: 'Choose a network profile. Give one Cell temporary access to a port on another with project approval.' },
   { title: 'Find your machines', icon: PanelsTopLeft, path: '/docs/my-work',
     summary: 'See which Cells belong to each agent, check lease time and quota, and inspect private connections.' },
-  { title: 'Deploy Cells', icon: Blocks, path: '/docs/operators/deployment',
-    summary: 'Verify releases, enroll workers and connect a dedicated compute runner to an agent.' },
+  { title: 'Deploy and upgrade', icon: Blocks, path: '/docs/operators/deployment',
+    summary: 'Verify releases, add optional services and roll back a change while preserving the ledger.' },
   { title: 'Manage the fleet', icon: Server, path: '/docs/operators/management',
     summary: 'Check capacity, drain a host and investigate operations that need verification.' },
 ];
@@ -28,9 +32,12 @@ export default function Page() {
         <header>
           <div>
             <p className="eyebrow">Bitop Cells documentation</p>
-            <h1>Cloud compute for <span>coding agents</span></h1>
-            <p>Give your agent a private Linux machine called a Cell. Run an app, move files and return to the same machine across chats for the duration of its lease.</p>
-            <Link href="/docs/first-cell">Launch your first Cell <ArrowRight size={17} aria-hidden /></Link>
+            <h1>Your cloud for <span>coding agents</span></h1>
+            <p>Host Bitop Cells on your own servers. Your agent can launch a private Linux microVM, run an app and return to the same machine in a new chat.</p>
+            <div className="start">
+              <Link href="/docs/operators/installation">Install Bitop Cells <ArrowRight size={17} aria-hidden /></Link>
+              <Link href="/docs/first-cell">Launch your first Cell</Link>
+            </div>
           </div>
           <aside className="session-example" aria-label="Example agent session">
             <p><Bot size={21} aria-hidden /> Example agent session</p>

@@ -7,6 +7,38 @@ and [Lauren Tan's checklist](https://x.com/poteto/status/2130046873268334977)
 inform this approach. Put repeated corrections into shared types, lint checks
 or executable examples. Keep the short project guides for context that needs judgment.
 
+## Self-hosted installation and walkthrough
+
+On December 15, anonymous HTTPS checkouts reproduced all seven code
+commits in the first [source lock](sources.lock). The controller, operator
+CLI, worker link, compute launcher and personal portal built from those
+checkouts on macOS. The public build workflows no longer need sibling
+deploy keys.
+
+The [installation](site/content/docs/operators/installation.mdx) and
+[registration](site/content/docs/operators/hosts.mdx) examples passed
+these isolated checks.
+
+- Ubuntu 24.04 with systemd 255 parsed the three unit templates. A
+  separate unprivileged container generated a worker key and accepted
+  only the matching four-file bundle after offline signing. A wrong
+  digest and a second activation were refused.
+- A disposable PostgreSQL 18 primary used a database owner without
+  superuser privileges. The example account and site maps, local
+  schedule, hybrid TLS worker link and operator profile returned
+  `worker-east` with the expected site and capacity.
+- The demo agent discovered 24 tools. The console showed its one used
+  slot after a signed test OIDC login. A new client read the saved
+  marker, deleted the Cell and verified assignment and quota release.
+  This exercise simulated the worker's VM operations. It did not
+  install the systemd units on a physical KVM host.
+- Chromium rendered all 18 pages in the documentation site
+  at 320, 768 and 1440 pixels, checked keyboard search and followed
+  the installation links. The website passed six widths and reduced
+  motion. The five steps played through at normal speed at 390 and
+  1440 pixels, including the blocked service attempt, private replies,
+  file transfer and two cleanup receipts.
+
 ## Browser terminal and files RC38
 
 The [temporary access protocol](API.md#experimental-browser-access)
@@ -866,7 +898,7 @@ Run these from the directory containing the nine separate checkouts.
 ./cells-docs/check fast --affected controller mcp
 ./cells-docs/check fast      # dependency boundaries and fast checks across code
 ./cells-docs/check all       # full local suite, including PostgreSQL and Chromium
-./cells-docs/check pins     # match workflow pins to local sibling commits
+./cells-docs/check pins     # match sources.lock and workflow pins to local commits
 ./cells-docs/check release  # full code checks, exact pins, both sites and their browser tests
 python3 cells-docs/tests/mutations.py
 ```
@@ -954,27 +986,12 @@ all possible production outcomes.
 ## Hosted checks
 
 Each repository's Verify workflow runs its local entry point on Ubuntu.
-Each consumer has a separate read-only GitHub deploy key for every
-private sibling it checks out. The public key belongs on the dependency.
-Store the private key only in the consumer's Actions secrets. Even when
-two consumers use the same secret name they must use different keys.
-
-| Consumer | Required repository secrets |
-| --- | --- |
-| cells-runtime, cells-controller, cells-mcp, cells-web | `CELLS_CORE_READ_KEY` |
-| cells-agent | `CELLS_CORE_READ_KEY`, `CELLS_RUNTIME_READ_KEY` |
-| cells-cli | `CELLS_CORE_READ_KEY`, `CELLS_RUNTIME_READ_KEY`, `CELLS_CONTROLLER_READ_KEY` |
-
-Keep deploy keys enabled in the organization. Limit workflow edits and
-repository write access to trusted contributors. Checkout pins each
-dependency to a commit and disables credential persistence. Never use
-a fleet credential or a developer's general-purpose token. To rotate a
-key, add a fresh read-only key to the dependency, replace the matching
-secret, verify the consumer's run and then remove the previous key.
-A failure in `Check private sibling access` means a secret was unavailable
-and the test suite did not run. Check the workflow event and the consumer's
-secret names. If checkout itself fails, verify the key pairing and pinned
-commit. Fork pull requests do not receive these credentials.
+Consumers check out each public dependency at a reviewed commit using
+`actions/checkout` with read-only contents permission and credential
+persistence disabled. No deploy key, personal token or fleet identity
+is needed. This lets forks run the same verification. Check the pinned
+commit and path if a checkout fails. Older runs that stopped at the
+private sibling access check never reached the test suite.
 
 When a change requires new sibling code, publish that dependency first,
 then update the consumer's pinned revision and test both together.

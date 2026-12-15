@@ -1,5 +1,7 @@
 # Enrolling a compute host
 
+For a new fleet, [install the controller](site/content/docs/operators/installation.mdx) and [register a worker](site/content/docs/operators/hosts.mdx). Use the local signer and the generic service templates for your own installation.
+
 Hosts only dial out. They need a private route to the worker gateway and
 no inbound management port, Kubernetes access, operator credential or SSH
 key for controller operation. A Tailscale address is not a protocol requirement.

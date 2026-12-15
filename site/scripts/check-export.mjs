@@ -36,6 +36,7 @@ function checkLink(from, href) {
 }
 
 for (const [path, html] of pages) {
+  assert(!html.includes('platform.cells.bitop.dev'), 'Installation-specific sign-in on ' + path);
   const canonical = new URL(path, site).href;
   assert.equal(new URL(html.match(/<link rel="canonical" href="([^"]+)"/)[1]).href, canonical, 'Missing canonical URL ' + path);
   assert(sitemap.includes('<loc>' + canonical + '</loc>'), 'Missing from sitemap ' + path);

@@ -1,10 +1,10 @@
 {
   "pages": [
     "---Start here---",
-    "index", "first-cell",
+    "index", "operators/installation", "operators/hosts", "first-cell",
     "---Work in a Cell---",
     "agents/compute", "agents/apps", "networking", "my-work",
-    "---Run the platform---",
+    "---Operate your cloud---",
     "operators/deployment", "operators/identity", "operators/management",
     "---One-shot approved tasks---",
     "quickstart", "agents/mcp", "agents/projects", "tasks/lifecycle", "tasks/recovery",

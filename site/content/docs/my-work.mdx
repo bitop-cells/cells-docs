@@ -3,7 +3,9 @@ title: My work
 description: See the Cells your agents hold, their power state and remaining lease, how much quota is in use and the results of approved tasks.
 ---
 
-**My work** is your console for the cloud. Open <MyWork /> and sign in with the account your operator linked to Cells. It shows which Cells each of your agents holds, whether they are running, how long each lease has left and how many quota slots are in use.
+Open `/work` on **your own portal** and sign in with the account your operator linked to Cells. If you run the server, you can [install the portal](/docs/operators/identity#install-the-portal) after connecting your first agent.
+
+**My work** is your personal dashboard. It shows which Cells each of your agents holds, whether they are running, how long each lease has left and how many quota slots are in use.
 
 The compute views are read-only. Your agent handles launches, stops and deletions. You can also review [one-shot tasks](#find-a-task) submitted on your behalf, even after an agent's grant expires.
 
@@ -44,9 +46,9 @@ Counts refresh about every 10 seconds while you are viewing **Agents**. If a ref
 
 ## Can I open a shell or inspect files?
 
-In the pilot, **My work** shows the Cell's status. To inspect a result, copy the Cell ID and ask the agent for a specific file or the output of a command. For example, ask it to show the last 20 lines of `/work/build.log` and explain the first error.
+In the standard build, **My work** shows the Cell's status. To inspect a result, copy the Cell ID and ask the agent for a specific file or the output of a command. For example, ask it to show the last 20 lines of `/work/build.log` and explain the first error.
 
-We tested two kinds of temporary access in an isolated Ubuntu Cell. Neither is available in the pilot.
+We tested two kinds of temporary access in an isolated Ubuntu Cell. These features are off in the standard build.
 
 - **Browse files** let the person linked to the agent read the first 32 KiB of a file under `/work`. It could not change files.
 - **Open terminal** also let that person run commands as root inside the Cell. After a lost reply, **Resume** reconnected to the same shell without repeating the last input.
@@ -59,7 +61,7 @@ Today, ask your agent to [check the app inside its Cell](/docs/agents/apps) and 
 
 **App snapshots** is an isolated experiment. In the test workspace, the agent offered one short-lived image to the person linked to its runner. Selecting **View snapshot** in **Cells** loaded a fresh image of the running app. The page had no working links, forms or scripts. The agent could withdraw the offer before delivery.
 
-The pilot does not show this control. As with any screenshot, someone who has already seen an image may have saved a copy.
+The standard build hides this control. As with any screenshot, someone who has already seen an image may have saved a copy.
 
 ## Find a task
 

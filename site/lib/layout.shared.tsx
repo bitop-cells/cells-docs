@@ -9,7 +9,7 @@ export function baseOptions(): BaseLayoutProps {
     },
     links: [
       { text: 'Website', url: site.product, external: true },
-      { text: 'Open workspace', url: site.work, external: true },
+      { text: 'GitHub', url: site.source, external: true },
     ],
   };
 }

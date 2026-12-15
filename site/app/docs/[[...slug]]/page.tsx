@@ -3,7 +3,6 @@ import components, { createRelativeLink } from 'fumadocs-ui/mdx';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { source } from '@/lib/source';
-import { site } from '@/lib/site';
 
 type Props = PageProps<'/docs/[[...slug]]'>;
 
@@ -24,7 +23,6 @@ export default async function Page(props: Props) {
         <Body components={{
           ...components,
           a: createRelativeLink(source, page),
-          MyWork: () => <a href={site.work}>My work</a>,
         }} />
       </DocsBody>
     </DocsPage>
