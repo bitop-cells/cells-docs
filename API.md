@@ -397,7 +397,7 @@ directory. A controller operation ID identifies only one request.
 
 ## Agent placement preview
 
-`POST /v1/placements/preview` accepts only a size class, image and lease in
+Standard `POST /v1/placements/preview` requests take a size class, image and lease in
 seconds. Omit the Idempotency-Key header. The tool takes no name, network,
 identity, site, host or inventory. It uses network none and private sites.
 The local [MCP server](https://github.com/bitop-cells/cells-mcp) additionally
@@ -412,6 +412,17 @@ Use busybox or ubuntu (24.04). The input accepts predefined classes and
 specifications beyond runner policy. Runner policy permits nano or micro
 and up to 3600 seconds. An out-of-policy request returns a structured
 decision such as `{"decision":"blocked","reasons":["runner_policy"]}`.
+
+Ordinary previews inspect private AMD64 sites. In the disposable
+`templates` build a dedicated service runner can include `arch`, either
+`amd64` or `arm64`, with `nano` or `micro`. This restricts inspection to
+that architecture. The standard build rejects this field. The launcher
+checks the reviewed catalog locally. No template file, name or digest
+is sent to the controller.
+
+```json
+{"class":"nano","image":"ubuntu","ttl":300,"arch":"arm64"}
+```
 
 - `fits` means at least one observed private host can accept the request.
   The reasons list is empty. No capacity, quota or name is reserved.

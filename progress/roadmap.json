@@ -1,35 +1,34 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC43",
-    "title": "Reusable launch templates",
-    "summary": "Let agents choose a named, reviewed configuration for an isolated Cell. Check the architecture and resources before launch and keep the existing runner, quota and cleanup controls.",
+    "release": "RC44",
+    "title": "Private dependency caching",
+    "summary": "Reuse a reviewed dependency across fresh Cells. Keep bytes private to the approved runner, check every digest and limit how much data is retained and for how long.",
     "repos": [
       "cells-mcp",
-      "cells-controller",
       "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
         "active",
-        "Define a versioned template and bind it to a dedicated runner"
+        "Bind each approved dependency to one authenticated runner and an exact digest"
       ],
       [
         "pending",
-        "Show the exact configuration and preview placement without allocating"
+        "Bound storage, verify every read and reject stale or corrupted entries"
       ],
       [
         "pending",
-        "Launch through the existing Cell path with fresh quota and placement checks"
+        "Transfer a verified dependency between two isolated Cells through the launcher"
       ],
       [
         "pending",
-        "Reject changes and recover an uncertain launch without replay"
+        "Deny discovery, replacement and recovery across runners"
       ],
       [
         "pending",
-        "Prove fresh work disks, verified deletion and quota recovery on Firecracker"
+        "Prove expiry, removal, clean disks and quota recovery in the disposable stack"
       ]
     ]
   },
@@ -76,6 +75,39 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC43",
+      "title": "Reusable launch templates",
+      "summary": "Two launches used the same pinned settings and started with independent disks. After a lost reply and controller restart, a fresh launcher recovered the original Cell by request ID. Three ARM64 Firecracker boots, both deletions and quota recovery passed in isolation.",
+      "repos": [
+        "cells-mcp",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define a versioned template and bind it to a dedicated runner"
+        ],
+        [
+          "done",
+          "Show the exact configuration and preview placement without allocating"
+        ],
+        [
+          "done",
+          "Launch through the existing Cell path with fresh quota and placement checks"
+        ],
+        [
+          "done",
+          "Reject changes and recover an uncertain launch without replay"
+        ],
+        [
+          "done",
+          "Prove fresh work disks, verified deletion and quota recovery on Firecracker"
+        ]
+      ]
+    },
     {
       "release": "RC42",
       "title": "Reproducible development images",
@@ -508,9 +540,9 @@
     [
       "Reusable environments",
       "In progress",
-      "Directory and Git import work today. The lab verified a reproducible offline development image and clean, independent work disks.",
-      "Reuse a reviewed launch configuration. Check that quota, isolation and placement still apply, then reconcile a lost launch reply.",
-      "RC22, RC42, RC43",
+      "Import a project into a Cell. An offline development image and pinned launch templates have also passed isolated Firecracker tests.",
+      "Cache approved dependencies within a runner's trust boundary, then attach persistent volumes and verify snapshots and clones.",
+      "RC22, RC42, RC43, RC44",
       [
         [
           "done",
@@ -523,13 +555,14 @@
           "RC42"
         ],
         [
-          "active",
+          "done",
           "Launch reusable environment templates",
           "RC43"
         ],
         [
-          "pending",
-          "Cache dependencies with tenant isolation"
+          "active",
+          "Cache dependencies with tenant isolation",
+          "RC44"
         ],
         [
           "pending",

@@ -39,6 +39,43 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Reusable launch templates RC43
+
+On December 15, the [template fixture](https://github.com/bitop-cells/cells-web#verify-reusable-launch-templates)
+ran with a disposable PostgreSQL ledger, the controller, the encrypted
+worker link and the ordinary ARM64 Ubuntu lifecycle image. The launcher
+read a [versioned catalog](https://github.com/bitop-cells/cells-mcp#test-a-reusable-launch-template)
+from a trusted directory. The digest covered the exact catalog bytes.
+The three additional tools required both a configured catalog and a
+dedicated runner. The standard multi-Cell set remained at 24 tools.
+
+1. The runner reviewed the image, architecture, size, lease and isolated
+   network. With one private ARM64 site available, the ARM64 template
+   fit and the AMD64 template did not. A direct private API request
+   with an explicit architecture required a dedicated service runner.
+   The standard controller rejected the field. Replacing the file or supplying
+   overrides failed before a reservation or launch journal entry.
+2. The test transport withheld a successful launch result from the MCP
+   client. The controller restarted. A second launcher with an empty
+   journal recovered the only assignment using the original request ID.
+   A different runner could neither see the Cell nor read its status,
+   execute a command, stop it or delete it. Both launch tools refused
+   duplicates, including after deletion from separate fresh journals.
+3. The first Cell used one vCPU, 512 MiB of memory and 1 GiB of scratch.
+   Stopping it kept the only quota slot occupied. The kernel boot ID
+   changed at restart. The next boot retained
+   the random file, Cell ID and original lease. Deletion freed the slot.
+4. The same template with a fresh request ID created a different Cell
+   with no marker file. In total the worker ran exactly two launches.
+   After each deletion the supervisor was empty, the disk and unit had
+   removal receipts and no assignment or active reservation remained.
+
+The three guest boots ran under nested Firecracker. The guest checked
+ARM64 and loopback-only networking. The fixture supplied capacity reports
+and simulated the systemd unit manager. It exercised a lost client result
+after controller success. It did not test recovery of an unconfirmed
+worker launch. No pilot runner or deployment enabled templates.
+
 ## Reproducible development images RC42
 
 On December 15, four independent runs of the

@@ -19,8 +19,9 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks and nine
 Human access checks have passed. Some features remain available only in
-the lab. Reusable environments now covers project import and a verified
-offline development image. Reusable launch templates come next.
+the lab. Three of the six Reusable environments checks have passed.
+They cover project import, an offline development image and reusable
+launch templates. Runner-specific dependency caching comes next.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -169,11 +170,20 @@ nor the build cache. Standard installations still offer Ubuntu and BusyBox.
 
 ### Reusable launch templates RC43
 
-Give a self-hosted team a reusable, reviewable description of an isolated
-Cell. Show the agent the image, architecture, resources, lease and network
-before launch. Refuse a changed template or an unavailable placement.
-Check quota again at launch. Prove that two launches start independently
-and that a lost reply can be reconciled without creating a third Cell.
+In the [template test](VERIFICATION.md#reusable-launch-templates-rc43)
+a runner reviewed the image, architecture, resources, lease and network
+before launch. A changed catalog or unavailable architecture blocked
+launch. A new launcher recovered a lost result by request ID. Two
+successful launches got independent disks and both released quota.
+Standard installations still take explicit launch settings.
+
+### Private dependency caching RC44
+
+Let a dedicated runner reuse an approved dependency in a new Cell after
+deleting the first one. Verify exact bytes and enforce a storage limit,
+expiry and removal. Prove that a different runner cannot discover, replace
+or restore another runner's copy, even with the same dependency name.
+Keep the cache outside the guest disk and off by default.
 
 ### Cross-worker networking RC29
 
@@ -458,8 +468,8 @@ permissions and disposable Cells. Their test routes have been removed.
 6. **Artifacts.** Connect [private object storage](REMOTE.md) with scoped
    credentials, encryption, digest verification, owner-only downloads,
    retention and quotas. Test access after expiry and from another account.
-7. **Workspaces.** Build on the RC42 lab result with reusable templates
-   and isolated caches. An image catalog for managed workers remains open.
+7. **Workspaces.** Build on the RC42 image and RC43 templates with private
+   dependency caches. An image catalog for managed workers remains open.
 8. **My work.** RC14 groups runs by project and attention level. RC18 adds
    [cross-page history search](VERIFICATION.md#cross-page-history-search)
    across up to 2,000 recent summaries. RC23 adds the agent map and Cell list.

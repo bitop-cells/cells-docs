@@ -48,6 +48,16 @@ if command -v go >/dev/null; then go version; else echo "Go is missing"; fi
 
 **Development image experiment.** A disposable ARM64 Ubuntu Cell with Go preinstalled built and tested a program offline. The same program ran after a restart. The standard launcher has no development image option.
 
+### Reuse a launch configuration
+
+To give each run a clean workspace, save the settings you use often in your project instructions. For example, ask your agent for the following.
+
+> Start a fresh Ubuntu nano Cell on ARM64 with isolated networking and a five-minute lease. Check its architecture and available space before copying the project. Save the Cell ID and request ID.
+
+Each launch needs a new request ID. To keep the files from a previous session, [reconnect to that Cell](#reconnect-and-recover) while its lease is valid.
+
+**Experimental templates.** In a disposable installation, an operator pinned a named set of settings to one runner. The agent could review the settings and check placement before launching. Each launch got a separate disk. The standard launcher has no template catalog.
+
 ### Isolation
 
 Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.
