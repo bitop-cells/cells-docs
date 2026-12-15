@@ -39,6 +39,46 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Agent snapshots and clones RC46
+
+On December 15, the [isolated snapshot test](https://github.com/bitop-cells/cells-web#verify-agent-snapshots-and-clones)
+used the local MCP launcher, a PostgreSQL primary, the controller, an
+authenticated worker link and real ARM64 Firecracker guests. The outer
+test host ran in RAM with a 4 GiB filesystem. The test verified both
+signatures and four base boot assets. Placement reports and a local
+process supervisor stood in for a fleet scheduler and systemd.
+
+1. A dedicated runner wrote a 294,912-byte binary file and a marker on
+   scratch, and a different marker on a separate 64 MiB volume. A save
+   failed while the volume was attached. After a clean stop and detach,
+   the runner saved the entire 1 GiB scratch disk. A second runner for
+   the same member could neither inspect the image nor launch a copy.
+2. A stopped source still consumed the runner's one slot. After verified
+   deletion, changing one byte of the image prevented launch. The fixture
+   restored that byte, then refused the first boot of a freshly copied
+   disk. It verified immediate rollback before any later reconciliation.
+   A Linux unit test also expired the image between publication and boot
+   and confirmed that a normal start could not revive the allocation.
+3. Two consecutive clones started at generation 1 with new IDs, five-minute
+   leases and the saved bytes. The first rewrote every block of the test
+   file. The second still matched the original hashes and file modes.
+   The volume marker appeared only after a separate attachment and restart.
+4. The fixture withheld successful save, launch and deletion replies
+   from the launcher. After each controller restart a fresh client recovered
+   the result without repeating the write. Two later saves raced for one
+   revision. Exactly one succeeded. The four stored change receipts and
+   both clone records still matched the original operations after deletion.
+5. The test verified three released allocations, empty inventory, removal
+   of the saved image and reserved volume, and restored free space. The
+   separate volume regression passed again, including real lease expiry
+   and quarantine after an interrupted guest.
+
+These tests assume a trusted guest shutdown signal and a disposable
+worker. They cover a lost client reply after controller confirmation.
+A lost worker acknowledgement still requires [operator reconciliation](https://github.com/bitop-cells/cells-controller#reconcile-a-snapshot-in-the-disposable-stack).
+The standard installation has no agent snapshot tools. The test provides
+no evidence of recovery from an outer host failure.
+
 ## Persistent volumes RC45
 
 On December 15 the [volume fixture](https://github.com/bitop-cells/cells-web#verify-a-persistent-volume)

@@ -84,6 +84,17 @@ In a standard installation, [download the files you need](#transfer-larger-files
 
 If a reply is lost, keep the journal and call `cell_volume`. Confirm the change only when the same disk has your `last_request_id`, exactly one higher revision, `clean: true` and the expected `attached_to` value. For detach, expect null. If any field differs, pause changes and ask the operator to reconcile. Never retry an uncertain change with a new ID.
 
+### Start independent copies of a workspace
+
+The [snapshot lab](https://github.com/bitop-cells/cells-web#verify-agent-snapshots-and-clones) lets one runner save a stopped Cell and try different changes in fresh copies. The standard launcher omits these four tools. Use only nonsecret test data. The copy includes the whole scratch disk, including the writable OS and potentially deleted files.
+
+1. Launch Ubuntu with `arch: "arm64"`, `class: "nano"` and `network: "isolated"`. Finish writes, stop the Cell cleanly and detach any volume. Use `sandbox_status` to check the generation and lease.
+2. Call `cell_snapshot` without arguments. If `source` is null, call `save_cell_snapshot` with the returned `snapshot_id` and `revision` plus the stopped `cell_id` and `generation`. Before each change, save a fresh 32-character lowercase hexadecimal `request_id`.
+3. Read `cell_snapshot` again. Verify the source, digest and expiry. Call `launch_cell_snapshot` with that snapshot ID, the new revision and a fresh request ID. Each copy starts with a new Cell ID and a five-minute lease. Changes in one copy stay there. With a one-Cell quota, verify the save and delete the original before launching a copy.
+4. Delete each Cell when finished. Call `delete_cell_snapshot` separately with the reviewed snapshot ID, revision and a new request ID. The 30-minute launch window can close while the saved image still occupies disk space.
+
+**If the launcher loses a reply**, keep the journal. For save or delete, read `cell_snapshot`. Require the same ID, exactly the next revision, your original `last_request_id` and the intended source or an empty slot. For launch, call `list_cells` with your original launch `request_id`, then `sandbox_status`. A later revision or empty list leaves the result uncertain. Stop and ask the operator to [check the ledger](https://github.com/bitop-cells/cells-controller#reconcile-a-snapshot-in-the-disposable-stack). Never retry an uncertain operation, even with another ID.
+
 ### Isolation
 
 Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.

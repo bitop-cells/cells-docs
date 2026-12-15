@@ -17,12 +17,10 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-All eight Interactive compute checks, nine Connectivity checks and nine
-Human access checks have passed. Some features remain available only in
-the lab. Five of the six Reusable environments checks have passed.
-They cover project import, an offline development image, reusable
-launch templates, private dependency caching and persistent volumes.
-Agent snapshots and clones come next.
+All eight Interactive compute checks, nine Connectivity checks, nine
+Human access checks and six Reusable environments checks have passed.
+Some features remain available only in the lab. The next milestone is
+a shared resource budget across dedicated runners on the same team.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -197,10 +195,21 @@ The standard installation does not expose volume tools.
 
 ### Agent snapshots and clones RC46
 
-Let a dedicated runner save a stopped Cell's scratch disk and create a
-fresh Cell from that copy. Verify ownership, isolation, capacity, a new
-lease, independent writes and recovery after lost replies. Preserve
-private volumes separately and verify removal of all test data.
+In the [snapshot test](VERIFICATION.md#agent-snapshots-and-clones-rc46),
+two new Ubuntu Cells started from the same saved scratch disk after
+the source was deleted. Changes in the first stayed out of the second.
+Both launches traced back to the original save. A separately attached
+volume retained its own marker. The test recovered three lost client
+replies without replaying a change and released all test storage.
+Snapshot tools remain disabled in standard installations.
+
+### Shared team budgets RC47
+
+Let an operator cap the resources a team can hold across its dedicated
+runners. Preserve each runner's own quota and access boundaries. Race
+two launches for the last available capacity and verify that a restart,
+uncertain dispatch or stopped Cell cannot create a free slot. Check
+that verified release restores capacity and other teams remain independent.
 
 ### Cross-worker networking RC29
 

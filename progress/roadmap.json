@@ -1,37 +1,34 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC46",
-    "title": "Agent snapshots and clones",
-    "summary": "Save a stopped Cell's scratch disk and use it to launch independent copies on the same private worker.",
+    "release": "RC47",
+    "title": "Shared team budgets",
+    "summary": "Limit how many Cells a team can hold across dedicated runners while keeping ownership and individual quotas separate.",
     "repos": [
-      "cells-core",
-      "cells-runtime",
       "cells-controller",
-      "cells-mcp",
       "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
         "active",
-        "Limit snapshots to an owned, stopped and isolated Ubuntu Cell"
+        "Bind a shared allocation limit to an explicit set of dedicated runners"
       ],
       [
         "pending",
-        "Keep a verified snapshot after the original Cell is deleted"
+        "Enforce the team and runner limits together at launch admission"
       ],
       [
         "pending",
-        "Launch independent clones with fresh IDs, leases and quota checks"
+        "Keep stopped, pending and uncertain allocations charged across restarts"
       ],
       [
         "pending",
-        "Recover lost replies without duplicate copies and reject unauthorized access"
+        "Race launches for the final slot and verify unrelated teams stay independent"
       ],
       [
         "pending",
-        "Verify independent files, snapshot deletion and full capacity recovery in real guests"
+        "Prove denial, recovery and verified release in the isolated stack"
       ]
     ]
   },
@@ -78,6 +75,41 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC46",
+      "title": "Agent snapshots and clones",
+      "summary": "Two Ubuntu clones recovered the source files after its deletion. The first clone's writes stayed private. Both launches traced back to the original save. Lost replies, a refused boot, competing saves and complete teardown passed in the ARM64 lab.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Limit snapshots to an owned, stopped and isolated Ubuntu Cell"
+        ],
+        [
+          "done",
+          "Keep a verified snapshot after the original Cell is deleted"
+        ],
+        [
+          "done",
+          "Launch independent clones with fresh IDs, leases and quota checks"
+        ],
+        [
+          "done",
+          "Recover lost replies without duplicate copies and reject unauthorized access"
+        ],
+        [
+          "done",
+          "Verify independent files, snapshot deletion and full capacity recovery in real guests"
+        ]
+      ]
+    },
     {
       "release": "RC45",
       "title": "Persistent volumes",
@@ -609,9 +641,9 @@
     ],
     [
       "Reusable environments",
-      "In progress",
-      "Project import is available. Development images, launch templates, dependency caching and a separate data volume passed isolated Firecracker tests.",
-      "Verify snapshots and clones for compute agents.",
+      "Verified in lab",
+      "Project import is available. The lab verified development images, templates, dependency caching, persistent volumes and independent clones.",
+      "Standard installations still use disposable scratch and explicit file transfers.",
       "RC22, RC42, RC43, RC44, RC45, RC46",
       [
         [
@@ -640,7 +672,7 @@
           "RC45"
         ],
         [
-          "active",
+          "done",
           "Expose snapshots and clones to compute agents",
           "RC46"
         ]
@@ -648,10 +680,10 @@
     ],
     [
       "Teams and agents",
-      "Partial",
+      "In progress",
       "Existing runner quotas, explicit ownership and project membership limit access.",
-      "Add team budgets, scoped secrets, project credentials and explicit agent handoff.",
-      "",
+      "Enforce a shared team budget across runners.",
+      "RC23, RC25, RC47",
       [
         [
           "done",
@@ -669,8 +701,9 @@
           "RC25"
         ],
         [
-          "pending",
-          "Enforce team budgets"
+          "active",
+          "Enforce team budgets",
+          "RC47"
         ],
         [
           "pending",

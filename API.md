@@ -648,6 +648,70 @@ Cell removes scratch and releases the attachment after verified VM
 absence. The separate disk remains allocated. An unconfirmed deletion
 keeps the Cell quota charged pending independent cleanup verification.
 
+## Experimental agent snapshots and clones
+
+The [snapshot lab](https://github.com/bitop-cells/cells-web#verify-agent-snapshots-and-clones)
+reserves one scratch image for one dedicated runner, linked member and
+enrolled private ARM64 worker. Only the configured runner can call these
+routes. Another runner for the same member has no access. Standard builds
+omit the routes. Keep sensitive material off the entire disk.
+
+`GET /v1/compute/snapshot` takes no body or request key. A new reservation
+returns an empty slot.
+
+```json
+{
+  "snapshot_id": "s-66666666666666666666666666666666",
+  "revision": 1,
+  "source": null,
+  "last_request_id": null
+}
+```
+
+Every POST takes a fresh `Idempotency-Key` of 32 lowercase hex digits.
+Send `POST /v1/compute/snapshot/save` once for a stopped, unexpired,
+isolated nano Ubuntu Cell with a verified clean halt. Detach any volume
+first. Use the source Cell's exact generation and original lease deadline.
+
+```json
+{
+  "snapshot_id": "s-66666666666666666666666666666666",
+  "revision": 1,
+  "cell_id": "c-55555555555555555555555555555555",
+  "generation": 2,
+  "expires_at": 1900000000
+}
+```
+
+A successful save returns `request_id` and the updated `snapshot`. It
+advances the revision by one. The `source` records `cell_id`, `generation`,
+`sha256`, `size_mib`, `created_at` and `expires_at`. The copy is 1024 MiB.
+Its 1,800-second launch window starts when the image is created. Deleting
+the source leaves that image in place.
+
+Use only the reviewed ID and revision for `POST /v1/compute/snapshot/launch`
+or `POST /v1/compute/snapshot/delete`.
+
+```json
+{"snapshot_id": "s-66666666666666666666666666666666", "revision": 2}
+```
+
+A launch consumes one ordinary runner allocation and leaves the snapshot
+unchanged. The result is a new running ARM64 Ubuntu 24.04 Cell with
+`network` set to `none`, one vCPU, 512 MiB RAM, its own 1 GiB disk,
+generation 1 and a 300-second lease. The launch response includes
+`request_id`, `snapshot_id`, `revision` and `sha256`. HTTP 429 means
+the runner is paused or out of capacity. A delete advances the revision
+and returns `request_id` and the new `snapshot` with `source: null`.
+Expiry blocks new launches. Explicit deletion releases snapshot space.
+
+After an uncertain response stop issuing mutations. For save and delete,
+check the original key in `last_request_id`, the exact successor revision
+and the expected source or empty slot. For launch, check the full request
+key against runner inventory. An empty result cannot prove failure. Keep
+the journal and [check the operation and its receipt](https://github.com/bitop-cells/cells-controller#reconcile-a-snapshot-in-the-disposable-stack)
+before proceeding. Never replay an uncertain operation.
+
 ## Experimental browser access
 
 The isolated `member` build lets a linked runner grant one OIDC login
