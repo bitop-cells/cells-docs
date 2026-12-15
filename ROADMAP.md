@@ -47,10 +47,19 @@ and humans across four stages:
   and metrics, compose Projects and manage personal Storage, Templates
   and self-service AI Agents with MCP/SDK/CLI setup snippets.
 - **Stage 11 — Easy install & WireGuard multi-region fleet (RC74–RC77):**
-  Add k3s/Tailscale-style `cells-ctl init` and `cells-ctl join` with
+  Add k3s/Tailscale-style `cells init` and `cells join` with
   Admin Console host approval, WireGuard L3 node mesh and direct
   host-to-host project routing across regions, S3/RustFS portable
   snapshots and live Cloud Platform rollout.
+- **Stage 12 — Long-running services & Gateway ingress (RC78–RC81):**
+  Add indefinite long-running service mode with auto-restart and reboot
+  recovery, shared multi-Cell RWX volumes across project services,
+  Kubernetes-Gateway-style reverse-proxy HTTPS ingress routes with TLS
+  and Portal OIDC/team/mTLS auth, custom TCP/UDP egress, project VPN
+  gateway Cells, optional GPU/iGPU passthrough and multi-service stack
+  acceptance.
+
+All 12 stages (76/76 milestones) have passed engineering verification.
 
 ### Interactive terminal RC35
 

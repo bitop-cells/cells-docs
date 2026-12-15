@@ -7,6 +7,48 @@ You run Cells on hardware you control. This guide brings up one private controll
 
 If someone has already connected your agent, go straight to [your first Cell](/docs/first-cell). To add capacity to an existing installation, [register another worker](/docs/operators/hosts#add-another-host).
 
+## Quickstart (single-command bootstrap & host join)
+
+For most self-hosted homelab or cloud deployments, use `cells init` and `cells join` to generate hardened configuration bundles, HMAC-signed short-lived worker join tokens, and systemd or Kubernetes manifests automatically:
+
+<Steps>
+<Step>
+### Initialize the control plane (`cells init`)
+
+Run `cells init` to produce `bootstrap.json`, PostgreSQL TLS 1.3 SQL, a short-lived `join-token.json`, and `systemd/` (or `--mode k8s`) unit files with strict `0700`/`0600` permissions:
+
+```bash
+cells init \
+  --output /etc/bitop-cells/bootstrap \
+  --domain cells.example.org \
+  --region homelab \
+  --pool coders \
+  --mode systemd
+```
+
+Pass `--mode k8s` to generate Helm-style `values.yaml` and hardened Kubernetes manifests instead. Save the printed `cells join` command.
+</Step>
+
+<Step>
+### Join any worker host (`cells join`)
+
+On each Linux worker host (homelab, VPS, or cloud node), run the printed `cells join` command. It automatically checks `/dev/kvm`, `firecracker`, `containerd`, `runc`, cgroup v2, and disk headroom, and writes `worker.json` + `systemd/cells-worker.service`:
+
+```bash
+cells join \
+  --server https://cells.example.org \
+  --token "$JOIN_TOKEN" \
+  --region homelab \
+  --pool coders \
+  --output /etc/bitop-cells/worker
+```
+
+Approve the pending host in **Admin Console → Hosts** (or via `POST /v1/admin/hosts/<host>/approve`) to bring it online.
+</Step>
+</Steps>
+
+For fully air-gapped offline CA workflows or manual step-by-step installation, follow the detailed reference below.
+
 ## Plan a small installation
 
 The **worker** is a physical or virtual Linux host with KVM. A **Cell** is a short-lived Firecracker microVM on that host. A **runner** is the identity your agent uses to request Cells. You can give the first runner a single slot and leave all guest networking disabled.
