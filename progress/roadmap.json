@@ -1,38 +1,34 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC41",
-    "title": "Policy, quota and audit controls",
-    "summary": "Let a self-hosting administrator inspect runner policy, review a quota change and trace its outcome. Test in isolation with the existing pilot unchanged.",
+    "release": "RC42",
+    "title": "Reproducible development images",
+    "summary": "Start with one pinned Ubuntu development image for a disposable ARM64 Cell. Keep the standard Ubuntu image and launch contract unchanged.",
     "repos": [
-      "cells-controller",
+      "cells-runtime",
       "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
         "active",
-        "Map administrator authority, policy and existing reservations"
+        "Define the base image, development tools and pinned inputs"
       ],
       [
         "pending",
-        "Show current runner limits and the policy that governs them"
+        "Build the image offline from reviewed inputs"
       ],
       [
         "pending",
-        "Review and confirm a bounded quota change"
+        "Compare independent clean builds and reject altered inputs"
       ],
       [
         "pending",
-        "Protect reservations and reject conflicting or stale changes"
+        "Run a development workload inside an isolated Firecracker Cell"
       ],
       [
         "pending",
-        "Trace confirmed changes and rollback in the audit history"
-      ],
-      [
-        "pending",
-        "Verify role boundaries and recovery on a disposable installation"
+        "Verify cleanup and document how to reproduce the result"
       ]
     ]
   },
@@ -79,6 +75,43 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC41",
+      "title": "Policy, quota and audit controls",
+      "summary": "An administrator paused a runner, reviewed the audit history and restored its original limit. The pause survived controller restart. A real Ubuntu guest retained its file and lease across two boots. Verified deletion freed the slot, and the pause still blocked launches. Standard installations use the configured quota.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Map administrator authority, policy and existing reservations"
+        ],
+        [
+          "done",
+          "Show current runner limits and the policy that governs them"
+        ],
+        [
+          "done",
+          "Review and confirm a bounded quota change"
+        ],
+        [
+          "done",
+          "Protect reservations and reject conflicting or stale changes"
+        ],
+        [
+          "done",
+          "Trace confirmed changes and rollback in the audit history"
+        ],
+        [
+          "done",
+          "Verify role boundaries and recovery on a disposable installation"
+        ]
+      ]
+    },
     {
       "release": "RC40",
       "title": "Member lifecycle controls",
@@ -387,9 +420,9 @@
     ],
     [
       "Human access",
-      "In progress",
-      "The pilot shows linked Cells, lease, power, quota and project streams. The lab also verifies terminals, files, snapshots, operation history, resource use and one-use lifecycle approvals.",
-      "Review runner policy, change a quota safely and trace the result in a disposable installation.",
+      "Verified in lab",
+      "The pilot shows assigned Cells, leases, power, quotas and project streams. The lab also verified member access, snapshots, activity, lifecycle confirmations and administrator policy controls.",
+      "Keep experimental permissions off until a reviewed deployment and recovery plan is in place.",
       "RC23, RC31, RC34, RC37–41",
       [
         [
@@ -433,7 +466,7 @@
           "RC40"
         ],
         [
-          "active",
+          "done",
           "Manage policies, quotas and audit history",
           "RC41"
         ]
@@ -441,10 +474,10 @@
     ],
     [
       "Reusable environments",
-      "Partial",
+      "In progress",
       "File transfers, Git snapshots and restart within a lease provide a starting point.",
-      "Build reproducible development images, templates, isolated caches, persistent volumes, snapshots and clones.",
-      "",
+      "Build the same development image twice, check its provenance and boot it offline before starting environment templates.",
+      "RC22, RC42",
       [
         [
           "done",
@@ -452,8 +485,9 @@
           "RC22"
         ],
         [
-          "pending",
-          "Build reproducible development images"
+          "active",
+          "Build reproducible development images",
+          "RC42"
         ],
         [
           "pending",

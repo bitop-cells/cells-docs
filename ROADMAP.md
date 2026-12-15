@@ -17,11 +17,11 @@ across many commands, failures and client reconnects. [Product direction](DIRECT
 defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
-Work follows the stage order on the local tracker. All eight Interactive
-compute checks and nine Connectivity checks have passed. Some features
-remain available only in the lab. Eight of nine Human access checks have
-passed. Next are policy, quota and audit controls. Container parity belongs to
-Capacity and durability.
+All eight Interactive compute checks, nine Connectivity checks and nine
+Human access checks have passed. Some features remain available only in
+the lab. The next stage is Reusable environments. Project import already
+works, so the next milestone is reproducible development images.
+Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
 
@@ -152,10 +152,20 @@ The standard portal stays read-only for member compute.
 
 ### Administration RC41
 
-Next, give a self-hosting administrator a way to inspect runner policy,
-review a quota change and trace the result in the audit history. Test
-the role boundaries, concurrent edits, reservations and rollback on a
-disposable installation. Keep existing deployments and credentials unchanged.
+In the [disposable installation](VERIFICATION.md#administrator-quotas-rc41),
+an administrator reviewed a quota change, paused new allocations and
+restored the original policy. A paused runner could still use its existing
+Cell and recover its files after restart. A lost response required a
+history check before the next change. The standard installation still
+takes runner limits from its controller configuration.
+
+### Reproducible development images RC42
+
+Start with one Ubuntu development image for isolated ARM64 guests. Pin
+the base archive, tools and build inputs. Compare the bytes from two
+clean offline builds, refuse altered inputs and run a development workload
+in a disposable Firecracker Cell. Keep the standard Ubuntu image and the
+launch API unchanged while evaluating the result.
 
 ### Cross-worker networking RC29
 

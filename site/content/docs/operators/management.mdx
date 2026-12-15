@@ -99,6 +99,29 @@ Choose one worker and set `HOST_ALIAS` to its enrolled alias. Record its initial
 3. Verify the replacement bundle and guest image against the approved release. Check the worker link, inventory, available storage and policy expiry after maintenance.
 4. If you drained the worker for this change and the checks pass, choose **Resume** or run `cells-ctl host resume "$HOST_ALIAS"`. Confirm it accepts placements. Leave a previously drained worker drained.
 
+## Plan a runner quota change
+
+For a standard installation, set the quota in the controller's [account configuration](/docs/operators/installation). Each dedicated runner can reserve between one and eight Cells. Check the runner's usage before changing that limit.
+
+1. Ask the agent to list its Cells. In [My work](/docs/my-work), select the linked runner and compare its usage and effective quota with its configured maximum and the controller's operation history. The workspace does not show whether new launches are paused.
+2. Count stopped Cells and launches with an uncertain result. A runner can have more reservations than visible machines. A missing machine in a list alone cannot prove a failed deletion.
+3. Save needed files and release any surplus Cells. Verify that the worker removed both the unit and scratch disk. Reducing a quota leaves existing Cells in place.
+4. After applying the change, check the effective limit and ask the agent to run `preview_cell` before the next launch. A preview does not reserve a slot.
+
+### Try the administration panel in a disposable installation
+
+The experimental **Runner policy** panel is available only in the administration test build. The standard portal has no quota editor.
+
+Open **Overview → Runner policy** as a platform administrator. Check the linked member, network approval, reserved slots and maximum. Choose a quota that covers every reservation. To hold new work while the agent finishes, select **Pause new allocations**. The agent can still use, stop, restart and release existing Cells.
+
+Choose **Review change**, compare the values and select **Confirm change** once. If the view expires or usage changes, refresh and review again.
+
+If a reply is lost, never resend the change. Select **Refresh**, check the current settings and compare the runner, administrator, time and revision with the history. The panel shows the latest 20 changes across all runners. A missing entry does not prove a write failed. If the result is still unclear, reconcile it against the private `runner_policy_events` ledger before continuing. Fleet Activity omits these records.
+
+After reconciling the result, select **I reviewed the history** if prompted. To undo a change, open **Change history**, select **Restore** on the matching revision and check the proposed settings before selecting **Confirm change**. This creates a new revision. The earlier settings may include a pause or a lower quota.
+
+Before changing a runner's owner, network approval or configured maximum, removing it or disabling the policy feature, set its quota to the configured maximum and clear **Pause new allocations**. Confirm the change and verify both values. The controller can refuse to start if an existing restriction no longer matches the configuration.
+
 ## Change or withdraw access
 
 Before reassigning a runner, have the current owner disconnect project rules, remove membership and release the Cells. Every launcher with the same runner identity can control its assignments. A lower quota limits future allocations and does not evict current ones.

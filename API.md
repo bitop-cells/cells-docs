@@ -37,7 +37,7 @@ trusted test fleet; otherwise it makes read and authorization checks.
 | DELETE | /cells/{id} | operator, manager, owning runner |
 | POST | /hosts/{alias}/drain, /hosts/{alias}/resume | operator, manager |
 
-Each fleet mutation requires a unique Idempotency-Key header of 32 lowercase hex
+Each fleet mutation listed above requires a unique Idempotency-Key header of 32 lowercase hex
 digits. Persist it before sending. A reused key is a conflict, not a second
 execution. Use application/json for non-empty bodies. The limit is 16 KiB
 except for authorized uploads and receipt lookups (66 KiB) and task finishes (256 KiB). A create request
@@ -475,9 +475,14 @@ a [one-use task service](#one-use-task-service) or a dedicated
 and stopped allocations, including uncertain pending creates. Ownership and
 quota reservations are durable and claimed before dispatch. Verified delete
 or a complete owning-host inventory refresh normally releases confirmed
-allocations. An unconfirmed member deletion keeps its reservation even
-if a refreshed list is empty. Check the operation record and verify
-removal of both the unit and the disk before resolving it.
+allocations. A worker's inventory must agree with its authenticated host.
+An unconfirmed ordinary or member deletion keeps its reservation even
+if a refreshed list is empty. A different host reporting the same ID
+cannot inherit the original runner's authority or release its charge.
+Check the operation record and verify removal of both the unit and the
+disk before resolving the reservation. A known pre-dispatch refusal or
+stale generation records `delete-refused`. It leaves the allocation in
+place and allows a later complete inventory to establish expiry.
 A create that loses its reply before confirmation can require manual
 reconciliation. Never free its reservation on timeout. An authenticated
 worker refusal before allocation (name, capacity or admission) can release
@@ -518,6 +523,43 @@ Incomplete inventory is not an empty fleet. The audit table records actor,
 verb, request ID, Cell, host, state and timestamp, not command contents,
 file or terminal bytes. It is not a tamper-proof external audit system.
 
+
+## Runner policy in the administration lab
+
+The optional `policy` feature adds one private controller operation,
+`POST /v1/admin/runner-policy`. Only the test portal calls it. The
+controller requires a named human manager on a separate administrator
+list and a proof from the portal for that principal, login, request ID
+and operation. The proof expires within five seconds. An operator
+credential, manager certificate or claimed group alone cannot authorize
+this operation. The signed proof carries the request ID. This endpoint
+rejects the `Idempotency-Key` header.
+
+In the test portal, `GET /api/admin/runner-policy` returns the observation
+time, up to 32 linked compute runners and the latest 20 changes. The
+response identifies the runner, linked member, network profile, configured
+maximum, effective quota, reserved count, pause state and revision.
+No worker command runs. A same-origin administrator with CSRF protection
+can send `POST` to the same path with the exact `observed_at`, reviewed
+`runner` row, desired `quota` and `paused` boolean. A review lasts 30
+seconds and belongs to a single login. The portal consumes it before
+submission. The `X-Cells-Policy-Attempts` response header counts private
+write attempts on this login so a reloaded page can prompt for review.
+
+The controller checks the current row again under the PostgreSQL lock
+used for reservations. The new quota must cover all unreleased allocations
+and stay between one and the configured ceiling. A stale row returns
+409. Do not retry a write after a timeout. Inspect the current settings
+and history. Successful updates store the previous and new values, actor,
+runner, request ID, usage, revision and time privately. They do not
+appear in shared fleet activity. A restore is another reviewed change.
+
+`GET /v1/me` and the member workspace show the effective quota. A pause
+returns `runner_policy` on launch preview and HTTP 429 on a new reservation,
+including when a slot is free. Existing Cells keep their leases. The
+standard installation omits the runner-policy endpoints and editor.
+Existing fleet administration is configured separately. See the
+[isolated checks](VERIFICATION.md#administrator-quotas-rc41).
 
 ## Interactive runner inventory
 

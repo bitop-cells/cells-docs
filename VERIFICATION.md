@@ -39,6 +39,39 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Administrator quotas RC41
+
+On December 15, the [policy fixture](https://github.com/bitop-cells/cells-web#verify-administrator-quotas)
+ran against a disposable PostgreSQL ledger, controller, encrypted worker
+link, launcher, signed OIDC sessions and Chromium. Both the portal and
+controller required the opt-in `policy` feature. No pilot account changed.
+
+- A member and a fleet operator could not open the controls. A manager
+  certificate alone and a correctly signed request for a manager outside
+  the allowlist failed. A second login for the same administrator could
+  not consume the first login's review.
+- A reduction from two slots to one agreed across runner identity,
+  workspace, preview and launch. A changed reservation count or stale
+  revision invalidated a pending change. PostgreSQL tests queued policy
+  and launch transactions in both orders, then repeated that check with
+  inventory expiry. An uncertain delete held quota across an empty list
+  and a different worker reporting the same ID.
+- After a successful update the test withheld the response from the UI.
+  The page reloaded, required history review and sent no automatic retry.
+  Restore recorded a separate revision. The intercepted browser test
+  covered 320, 390, 768 and 1440 pixels in light and dark modes.
+- A second phase used the ordinary 24 tools and an isolated ARM64 Ubuntu
+  Firecracker guest. A pause survived controller restart. The agent
+  read its marker and recovered it after stop and start with a new
+  generation and the original expiry. Deletion required unit and disk
+  receipts. With the slot free, the pause still blocked dispatch. A
+  reviewed restore left seven policy events and zero active reservations.
+
+The first phase simulates worker operations. The second uses the real
+managed supervisor in a private outer VM with a test service manager
+and filesystem image. Neither phase changes live authorization, exercises
+production systemd or certifies a rolling downgrade.
+
 ## Member lifecycle controls RC40
 
 The [approval test](https://github.com/bitop-cells/cells-web#verify-approved-cell-actions)
