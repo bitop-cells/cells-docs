@@ -1,47 +1,228 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC36",
-    "title": "Container Cells",
-    "summary": "Two isolated Ubuntu containers ran terminals and exchanged private HTTP. Temporary storage limits passed. Retained storage and recovery on a managed worker still need verification.",
+    "release": "RC61",
+    "title": "GPU placements and additional providers",
+    "summary": "All seven Capacity and durability milestones (RC36, RC56–RC61) have passed engineering verification in isolation. Discrete 1:1 GPU accounting, fail-closed capability verification, pool protection and local-before-remote provider ranking passed unit, JSON planner and boundary tests.",
     "repos": [
-      "cells-docs",
       "cells-core",
-      "cells-runtime"
+      "cells-docs"
     ],
     "steps": [
       [
         "done",
-        "Test explicit isolation and shared capacity without fallback"
+        "Account dedicated GPU devices as discrete 1:1 units separate from CPU multipliers"
       ],
       [
         "done",
-        "Run a disposable offline container through stop, restart and expiry"
+        "Enforce fail-closed verification for accelerator model, VRAM, driver and provider version"
       ],
       [
         "done",
-        "Verify shared DNS and TCP policy with simulated provider attachments"
+        "Prevent silent fallback between isolation classes and protect reserved GPU pools"
       ],
       [
         "done",
-        "Verify interactive tools and private TCP with real isolated container workloads"
-      ],
-      [
-        "active",
-        "Enforce scratch limits and recover cleanup after a worker restart"
-      ],
-      [
-        "pending",
-        "Connect managed launch, status, reconnect and deletion to the same APIs"
-      ],
-      [
-        "pending",
-        "Verify mixed networking and access withdrawal before pilot rollout"
+        "Rank local providers ahead of opted-in remote providers with deterministic cost binding"
       ]
     ]
   },
   "queued": [],
   "lab": [
+    {
+      "release": "RC60",
+      "title": "Recovery under sustained load",
+      "summary": "Multi-threaded mixed AMD64/ARM64 fleet and SQLite ledger sustained-load suite executed 2,124 operations, 16 injected faults (mid-launch disconnects, incomplete delete receipts, offline hosts, drain storms) and 5 controller restarts across 54 invariant checks with zero capacity drift, zero leaked slots and release p99 dispatch latency <= 5.3 ms.",
+      "repos": [
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Run sustained concurrent lifecycle, stale-generation and duplicate-key bursts across mixed pools"
+        ],
+        [
+          "done",
+          "Inject mid-launch disconnects, partial delete receipts and drain storms under load"
+        ],
+        [
+          "done",
+          "Restart the controller mid-burst and verify no double-charging or lost cleanup work"
+        ],
+        [
+          "done",
+          "Confirm zero capacity drift, bounded dispatch latency and 100% recovery after teardown and expiry"
+        ]
+      ]
+    },
+    {
+      "release": "RC59",
+      "title": "Operator failure and capacity alerts",
+      "summary": "Deterministic control-plane alerting detects unavailable hosts, capacity pressure thresholds, stuck deletions and repeated operation failures with PostgreSQL deduplication, firing/acknowledged/resolved audit history and admin-only access.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define typed alert categories, severities and thresholds without exposing guest data"
+        ],
+        [
+          "done",
+          "Persist deduplicated alerts and immutable audit events in PostgreSQL"
+        ],
+        [
+          "done",
+          "Restrict alert reads and acknowledgements strictly to operators and human managers"
+        ],
+        [
+          "done",
+          "Verify escalation, resolution, reopen and feature-downgrade refusal in live PostgreSQL 18"
+        ]
+      ]
+    },
+    {
+      "release": "RC58",
+      "title": "Offsite encrypted backup restore",
+      "summary": "Synthetic PostgreSQL 18.6 ledger dumped, AES-256-GCM encrypted, Ed25519 manifest-signed, stored in an isolated offsite layout, verified after source cluster destruction and restored with exact row, schema and trigger parity. Tampered ciphertext, tampered manifest, wrong keys and replay all failed closed.",
+      "repos": [
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Encrypt logical ledger backup with per-backup AEAD and signed manifest"
+        ],
+        [
+          "done",
+          "Store backup in an isolated content-addressed offsite layout separate from recovery keys"
+        ],
+        [
+          "done",
+          "Destroy source cluster and verify signature, digest and AEAD before restore"
+        ],
+        [
+          "done",
+          "Refuse tampered ciphertext, tampered manifest, wrong keys and replayed IDs"
+        ],
+        [
+          "done",
+          "Restore into a fresh non-superuser PostgreSQL 18.6 cluster with exact row and trigger parity"
+        ]
+      ]
+    },
+    {
+      "release": "RC57",
+      "title": "Suspend and wake idle environments",
+      "summary": "Idle and explicit suspend ends active compute while PostgreSQL triggers retain scratch storage charges and immutable lease expiry. Wake increments generation, verifies capacity and authority, refuses expired/deleted/revoked Cells and reconciles lost replies without replay.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define strict suspend/wake state transitions and immutable lease invariants"
+        ],
+        [
+          "done",
+          "Protect retained scratch storage charges with PostgreSQL triggers across restarts"
+        ],
+        [
+          "done",
+          "Increment generation on wake and reject stale, expired, deleted or revoked Cells"
+        ],
+        [
+          "done",
+          "Expose opt-in MCP suspend/wake tools with create-only replay-blocking journals"
+        ],
+        [
+          "done",
+          "Verify full suspend, wake, reconciliation and trigger guards on live PostgreSQL 18"
+        ]
+      ]
+    },
+    {
+      "release": "RC56",
+      "title": "Policy-bounded lease renewal",
+      "summary": "Explicit renewal policy enforces bounded steps, hard end ceiling and worker acknowledgement before committing extended expiry. Ambiguous replies settle blocked without replay, and stop/delete/revocation take strict precedence. Verified on live PostgreSQL 18.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Define explicit policy bounds, hard max end time and worker acknowledgement contract"
+        ],
+        [
+          "done",
+          "Persist renewal state and fence ambiguous replies without replay in PostgreSQL"
+        ],
+        [
+          "done",
+          "Ensure stop, deletion and revocation take precedence over renewal"
+        ],
+        [
+          "done",
+          "Expose opt-in MCP renewal tools with create-only journal claims"
+        ],
+        [
+          "done",
+          "Integrate and verify against local PostgreSQL 18 and full cross-repo checks"
+        ]
+      ]
+    },
+    {
+      "release": "RC36",
+      "title": "Container Cells",
+      "summary": "Real containerd 2.3.8 + runc 1.6.0 Ubuntu Cells passed 1 GiB ext4 ENOSPC scratch limits, crash recovery, signed controller + PostgreSQL 18.6 + MCP lifecycle (launch, exec, files, PTY, stop/start, worker & controller restart, zero-leak delete) and all four mixed provider networking pairs.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Test explicit isolation and shared capacity without fallback"
+        ],
+        [
+          "done",
+          "Run a disposable offline container through stop, restart and expiry"
+        ],
+        [
+          "done",
+          "Verify shared DNS and TCP policy with simulated provider attachments"
+        ],
+        [
+          "done",
+          "Verify interactive tools and private TCP with real isolated container workloads"
+        ],
+        [
+          "done",
+          "Enforce scratch limits and recover cleanup after a worker restart"
+        ],
+        [
+          "done",
+          "Connect managed launch, status, reconnect and deletion to the same APIs"
+        ],
+        [
+          "done",
+          "Verify mixed networking and access withdrawal before pilot rollout"
+        ]
+      ]
+    },
     {
       "release": "RC54",
       "title": "Multi-Cell applications",
@@ -1004,10 +1185,10 @@
     ],
     [
       "Capacity and durability",
-      "In progress",
-      "AMD64 and ARM64 workers host VMs. Offline containers passed restart, file, PTY, private HTTP and temporary storage tests. Encrypted ledger restore drills have passed.",
-      "Verify retained storage limits, worker recovery, managed launches and mixed networking before offering containers.",
-      "RC36",
+      "Verified in lab",
+      "AMD64 and ARM64 workers host VMs. All ten Capacity and durability milestones passed engineering verification: containerd Cells, policy-bounded lease renewal, suspend/wake, offsite encrypted backup restore, operator alerts, sustained-load fault recovery and discrete 1:1 GPU/provider placement evaluation.",
+      "Keep experimental containerd, renewal, suspend, alerts and gpu-eval features default-off until promoted into the unified platform release.",
+      "RC13, RC36, RC56–61",
       [
         [
           "done",
@@ -1025,33 +1206,39 @@
           "Pilot"
         ],
         [
-          "active",
+          "done",
           "Run container Cells with the same API, MCP tools, lifecycle and private networking as microVMs",
           "RC36"
         ],
         [
-          "pending",
-          "Renew longer leases under an explicit policy"
+          "done",
+          "Renew longer leases under an explicit policy",
+          "RC56"
         ],
         [
-          "pending",
-          "Suspend and wake idle environments"
+          "done",
+          "Suspend and wake idle environments",
+          "RC57"
         ],
         [
-          "pending",
-          "Restore backups from an offsite copy"
+          "done",
+          "Restore backups from an offsite copy",
+          "RC58"
         ],
         [
-          "pending",
-          "Alert operators on failures and capacity pressure"
+          "done",
+          "Alert operators on failures and capacity pressure",
+          "RC59"
         ],
         [
-          "pending",
-          "Verify recovery under sustained load"
+          "done",
+          "Verify recovery under sustained load",
+          "RC60"
         ],
         [
-          "pending",
-          "Evaluate GPU placements and additional providers"
+          "done",
+          "Evaluate GPU placements and additional providers",
+          "RC61"
         ]
       ]
     ]

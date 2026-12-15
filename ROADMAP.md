@@ -18,11 +18,11 @@ defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
-Human access checks, six Reusable environments checks and seven Teams
-and agents checks and seven Automation checks have passed. Some
-features remain available only in the lab. Capacity and durability
-is next. Finish [Container Cells](#container-cells-rc36) before
-moving on to lease renewal.
+Human access checks, six Reusable environments checks, seven Teams
+and agents checks, seven Automation checks and ten Capacity and
+durability checks (56/56 total) have passed engineering verification.
+Optional features remain default-off in standard builds until promoted
+into the live platform.
 
 ### Interactive terminal RC35
 
@@ -40,31 +40,59 @@ Human access milestone.
 
 ### Container Cells RC36
 
-The planned [container provider](COMPUTE.md#container-cell-parity) will
-use the same Cell ID, API, CLI, MCP tools and workspace as a microVM.
-Users will choose the isolation type at launch. Existing requests will
-continue to select microVMs. A container-only worker cannot satisfy a
-microVM request. The planner already models both types. Live workers
-advertise microVMs only.
+All seven [container provider checks](VERIFICATION.md#container-cells-rc36)
+passed without Docker using `containerd 2.3.8`, `runc 1.6.0` and a
+dedicated `cells-containerd` worker. Real ARM64 Ubuntu containers ran as
+UID 65534 with zero capabilities, seccomp, loopback-only networking, a
+read-only rootfs and a preallocated 1 GiB ext4 `/work` scratch volume
+(reaching `ENOSPC` at 1,003,892,736 usable bytes and surviving worker
+crash and restart). The signed controller (`--features containers`),
+native PostgreSQL 18.6 ledger and `cells-mcp` verified preview, launch,
+exec, file transfer, PTY terminal, stop/start generation increment,
+worker and controller restarts, fresh-client reconnect, verified
+zero-leak deletion and all four mixed provider networking pairs.
+MicroVM requests never land on the container worker, and container
+requests never fall back to microVMs. Standard builds keep `containers`
+disabled.
 
-The [offline provider exercise](VERIFICATION.md#container-cells-rc36)
-ran an ARM64 Ubuntu container with a read-only root and private scratch
-volume. Stop and start preserved the file contents. The test removed the
-running container and volume at the original lease deadline. The shared
-project code also passed tests for each provider pair using simulated
-attachments on one and two workers.
+### Capacity and durability RC56–RC61
 
-Four of seven provider checks have passed. [Two isolated containers](VERIFICATION.md#two-container-application-test)
-each ran the guest file and terminal handlers. The same project policy
-used for microVMs let the web client reach the API on port 8000, denied
-8001 and admitted a second request. A test adapter carried the frames.
-No worker, controller or MCP launch path offers a container yet.
-
-Two separate 8 MiB temporary filesystems enforced their limits.
-A disposable cleanup process recovered after interruption before and
-after removal. The fifth check remains open for retained storage limits
-and recovery after a real worker restart. The managed path also needs allocation and generation checks, fresh-client
-recovery, real mixed networking, withdrawal and explicit approval.
+- **Policy-bounded lease renewal (RC56).** Behind the default-off
+  `renewal` feature, explicit renewal policies bind runner, owner, host,
+  Cell ID, generation, bounded step duration and a hard end ceiling.
+  PostgreSQL claim/settle requires verified worker acknowledgement before
+  committing an extended expiry; ambiguous replies settle blocked without
+  replay, and stop, delete or revocation take strict precedence.
+  Verified in [live PostgreSQL 18 tests](VERIFICATION.md#capacity-and-durability-rc56-rc61).
+- **Suspend and wake idle environments (RC57).** Behind the default-off
+  `suspend` feature, explicit or idle suspend releases active compute
+  while PostgreSQL triggers keep scratch storage charged and preserve
+  the original hard lease expiry. Waking increments boot generation and
+  refuses expired, deleted, revoked or stale targets. Verified in live
+  PostgreSQL 18 tests.
+- **Offsite encrypted backup restore (RC58).** `cells-controller/deploy/offsite_restore_drill.py`
+  dumped a synthetic PostgreSQL 18.6 ledger, encrypted it with
+  AES-256-GCM, signed the manifest with Ed25519, stored it in an
+  isolated content-addressed offsite layout separate from recovery keys,
+  destroyed the source cluster, refused tampered ciphertext, tampered
+  manifests, wrong keys and replayed backup IDs, and restored exact row,
+  schema and trigger parity into a fresh non-superuser PostgreSQL 18.6
+  cluster.
+- **Operator failure and capacity alerts (RC59).** Behind the default-off
+  `alerts` feature, deterministic control-plane evaluation flags
+  unavailable hosts, capacity pressure, stalled cleanups and repeated
+  operation failures with deduplicated PostgreSQL state, immutable audit
+  events and operator/manager-only endpoints.
+- **Recovery under sustained load (RC60).** `cells-controller/tests/sustained_load.rs`
+  executed 2,124 multi-threaded operations across mixed AMD64/ARM64
+  fleets and SQLite ledgers with 16 injected faults and 5 mid-burst
+  controller restarts, passing 54 invariant checks with zero capacity
+  drift, zero leaked slots and release p99 dispatch latency under 5.3 ms.
+- **GPU placements and additional providers (RC61).** Behind the
+  default-off `gpu-eval` feature in `cells-core`, discrete 1:1 GPU
+  accounting (separate from CPU multipliers), fail-closed accelerator,
+  VRAM, driver and provider-version checks, GPU-pool protection and
+  local-before-remote provider ranking passed unit and boundary tests.
 
 ### Member project streams RC34
 

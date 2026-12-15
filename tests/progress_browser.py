@@ -61,7 +61,8 @@ def exercise(browser, out, mock):
     assert page.locator("details[open]").count() == 2
     assert page.locator("#step0 summary:focus").count() == 1
     plan = json.loads((track.HERE / "roadmap.json").read_text())
-    assert page.locator(".milestones .pill.live").count() == 1
+    expected_live = sum(step[0] == "active" for step in steps)
+    assert page.locator(".milestones .pill.live").count() == expected_live
     for work in [plan["current"], *plan.get("queued", []), *plan.get("lab", [])]:
         buttons = page.locator(f'button[data-checks="{work["release"]}"]')
         matches = [step for step in steps if len(step) == 3 and step[2] == work["release"]]

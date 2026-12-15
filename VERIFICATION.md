@@ -57,6 +57,54 @@ restored the encrypted PG18 dump with the [backup guide](site/content/docs/opera
 and a non-superuser owner. Assignment, ownership, operation and activity
 rows matched. This drill used an isolated database on the same machine.
 
+## Capacity and durability RC56–RC61
+
+On December 15 all remaining Capacity and durability engineering checks
+passed locally on macOS (Rust 1.98.1) with native PostgreSQL 18.6 and no
+Docker dependency. Optional features remain off in standard builds.
+
+- **Container Cells (RC36, containerd).** Real ARM64 diskless Linux lab
+  booted `containerd 2.3.8`, `runc 1.6.0`, `cells-containerd` and
+  `cells-guest` (`UID 65534`, zero capabilities, seccomp, loopback-only,
+  read-only rootfs, 1 GiB preallocated ext4 `/work` reaching `ENOSPC` at
+  1,003,892,736 usable bytes). Full crash recovery passed across 13
+  interruption checkpoints. Signed `cells-controller --features containers`,
+  native PostgreSQL 18.6, hybrid TLS 1.3 (`X25519MLKEM768`) worker links
+  and `cells-mcp --features containers` verified preview, launch, exec,
+  file transfer, PTY terminal, stop/start generation increment, stale
+  generation refusal, worker and controller restarts, fresh-client
+  reconnect and zero-leak deletion (0 containers, tasks, mounts, loops,
+  cgroups or journal charges). Mixed provider tests (`tests/providers`)
+  verified all four provider pairs across one and two workers.
+- **Policy-bounded lease renewal (RC56).** `cells-core`, `cells-controller`
+  and `cells-mcp` passed default and `--features renewal` unit, Clippy and
+  live PostgreSQL 18.6 `isolated_postgres_quota_recovery` checks covering
+  bounded steps, hard ceiling, worker ack verification, blocked ambiguous
+  replies without replay, and stop/delete/revocation precedence.
+- **Suspend and wake idle environments (RC57).** `cells-core`,
+  `cells-controller` and `cells-mcp` passed default and `--features suspend`
+  unit, Clippy and live PostgreSQL 18.6 tests verifying compute release,
+  trigger-enforced storage charge retention, immutable expiry, wake
+  generation increment and stale/expired/revoked refusal.
+- **Offsite encrypted backup restore (RC58).**
+  `cells-controller/deploy/offsite_restore_drill.py` passed 13/13
+  self-tests and a live synthetic PostgreSQL 18.6 drill (AES-256-GCM +
+  Ed25519 signed manifest, isolated offsite store separate from recovery
+  keys, source cluster destroyed before verification, all 5 negative
+  tamper/wrong-key/replay checks refused fail-closed, exact row/schema/
+  trigger parity restored into a non-superuser `cells` database).
+- **Operator alerts (RC59) & GPU/provider placement (RC61).** `cells-core`
+  (`--features alerts,gpu-eval`) and `cells-controller` (`--features alerts`)
+  passed unit, Clippy and live PostgreSQL 18.6 checks covering
+  deduplicated firing/acknowledged/resolved alert lifecycles, admin-only
+  authorization, discrete 1:1 GPU accounting, fail-closed capability
+  verification, GPU-pool protection and local-before-remote ranking.
+- **Recovery under sustained load (RC60).**
+  `cargo test --release --test sustained_load` in `cells-controller`
+  passed all 3 multi-threaded suites (2,124 combined operations, 16
+  injected faults, 5 mid-burst controller restarts, 54 invariant checks,
+  0 capacity drift, 0 leaked slots, 0.89 s on macOS / 0.60 s on Linux).
+
 ## Multi-Cell applications RC54
 
 On December 15 the [three-Cell example](site/content/docs/agents/project-app.mdx)
