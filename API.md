@@ -591,6 +591,63 @@ on ledger failure or overflow. No additional lifecycle rights are granted.
 The MCP client derives the controller key from the principal and the
 agent's launch ID and only returns the Cell ID and name in its list.
 
+## Experimental persistent volumes
+
+The disposable ARM64 test stack reserves one 64 MiB disk for one
+dedicated runner on one enrolled private worker. The controller and
+supervisor must agree on the runner, linked member, worker and volume
+ID. Standard installations omit these routes. The linked member, other
+runners and managers cannot use this runner's volume API.
+
+`GET /v1/compute/volume` takes no body or request key. It reads the
+worker's current state without changing the attachment or the ledger.
+
+```json
+{
+  "volume_id": "v-44444444444444444444444444444444",
+  "size_mib": 64,
+  "revision": 1,
+  "clean": true,
+  "attached_to": null,
+  "last_request_id": null
+}
+```
+
+Send `POST /v1/compute/volume/attach` or `POST /v1/compute/volume/detach`
+once with a fresh `Idempotency-Key`. The following example uses the
+target Cell's current generation and original lease deadline.
+
+```json
+{
+  "volume_id": "v-44444444444444444444444444444444",
+  "revision": 1,
+  "cell_id": "c-55555555555555555555555555555555",
+  "generation": 1,
+  "expires_at": 1900000000
+}
+```
+
+Only a stopped, unexpired Ubuntu 24.04 Cell with `network` set to `none`
+on that worker qualifies. Attach requires a clean, free disk. Detach
+requires a clean disk attached to that exact Cell. The supervisor checks
+the revision under its store lock. A successful response contains
+`request_id` and the new `volume` object. No client selects a filesystem
+path, format, host or new owner.
+
+Treat a lost reply or 409 as uncertain. Compare a fresh GET with the
+original intent. Require the same disk, `last_request_id` equal to the
+request key, `revision` exactly one greater, `clean` true and
+`attached_to` equal to the requested Cell ID or null for detach. A
+subsequent boot, halt or deletion can advance the revision while leaving
+the same last key. Preserve the original journal and reconcile any
+discrepancy with the operator. Never resend the change automatically.
+
+An acknowledged halt makes the disk reusable only after confirmed
+unmount and VM exit. A forced exit leaves it quarantined. Deleting the
+Cell removes scratch and releases the attachment after verified VM
+absence. The separate disk remains allocated. An unconfirmed deletion
+keeps the Cell quota charged pending independent cleanup verification.
+
 ## Experimental browser access
 
 The isolated `member` build lets a linked runner grant one OIDC login

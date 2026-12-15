@@ -1,10 +1,11 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC45",
-    "title": "Persistent volumes",
-    "summary": "Keep data on a separate disk across Cell lifetimes. Attach it to one stopped Ubuntu Cell at a time on its assigned private worker.",
+    "release": "RC46",
+    "title": "Agent snapshots and clones",
+    "summary": "Save a stopped Cell's scratch disk and use it to launch independent copies on the same private worker.",
     "repos": [
+      "cells-core",
       "cells-runtime",
       "cells-controller",
       "cells-mcp",
@@ -14,23 +15,23 @@
     "steps": [
       [
         "active",
-        "Reserve a separate volume and bind it to one runner and private worker"
+        "Limit snapshots to an owned, stopped and isolated Ubuntu Cell"
       ],
       [
         "pending",
-        "Attach and detach only with the current stopped Cell and volume revision"
+        "Keep a verified snapshot after the original Cell is deleted"
       ],
       [
         "pending",
-        "Mount the volume in an isolated guest and confirm a clean unmount"
+        "Launch independent clones with fresh IDs, leases and quota checks"
       ],
       [
         "pending",
-        "Recover after reconnect and reject stale, foreign or competing attachments"
+        "Recover lost replies without duplicate copies and reject unauthorized access"
       ],
       [
         "pending",
-        "Keep volume data across Cell deletion, verify fresh scratch and confirm final cleanup"
+        "Verify independent files, snapshot deletion and full capacity recovery in real guests"
       ]
     ]
   },
@@ -77,6 +78,41 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC45",
+      "title": "Persistent volumes",
+      "summary": "A second Ubuntu Cell read the same 64 MiB volume with fresh scratch. Only one competing attachment succeeded. Lost replies, clean expiry, busy unmount, forced exit quarantine and final cleanup passed in isolated ARM64 guests.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Reserve a separate volume and bind it to one runner and private worker"
+        ],
+        [
+          "done",
+          "Attach and detach only with the current stopped Cell and volume revision"
+        ],
+        [
+          "done",
+          "Mount the volume in an isolated guest and confirm a clean unmount"
+        ],
+        [
+          "done",
+          "Recover after reconnect and reject stale, foreign or competing attachments"
+        ],
+        [
+          "done",
+          "Keep volume data across Cell deletion, verify fresh scratch and confirm final cleanup"
+        ]
+      ]
+    },
     {
       "release": "RC44",
       "title": "Private dependency caching",
@@ -574,9 +610,9 @@
     [
       "Reusable environments",
       "In progress",
-      "Project import is available. Offline development images, launch templates and private dependency caching passed isolated Firecracker tests.",
-      "Attach persistent volumes, then verify snapshots and clones for agents.",
-      "RC22, RC42, RC43, RC44, RC45",
+      "Project import is available. Development images, launch templates, dependency caching and a separate data volume passed isolated Firecracker tests.",
+      "Verify snapshots and clones for compute agents.",
+      "RC22, RC42, RC43, RC44, RC45, RC46",
       [
         [
           "done",
@@ -599,13 +635,14 @@
           "RC44"
         ],
         [
-          "active",
+          "done",
           "Attach persistent volumes",
           "RC45"
         ],
         [
-          "pending",
-          "Expose snapshots and clones to compute agents"
+          "active",
+          "Expose snapshots and clones to compute agents",
+          "RC46"
         ]
       ]
     ],

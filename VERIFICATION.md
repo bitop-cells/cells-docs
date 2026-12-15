@@ -39,6 +39,50 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Persistent volumes RC45
+
+On December 15 the [volume fixture](https://github.com/bitop-cells/cells-web#verify-a-persistent-volume)
+ran in three disposable ARM64 test hosts. Each reserved a separate
+64 MiB ext4 disk. The test checked the signed base inputs before
+assembling its own guest and initrd. No pilot workers were enrolled.
+
+1. A process held a working directory on the volume. Shutdown failed
+   and the disk stayed attached. After that process exited, a second
+   process held scratch busy. The guest unmounted the volume, rejected
+   further commands with exit code 125 and completed a later halt. The
+   worker then allowed clean detachment.
+2. A stopped Cell's 30-second lease expired. Reconciliation removed the
+   Cell and released its clean attachment. Terminating a later running
+   Firecracker process left the disk unclean. Restart, detach and
+   attachment to a fresh Cell failed, including after the original
+   Cell's verified deletion.
+3. The authenticated [agent flow](https://github.com/bitop-cells/cells-mcp#test-a-persistent-volume)
+   used two Cells and six boots. The launcher exposed 24 ordinary
+   tools and three additional tools for the configured runner. Other
+   runners, including one linked to the same member, could not inspect
+   or change its disk. A quota refusal with the same launch name kept
+   the original assignment usable.
+4. The launcher lost a successful attach reply. After controller restart
+   the agent recovered the exact revision, target and request ID without
+   another mutation. The guest checked that `/volume` was a distinct
+   drive and verified a 106,496-byte binary file by SHA-256. A restart
+   retained both scratch and volume data at the original lease deadline.
+   After deletion, a new Cell saw the volume contents and fresh scratch.
+5. Two attachment requests raced at the same revision. Exactly one
+   succeeded. Reusing an older key failed even with a new local journal.
+   An inconsistent detach receipt stayed unconfirmed in PostgreSQL.
+   A fresh read established the worker's state. A separate attach and
+   detach returned valid acknowledgements. Both Cells released quota.
+
+Each host checked that no Cell, running VM, derived boot configuration
+or attachment remained before removing its own test disk. The full
+reserved space returned. The nested guests, encrypted link, controller,
+launcher and ledger ran real code. The fixture supplied placement and
+tracked child processes in place of systemd. The outer hosts used RAM.
+Persistence across a physical worker restart, filesystem repair,
+backups and a production worker service remain unverified. Standard
+deployments keep this feature disabled.
+
 ## Private dependency caching RC44
 
 On December 15 the [cache fixture](https://github.com/bitop-cells/cells-web#verify-a-private-dependency-cache)

@@ -71,6 +71,19 @@ For standard installations, keep a verified copy of the file on your computer. [
 
 Each file can be up to 1 MiB. The directory holds up to eight files and 4 MiB total. If a reply is lost, keep the original launcher journal and reconcile with the identical request. Never start a second transfer to guess the outcome.
 
+### Keep data across Cell deletion
+
+In a standard installation, [download the files you need](#transfer-larger-files) before deleting a Cell or letting its lease expire. Stopping a Cell keeps its scratch disk only until the original deadline.
+
+**Experimental volumes.** In the disposable lab, one runner has a separate 64 MiB disk on one private worker. It can move that disk between its own Cells on that worker. Everyone who can run commands as that runner can read the mounted files. Use nonsecret test data.
+
+1. Launch Ubuntu with `arch: "arm64"` and `network: "isolated"`. Stop the Cell, then check `sandbox_status` for its generation and remaining lease.
+2. Call `cell_volume`. Check that `clean` is true and `attached_to` is null. Save the volume ID, revision, target Cell ID, generation and a fresh request ID. Call `attach_volume` once.
+3. Start the Cell. Check that `/volume` is mounted before writing there. Files in `/work` belong to this Cell's scratch disk.
+4. Close files and stop the Cell. Read both statuses again. When the disk is clean, call `detach_volume` with the current revision, generation and a new request ID. Start another stopped Cell with the disk attached to read the same files.
+
+If a reply is lost, keep the journal and call `cell_volume`. Confirm the change only when the same disk has your `last_request_id`, exactly one higher revision, `clean: true` and the expected `attached_to` value. For detach, expect null. If any field differs, pause changes and ask the operator to reconcile. Never retry an uncertain change with a new ID.
+
 ### Isolation
 
 Every Cell today runs in a Firecracker microVM with its own guest kernel. The launch tools do not accept a container option.

@@ -19,10 +19,10 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks and nine
 Human access checks have passed. Some features remain available only in
-the lab. Four of the six Reusable environments checks have passed.
+the lab. Five of the six Reusable environments checks have passed.
 They cover project import, an offline development image, reusable
-launch templates and private dependency caching. Persistent volumes
-come next.
+launch templates, private dependency caching and persistent volumes.
+Agent snapshots and clones come next.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -188,11 +188,19 @@ after two lost replies passed. The cache remains off by default.
 
 ### Persistent volumes RC45
 
-Attach one separately reserved disk to a stopped, isolated Ubuntu Cell.
-Keep it on the same private worker and limit access to its assigned
-runner. Prove that a new Cell can read the volume after the first Cell
-is gone, without inheriting its scratch files. Verify exclusive access,
-restart recovery, clean detachment and final removal in a disposable lab.
+In the [volume test](VERIFICATION.md#persistent-volumes-rc45), a
+runner moved one 64 MiB disk between isolated Ubuntu Cells on the same
+private worker. The second Cell read the original bytes and started with
+fresh scratch. Only one competing attachment succeeded. After an abrupt
+exit the supervisor quarantined the disk, even after deleting its Cell.
+The standard installation does not expose volume tools.
+
+### Agent snapshots and clones RC46
+
+Let a dedicated runner save a stopped Cell's scratch disk and create a
+fresh Cell from that copy. Verify ownership, isolation, capacity, a new
+lease, independent writes and recovery after lost replies. Preserve
+private volumes separately and verify removal of all test data.
 
 ### Cross-worker networking RC29
 
