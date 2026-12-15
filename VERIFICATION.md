@@ -39,6 +39,47 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Agent handoff RC50
+
+On December 15 the signed disposable stack transferred command access
+between two independent mTLS agents. The first began a background job
+in a real, isolated ARM64 Firecracker guest. The second accepted an
+explicit offer and recovered the acceptance after a lost reply and a
+controller restart. A fresh challenge matched the job's earlier
+commitment. Its heartbeat advanced with the same process ID, start
+time and boot ID. The Cell retained its generation, expiry, assignment
+and single charge to the original runner.
+
+Use `./check handoff` in cells-web with the ordinary isolated
+`--with-lifecycle` fixture, hybrid client and disposable PostgreSQL
+image. The placement report is simulated. The signed stack exercises
+the actual controller, worker link, two stdio launchers and nested
+guest. It does not certify independent OS accounts, adversarial guest
+containment or production delegation.
+
+- The sender and recipient had separate certificates and journals.
+  Neither could reach ordinary runner tools. A pending command excluded
+  an offer. An offer expired during acceptance and the sender cancelled
+  it. A successful acceptance then fenced new sender commands.
+- Delayed queue admission proved one command was never sent. A separate
+  test interrupted the launcher after the guest had executed, reopened
+  the same journal and recovered the matching receipt. Reusing the key
+  from a new journal caused no second execution.
+- Three more Cells exercised withdrawal during the status check, after
+  execution and with a damaged reply. Restart preserved withdrawal in
+  each case. The first recorded no guest command. The second kept the
+  command's original revision. The third remained blocked and unconfirmed.
+  The runner verified unit and disk removal and returned quota.
+- The isolated PostgreSQL tests raced two acceptances, rejected changed
+  assignments and forced a receipt update to fail. The rolled-back
+  confirmation left the command unconfirmed and blocked new agent work.
+  The ordinary stack exposed neither the routes nor the launcher.
+
+The member and original runner remain trusted. Withdrawing access
+cannot recall an admitted command or terminate an existing process.
+Only metadata survives in the handoff receipts. See the
+[recovery instructions](site/content/docs/operators/management.mdx#withdraw-and-recover).
+
 ## Project-specific credentials RC49
 
 The [signed reader test](https://github.com/bitop-cells/cells-web#verify-project-specific-credentials)

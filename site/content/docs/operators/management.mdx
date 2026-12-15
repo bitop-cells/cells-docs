@@ -135,6 +135,67 @@ For example, give two runners two slots each and a shared limit of 1 GiB of scra
 
 Keep the ledger and policy together across restarts. A missing file cannot retire active budgets. To remove them, drain all teams, apply an empty `teams` list with the same ledger ID, and confirm that no active charges remain before removing the file and switching to a standard build.
 
+## Hand off a running Cell
+
+Use this lab when a second agent needs to continue a job that is
+already running. The member chooses both participants. The first
+agent offers control and the second accepts it. Both agents can see
+the same guest files and processes in turn. Use a workload that both
+agents may access. Avoid secrets and sensitive command output.
+
+1. Build the controller and both agent launchers with `handoff`.
+   Use a disposable PostgreSQL database, a private ARM64 worker and a
+   dedicated offline runner explicitly linked to one member.
+2. On the offline issuer, run `python3 -B deploy/project_reader.py DISPOSABLE-BUNDLE NEW-DIRECTORY --handoff`
+   twice from the controller checkout with different output directories.
+   Keep the signing key offline. Give each agent only its own directory.
+   Save the two printed certificate fingerprints. Each test certificate
+   is valid for 30 minutes.
+3. Create `handoff.json` in the controller state directory with mode
+   `0600` before startup. Replace the example labels and both fingerprints.
+   Keep both agent certificates out of the account roster and rotation
+   schedules.
+
+```json
+{
+  "version": 1,
+  "owner": "member-one",
+  "runner": "runner-one",
+  "host": "worker-east",
+  "sender": "<sender certificate SHA-256>",
+  "recipient": "<recipient certificate SHA-256>"
+}
+```
+
+4. Have the runner launch isolated ARM64 Ubuntu. Verify the running
+   Cell ID, generation 1, network `none` and lease expiry. As the linked
+   member, send `POST /v1/compute/handoff/bind` with `cell_id`,
+   `generation`, `expires_at`, `sender` and `recipient`. Save the fresh
+   32-character lowercase hexadecimal `Idempotency-Key` as the binding
+   ID. Each participant needs that ID and a separate private journal.
+5. Follow the [agent walkthrough](/docs/agents/compute#accept-a-running-cell).
+   Have the recipient verify the exact `offer_id` and deadline before
+   acceptance. The original runner keeps its quota charge and lifecycle
+   access throughout. The handoff does not extend the lease.
+
+### Withdraw and recover
+
+Inspect `GET /v1/compute/handoff`. To disable both agents, send
+`POST /v1/compute/handoff/revoke` with the binding ID as `binding_id`,
+the current `revision` and a fresh key in the header. Confirm `revoked`.
+A command already admitted can finish after withdrawal. A background
+process can continue until stopped.
+
+If a reply is missing, preserve the journal and request ID. Each
+agent can read its own `cell_handoff_result`. The member can recover
+bind and revoke receipts through `GET /v1/compute/handoff/results/REQUEST_ID`.
+Compare the action, Cell, binding, role and revision. A later status
+alone cannot prove an earlier outcome. Leave unconfirmed work blocked
+and never repeat it under a new ID. Withdraw access while the lease
+is live. Have the original runner stop and delete the Cell. Check
+both removal flags and verify that quota returned before removing the
+disposable credentials.
+
 ## Issue a project reader credential
 
 Use this optional lab when a second agent needs to identify the Cells

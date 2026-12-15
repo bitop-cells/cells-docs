@@ -1,12 +1,10 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC50",
-    "title": "Agent handoff",
-    "summary": "Let a second agent continue work on a running Cell after the first agent offers control and the second accepts.",
+    "release": "RC51",
+    "title": "Python and TypeScript SDKs",
+    "summary": "Control a Cell from either language through the existing authenticated launcher. Recover a lost launch reply by request ID and verify cleanup.",
     "repos": [
-      "cells-core",
-      "cells-controller",
       "cells-mcp",
       "cells-web",
       "cells-docs"
@@ -14,23 +12,23 @@
     "steps": [
       [
         "active",
-        "Bind two independent agent identities to one running Cell"
+        "Define the same small compute API for Python and TypeScript"
       ],
       [
         "pending",
-        "Require an explicit offer and acceptance"
+        "Use the existing runner identity and command journal"
       ],
       [
         "pending",
-        "Prevent the first agent from submitting new work after acceptance"
+        "Verify exact replies and reject stale generations"
       ],
       [
         "pending",
-        "Keep the guest, original lease and quota intact across handoff"
+        "Recover a lost launch response without repeating the request"
       ],
       [
         "pending",
-        "Check conflicting requests, recovery and verified cleanup"
+        "Run both clients against an offline guest and verify deletion"
       ]
     ]
   },
@@ -77,6 +75,40 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC50",
+      "title": "Agent handoff",
+      "summary": "Two independently authenticated agents continued one live guest process. The sender lost command access on acceptance. The same boot, lease and quota survived a controller restart, and the original runner verified cleanup.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind two independent agent identities to one running Cell"
+        ],
+        [
+          "done",
+          "Require an explicit offer and acceptance"
+        ],
+        [
+          "done",
+          "Prevent the first agent from submitting new work after acceptance"
+        ],
+        [
+          "done",
+          "Keep the guest, original lease and quota intact across handoff"
+        ],
+        [
+          "done",
+          "Check conflicting requests, recovery and verified cleanup"
+        ]
+      ]
+    },
     {
       "release": "RC49",
       "title": "Project-specific credentials",
@@ -783,9 +815,9 @@
     ],
     [
       "Teams and agents",
-      "In progress",
-      "Individual quotas and explicit ownership are available. The lab also verified team budgets, a one-use synthetic check and project-specific readers.",
-      "Hand off a running environment between agents.",
+      "Verified in lab",
+      "Individual quotas and member ownership are available. The lab also verified team budgets, one-use synthetic checks, project readers and a live handoff.",
+      "Shared budgets and agent delegation remain optional lab features.",
       "RC23, RC25, RC47, RC48, RC49, RC50",
       [
         [
@@ -819,7 +851,7 @@
           "RC49"
         ],
         [
-          "active",
+          "done",
           "Hand off a running environment between agents",
           "RC50"
         ]
@@ -827,10 +859,10 @@
     ],
     [
       "Automation",
-      "Partial",
+      "In progress",
       "MCP, CLI and the controller API already support the pilot. A three-service demo still required an operator.",
-      "Add SDKs, event delivery, scheduling and repeatable multi-Cell deployments.",
-      "",
+      "Provide Python and TypeScript SDKs for the existing runner workflow.",
+      "RC51",
       [
         [
           "done",
@@ -848,8 +880,9 @@
           "Pilot"
         ],
         [
-          "pending",
-          "Provide supported SDKs"
+          "active",
+          "Provide supported SDKs",
+          "RC51"
         ],
         [
           "pending",

@@ -18,10 +18,10 @@ defines the end-to-end goal. The existing task executor remains available
 for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
-Human access checks and six Reusable environments checks have passed.
-Six of seven Teams and agents checks have passed. The next milestone
-is handing off a running environment between agents. Some features
-remain available only in the lab.
+Human access checks, six Reusable environments checks and seven Teams
+and agents checks have passed. Automation has three of seven checks
+complete. The next milestone is providing supported SDKs. Some
+features remain available only in the lab.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -233,10 +233,18 @@ standard launcher does not expose the reader.
 
 ### Agent handoff RC50
 
-Let one agent explicitly offer a running Cell to a second agent.
-Require acceptance with independent credentials. Prove that work
-continues on the same boot and that only the current agent can submit
-new commands. Preserve the original lease, quota and cleanup authority.
+Two independently authenticated agents [handed off a live job](VERIFICATION.md#agent-handoff-rc50).
+The recipient answered a fresh challenge through the original process
+after a controller restart. Acceptance stopped the sender from issuing
+new commands. The original runner kept the lease and quota charge and
+verified deletion. The feature is off by default.
+
+### Python and TypeScript SDKs RC51
+
+Provide small clients for the existing compute launcher. Use the
+operator's dedicated runner and retain its authorization, request IDs
+and recovery rules. Prove that either client can recover a lost launch
+reply, continue the same offline guest and verify cleanup.
 
 ### Cross-worker networking RC29
 

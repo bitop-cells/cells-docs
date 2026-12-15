@@ -597,6 +597,66 @@ An unconfirmed launch counts even before it has a Cell ID. A confirmed
 refusal releases its reservation. An uncertain delete stays charged
 after an empty inventory. See [the verification record](VERIFICATION.md#shared-team-budgets-rc47).
 
+## Agent handoff
+
+The default-off `handoff` feature requires PostgreSQL and one
+[operator enrollment](site/content/docs/operators/management.mdx#hand-off-a-running-cell).
+Two distinct pinned client certificates identify the sender and
+recipient. They cannot use ordinary API routes. The linked member
+authorizes one binding. The dedicated runner retains the original
+ownership row, quota, lifecycle and guest access.
+
+Use the private mTLS API. Send POSTs with `Content-Type: application/json`
+and one fresh `Idempotency-Key` of 32 lowercase hex digits. Each body
+must be a single named object containing exactly the listed fields.
+GETs take no body or request key. Omit Origin and query strings.
+
+| Caller | Method and path | Fields |
+| --- | --- | --- |
+| Member | `POST /v1/compute/handoff/bind` | `cell_id`, `generation` (1), `expires_at`, `sender`, `recipient` |
+| Member | `POST /v1/compute/handoff/revoke` | `binding_id`, `revision` |
+| Member | `GET /v1/compute/handoff` | Current status |
+| Member | `GET /v1/compute/handoff/results/{id}` | Own bind or revoke receipt |
+| Either agent | `GET /v1/handoff` | Current status |
+| Either agent | `GET /v1/handoff/results/{id}` | Own receipt |
+| Current agent | `POST /v1/handoff/exec` | `binding_id`, `revision`, `command` |
+| Sender | `POST /v1/handoff/offer` | `binding_id`, `revision`, `offer_until` |
+| Sender | `POST /v1/handoff/cancel` | `binding_id`, `revision`, `offer_id` |
+| Recipient | `POST /v1/handoff/accept` | `binding_id`, `revision`, `offer_id` |
+
+`sender` and `recipient` are the enrolled SHA-256 leaf fingerprints.
+Bind the exact running first boot of an offline Ubuntu Cell on the
+approved private ARM64 worker. Use its existing Unix expiry. The bind
+key becomes `binding_id`. Both certificates and the launch are single
+use for enrollment. Keep the pair configured through reconciliation.
+
+Status includes `binding_id`, `cell_id`, `generation`, `expires_at`,
+`role`, `revision`, `state`, `blocked` and nullable `offer_id` and
+`offer_until`. The binding begins in `sender` at revision 1. An offer
+changes state to `offered` and freezes agent commands. Its ID is the
+offer request key. Set the deadline 1–120 seconds ahead and no later
+than the Cell lease. Acceptance before that deadline changes state to
+`recipient`. Cancellation returns control to the sender and remains
+available after offer expiry. Expiry alone does not resume commands.
+The member can change state to `revoked` even while a command is pending.
+These transitions increment the revision. Execution preserves it.
+
+A command is nonblank UTF-8 up to 1,024 bytes without NUL. A successful
+execution response contains `receipt` and `untrusted_output`. Other
+mutations return the receipt directly. Receipts bind the original
+`request_id`, `binding_id`, `cell_id`, `generation`, `expires_at`,
+`role`, `action`, `revision` and `outcome`. They include nullable
+`offer_id`, `offer_until`, `command_sha256` and `exit_code`. Result
+lookup returns metadata only. The command digest covers the UTF-8 bytes.
+
+Use the original key for read-only recovery. `confirmed` can include a
+nonzero exit code. `not_sent` proves local cancellation before dispatch.
+`unconfirmed` preserves the command fence. An absent result (404),
+conflict (409) or unavailable response (503) gives no permission to
+replay. Check the original revision even after a later withdrawal.
+Withdrawal prevents new admissions. Previously admitted work can still
+finish. Stop and delete through the original runner.
+
 ## Project-specific credentials
 
 The optional `project-reader` build uses the existing private mutual

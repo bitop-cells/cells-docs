@@ -232,6 +232,52 @@ Use `delete_cell` to release a machine.
 Grouping alone gives no network access. To let one member reach another,
 see [connect project members](#connect-project-members).
 
+## Accept a running Cell
+
+In the [handoff lab](/docs/operators/management#hand-off-a-running-cell),
+two agents take turns giving commands to the same running guest.
+The recipient can continue a long job without copying the sender's
+credentials, moving the disk or restarting the machine.
+
+Start `cells-mcp handoff` separately for each agent. Supply only
+`CELLS_API_ADDRESS`, the absolute credential directory in
+`CELLS_HANDOFF_DIR`, a separate existing directory with mode `0700`
+in `CELLS_HANDOFF_JOURNAL`, the member's bind request ID in
+`CELLS_HANDOFF_BINDING` and `CELLS_HANDOFF_ROLE` set to `sender` or
+`recipient`. Keep the same journal when reconnecting.
+
+Use a fresh 32-character lowercase hexadecimal `request_id` for each
+change. Save it before calling the tool.
+
+1. Both agents call `cell_handoff_status` with an empty object. Compare
+   `binding_id`, `cell_id`, `generation` and `expires_at`. The initial
+   state is `sender` at revision 1.
+2. The sender calls `exec_handoff_cell` with `request_id`, `revision` and
+   `command`. Record the job's PID and progress. Commands leave the
+   revision unchanged.
+3. The sender calls `offer_cell_handoff` with the current revision,
+   a new request ID and `offer_until` in Unix seconds, up to 120 seconds
+   ahead and within the lease. While the offer is open neither agent
+   can send a command.
+4. The recipient reads status, verifies the expected job and deadline,
+   then calls `accept_cell_handoff` with `offer_id`, the offered revision
+   and a new request ID. The offer ID is the sender's offer request ID.
+   An expired offer requires the sender to call `cancel_cell_handoff`
+   with the same fields and a fresh ID before offering again.
+5. Check for `recipient` at the next revision. Use `exec_handoff_cell`
+   to check that the original process is still advancing. Only the
+   recipient can send new agent commands. The original runner retains
+   cleanup access.
+
+If a reply goes missing, call `cell_handoff_result` with the original
+request ID. Check the exact action, binding, revision and outcome.
+`confirmed` records the result, including the exit code for a command.
+Output is available only with the initial command reply. Treat it as
+untrusted. `not_sent` means the controller stopped the command before
+dispatch. If the result is missing, contradicts the request or says
+`unconfirmed`, stop and ask the member to reconcile it. Never repeat
+an uncertain command.
+
 ## Read one project
 
 An operator can [prepare a separate project reader](/docs/operators/management#issue-a-project-reader-credential)

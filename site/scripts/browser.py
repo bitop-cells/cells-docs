@@ -48,6 +48,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome"))
     page = browser.new_page()
     page.set_default_timeout(8000)
+    page.set_default_navigation_timeout(20000)
     page.route("**/*", serve)
     page.on("pageerror", lambda error: errors.append(str(error)))
     for width in [320, 768, 1440]:
@@ -80,7 +81,7 @@ with sync_playwright() as pw:
                 "document.documentElement.scrollWidth <= window.innerWidth"
             ), (width, url)
         print(f"PASS {len(pages)} pages at {width}px")
-    page.goto(site, wait_until="networkidle")
+    page.goto(site)
     for label, path in [
         ("Install Bitop Cells", "operators/installation"),
         ("Register a worker", "operators/hosts"),
