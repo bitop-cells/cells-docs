@@ -1,34 +1,555 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC61",
-    "title": "GPU placements and additional providers",
-    "summary": "All seven Capacity and durability milestones (RC36, RC56–RC61) have passed engineering verification in isolation. Discrete 1:1 GPU accounting, fail-closed capability verification, pool protection and local-before-remote provider ranking passed unit, JSON planner and boundary tests.",
+    "release": "RC62",
+    "title": "PostgreSQL-backed dynamic control plane and policies",
+    "summary": "Move users, teams, pools, agents and platform policies from static JSON files to PostgreSQL-backed API management while preserving mTLS pinning, immutable audit triggers and fail-closed defaults.",
     "repos": [
       "cells-core",
+      "cells-controller",
       "cells-docs"
     ],
     "steps": [
       [
-        "done",
-        "Account dedicated GPU devices as discrete 1:1 units separate from CPU multipliers"
+        "active",
+        "Define typed dynamic control-plane models for teams, pools, agents and platform policies"
       ],
       [
-        "done",
-        "Enforce fail-closed verification for accelerator model, VRAM, driver and provider version"
+        "pending",
+        "Add PostgreSQL tables, triggers and seed migration from static config files"
       ],
       [
-        "done",
-        "Prevent silent fallback between isolation classes and protect reserved GPU pools"
+        "pending",
+        "Expose authenticated admin CRUD APIs for teams, users, pools, agents and policies"
       ],
       [
-        "done",
-        "Rank local providers ahead of opted-in remote providers with deterministic cost binding"
+        "pending",
+        "Enforce policy bounds (isolation, egress, lease renewal, idle suspend, quotas) during placement"
+      ],
+      [
+        "pending",
+        "Verify live PostgreSQL 18 CRUD, audit trails, reload safety and fail-closed authorization"
       ]
     ]
   },
-  "queued": [],
+  "queued": [
+    {
+      "release": "RC63",
+      "title": "Dynamic storage catalog and disk reclamation APIs",
+      "summary": "Expose unified PostgreSQL-backed management APIs for persistent volumes, snapshots, dependency caches, storage pools and quarantined or orphaned disk reclamation.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Model storage pools, volumes, snapshots, caches and orphan records with tenant ownership"
+        ],
+        [
+          "pending",
+          "Persist storage catalog inventory and attachment leases in PostgreSQL"
+        ],
+        [
+          "pending",
+          "Expose admin and member APIs for volume/snapshot/cache lifecycle and quota accounting"
+        ],
+        [
+          "pending",
+          "Add safe orphaned and quarantined disk inspection and reclamation endpoints"
+        ],
+        [
+          "pending",
+          "Verify storage catalog isolation, quota enforcement and live PostgreSQL 18 tests"
+        ]
+      ]
+    },
+    {
+      "release": "RC64",
+      "title": "Images and launch templates catalog APIs",
+      "summary": "Manage base microVM and containerd OCI images, reproducible dev images and global or team-scoped reusable launch templates through the controller API.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Model base VM/OCI image digests, architecture metadata, dev images and launch templates"
+        ],
+        [
+          "pending",
+          "Store catalog entries, team visibility and policy allowlists in PostgreSQL"
+        ],
+        [
+          "pending",
+          "Expose CRUD and validation APIs for images and reusable launch templates"
+        ],
+        [
+          "pending",
+          "Resolve templates into verified launch specs respecting pool and policy limits"
+        ],
+        [
+          "pending",
+          "Verify image/template authorization, digest pinning and live PostgreSQL 18 tests"
+        ]
+      ]
+    },
+    {
+      "release": "RC65",
+      "title": "Unified networking policies, topologies and alerts API",
+      "summary": "Unify project mesh topologies, active stream visibility, domain/CIDR egress policies, WireGuard peer health and operator alert rules behind authenticated controller APIs.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Model egress policy profiles (domain/CIDR allowlists) and WireGuard peer status"
+        ],
+        [
+          "pending",
+          "Expose unified project mesh, active stream and relay topology inspection endpoints"
+        ],
+        [
+          "pending",
+          "Expose admin egress policy CRUD and alert threshold configuration endpoints"
+        ],
+        [
+          "pending",
+          "Enforce tenant isolation across member and admin networking views"
+        ],
+        [
+          "pending",
+          "Verify networking policy enforcement and alert API integration on PostgreSQL 18"
+        ]
+      ]
+    },
+    {
+      "release": "RC66",
+      "title": "Cloud Admin Console shell, fleet overview and alerts",
+      "summary": "Redesign the Admin Console navigation around full cloud platform domains (Monitor, Compute, Storage, Networking, Catalog, Identity & Policies) with live fleet metrics and operator alerting.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Design and build the new cloud-platform Admin Console layout and grouped navigation"
+        ],
+        [
+          "pending",
+          "Upgrade Fleet Overview with real-time pool utilization, host health and alert banners"
+        ],
+        [
+          "pending",
+          "Build dedicated Activity & Audit Log explorer with filters and detail drawers"
+        ],
+        [
+          "pending",
+          "Build Operator Alerts & Thresholds console with acknowledge, resolve and history views"
+        ],
+        [
+          "pending",
+          "Verify desktop/mobile layouts, keyboard accessibility and Playwright E2E checks"
+        ]
+      ]
+    },
+    {
+      "release": "RC67",
+      "title": "Admin Compute and Storage management views",
+      "summary": "Give platform operators full control over fleet Cells, multi-site Hosts, Pools (microVM/containerd/GPU capabilities) and Storage (volumes, snapshots, caches, storage pools and disk reclamation).",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build Admin Fleet Cells view with filtering, inspection, suspend/wake/stop/delete actions"
+        ],
+        [
+          "pending",
+          "Build Admin Hosts console with region/site tags, WireGuard health, drain/resume and join approvals"
+        ],
+        [
+          "pending",
+          "Build Admin Pools editor for vCPU/RAM/disk ratios, protected headroom and isolation classes"
+        ],
+        [
+          "pending",
+          "Build Admin Storage console for volumes, snapshots, caches, storage pools and orphan reclamation"
+        ],
+        [
+          "pending",
+          "Verify admin compute and storage workflows end-to-end in Playwright"
+        ]
+      ]
+    },
+    {
+      "release": "RC68",
+      "title": "Admin Networking and Catalog management views",
+      "summary": "Build Admin Console views to inspect project meshes and active streams, manage egress allowlist profiles, and curate VM/containerd images and reusable launch templates.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build Admin Networking view for project topologies, active streams, relays and DNS health"
+        ],
+        [
+          "pending",
+          "Build Egress Policies manager for domain/CIDR allowlists and proxy profiles"
+        ],
+        [
+          "pending",
+          "Build Base & Dev Images catalog view for microVM and OCI containerd images"
+        ],
+        [
+          "pending",
+          "Build Reusable Launch Templates editor with global and team scoping"
+        ],
+        [
+          "pending",
+          "Verify networking and catalog admin workflows end-to-end in Playwright"
+        ]
+      ]
+    },
+    {
+      "release": "RC69",
+      "title": "Admin Identity, Teams, Policies, Quotas and Backups",
+      "summary": "Deliver complete cloud-platform administration for Users, Teams, AI Agents, Policy rules, Quotas/Budgets, credential rotation and encrypted backup/restore drills.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build Users, Teams and Agents management views with role and membership editing"
+        ],
+        [
+          "pending",
+          "Build Policy editor covering isolation, networking, lease/renewal bounds and idle suspend"
+        ],
+        [
+          "pending",
+          "Build Quotas & Team Budgets manager with live usage meters"
+        ],
+        [
+          "pending",
+          "Build Credentials/Rotation and Encrypted Backup & Restore status views"
+        ],
+        [
+          "pending",
+          "Verify role boundaries, audit logging and Playwright E2E checks"
+        ]
+      ]
+    },
+    {
+      "release": "RC70",
+      "title": "Redesigned User Portal with direct Cell launch wizard",
+      "summary": "Transform My work into a full cloud workspace where humans can directly launch microVM or containerd Cells from images or templates with chosen resources, storage, network and lease policy.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Redesign User Portal navigation (Overview, Cells, Projects, Storage, Templates, Agents, Tasks)"
+        ],
+        [
+          "pending",
+          "Build guided Create Cell wizard supporting microVM and containerd isolation"
+        ],
+        [
+          "pending",
+          "Allow selecting base image or launch template, CPU/RAM/disk, volumes, network and lease policy"
+        ],
+        [
+          "pending",
+          "Show real-time placement preview and quota check before launch"
+        ],
+        [
+          "pending",
+          "Verify human direct launch and quota denial flows end-to-end in Playwright"
+        ]
+      ]
+    },
+    {
+      "release": "RC71",
+      "title": "Interactive Cell workspace (terminal, files, logs, metrics)",
+      "summary": "Give humans full hands-on control of their own and their agents' Cells: interactive browser terminal, file browser/editor, live logs, resource gauges and complete lifecycle actions.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-runtime",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build Cell Detail workspace with live status, lease countdown and CPU/RAM/disk telemetry"
+        ],
+        [
+          "pending",
+          "Integrate interactive browser PTY terminal with resize and reconnect support"
+        ],
+        [
+          "pending",
+          "Build remote file browser with upload, download, preview and text editing"
+        ],
+        [
+          "pending",
+          "Expose live log viewer and lifecycle controls (stop, start, suspend, wake, renew, snapshot, clone, delete)"
+        ],
+        [
+          "pending",
+          "Verify terminal, file transfer, metrics and lifecycle isolation in Playwright"
+        ]
+      ]
+    },
+    {
+      "release": "RC72",
+      "title": "Self-service Projects, Storage and Templates UI",
+      "summary": "Enable users to compose multi-Cell Projects with private DNS and directed TCP rules, visualize live project topologies, and manage personal volumes, snapshots, caches and launch templates.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build User Projects view to create projects, attach Cells and edit private DNS/TCP rules"
+        ],
+        [
+          "pending",
+          "Add interactive project topology map showing live connections and stream counts"
+        ],
+        [
+          "pending",
+          "Build Personal Storage view for persistent volumes, snapshots, clones and caches"
+        ],
+        [
+          "pending",
+          "Build Personal Launch Templates view to save and reuse Cell configurations"
+        ],
+        [
+          "pending",
+          "Verify cross-tenant isolation and self-service workflows in Playwright"
+        ]
+      ]
+    },
+    {
+      "release": "RC73",
+      "title": "Self-service AI Agent management and setup snippets",
+      "summary": "Let users create, configure, bound and revoke their own AI Agents (service runners) in the User Portal, copy ready-to-use MCP/SDK/CLI setup snippets, and inspect agent-owned Cells seamlessly.",
+      "repos": [
+        "cells-web",
+        "cells-controller",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Build Agents management view to create, edit quota/policy bounds and revoke user agents"
+        ],
+        [
+          "pending",
+          "Generate one-click MCP, Python/TypeScript SDK and CLI configuration snippets"
+        ],
+        [
+          "pending",
+          "Display per-agent active Cells, tasks and direct jump-in links to terminal and files"
+        ],
+        [
+          "pending",
+          "Enforce user policy ceiling so user-created agents cannot exceed owner privileges"
+        ],
+        [
+          "pending",
+          "Verify self-service agent provisioning and revocation end-to-end"
+        ]
+      ]
+    },
+    {
+      "release": "RC74",
+      "title": "Single-command control-plane bootstrap (cells-ctl init)",
+      "summary": "Replace multi-step manual controller setup with a k3s-style single-command cells-ctl init that provisions PKI, PostgreSQL schema, controller and portal config, and emits a short-lived worker join token.",
+      "repos": [
+        "cells-cli",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Implement cells-ctl init to generate root PKI, mTLS certs and default PostgreSQL schema"
+        ],
+        [
+          "pending",
+          "Support single-host systemd and Kubernetes/Helm bundle generation with sensible defaults"
+        ],
+        [
+          "pending",
+          "Generate signed, short-lived, single-use or bounded worker join tokens"
+        ],
+        [
+          "pending",
+          "Rewrite operator installation docs around the single-command bootstrap flow"
+        ],
+        [
+          "pending",
+          "Verify clean end-to-end bootstrap on an isolated disposable host"
+        ]
+      ]
+    },
+    {
+      "release": "RC75",
+      "title": "Single-command worker join and Tailscale-style approval",
+      "summary": "Enable adding compute nodes from anywhere with cells-ctl join --server --token --region --pool, validating KVM/Firecracker and containerd automatically and supporting Admin Console host approval.",
+      "repos": [
+        "cells-cli",
+        "cells-agent",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Implement cells-ctl join with hardware/runtime preflight checks (KVM, Firecracker, containerd, cgroups)"
+        ],
+        [
+          "pending",
+          "Automate systemd service installation, scratch pool setup and pinned mTLS certificate enrollment"
+        ],
+        [
+          "pending",
+          "Add pending-host queue and one-click Tailscale-style Approve/Reject in Admin -> Hosts"
+        ],
+        [
+          "pending",
+          "Support region, zone and pool tagging plus automatic health check-in"
+        ],
+        [
+          "pending",
+          "Verify zero-manual-PKI host join and approval end-to-end in an isolated lab"
+        ]
+      ]
+    },
+    {
+      "release": "RC76",
+      "title": "WireGuard multi-region node mesh and direct project routing",
+      "summary": "Connect geographically distributed workers over encrypted WireGuard L3 tunnels, add region/zone-aware placement and affinity, and enable direct host-to-host project traffic with controller relay fallback.",
+      "repos": [
+        "cells-core",
+        "cells-agent",
+        "cells-runtime",
+        "cells-controller",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Exchange and verify WireGuard node keys, endpoints and peer health through the control plane"
+        ],
+        [
+          "pending",
+          "Add region/zone/site placement selectors and default same-host/same-region project affinity"
+        ],
+        [
+          "pending",
+          "Lift the 2-member / 1-rule cross-worker relay limit with direct host-to-host WireGuard tunnels"
+        ],
+        [
+          "pending",
+          "Retain automatic controller relay fallback when direct peer UDP reachability is blocked"
+        ],
+        [
+          "pending",
+          "Verify multi-host, multi-rule project traffic and failover across simulated regions"
+        ]
+      ]
+    },
+    {
+      "release": "RC77",
+      "title": "Portable object-storage snapshots and Cloud Platform rollout",
+      "summary": "Back snapshots and volume artifacts with S3-compatible object storage (e.g. RustFS) so workloads move cleanly across distributed hosts, then verify and deploy the unified Cloud Platform release.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Add encrypted S3-compatible snapshot upload/download with integrity manifests"
+        ],
+        [
+          "pending",
+          "Allow cloning or restoring a snapshot onto a different host or region"
+        ],
+        [
+          "pending",
+          "Run full cross-repository release verification and multi-region lab acceptance"
+        ],
+        [
+          "pending",
+          "Update documentation, LLM exports and installation walkthroughs"
+        ],
+        [
+          "pending",
+          "Deploy signed controller, portal, executor and docs updates to Kubernetes and verify live"
+        ]
+      ]
+    }
+  ],
   "lab": [
+    {
+      "release": "RC61",
+      "title": "GPU placements and additional providers",
+      "summary": "All seven Capacity and durability milestones (RC36, RC56\u2013RC61) have passed engineering verification in isolation. Discrete 1:1 GPU accounting, fail-closed capability verification, pool protection and local-before-remote provider ranking passed unit, JSON planner and boundary tests.",
+      "repos": [
+        "cells-core",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Account dedicated GPU devices as discrete 1:1 units separate from CPU multipliers"
+        ],
+        [
+          "done",
+          "Enforce fail-closed verification for accelerator model, VRAM, driver and provider version"
+        ],
+        [
+          "done",
+          "Prevent silent fallback between isolation classes and protect reserved GPU pools"
+        ],
+        [
+          "done",
+          "Rank local providers ahead of opted-in remote providers with deterministic cost binding"
+        ]
+      ]
+    },
     {
       "release": "RC60",
       "title": "Recovery under sustained load",
@@ -241,7 +762,7 @@
         ],
         [
           "done",
-          "Launch the members under the runner’s existing quota"
+          "Launch the members under the runner\u2019s existing quota"
         ],
         [
           "done",
@@ -294,7 +815,7 @@
     {
       "release": "RC52",
       "title": "Event delivery",
-      "summary": "Python and Node resumed the same private history after lost replies, controller restarts and verified guest deletion. Separate credentials saw only their own runner’s operations.",
+      "summary": "Python and Node resumed the same private history after lost replies, controller restarts and verified guest deletion. Separate credentials saw only their own runner\u2019s operations.",
       "repos": [
         "cells-core",
         "cells-controller",
@@ -328,7 +849,7 @@
     {
       "release": "RC51",
       "title": "Python and TypeScript SDKs",
-      "summary": "Each SDK recovered the other’s lost launch reply with the original request ID. Four offline Cells and six boots verified transfers, restart and cleanup through the existing compute launcher.",
+      "summary": "Each SDK recovered the other\u2019s lost launch reply with the original request ID. Four offline Cells and six boots verified transfers, restart and cleanup through the existing compute launcher.",
       "repos": [
         "cells-mcp",
         "cells-web",
@@ -904,7 +1425,7 @@
       "Verified in lab",
       "Seven milestones are available to pilot users. The eighth, an interactive terminal, passed all six checks on a disposable Firecracker VM.",
       "Keep the experimental terminal disabled in the pilot pending worker and launcher rollout.",
-      "RC21–22, RC33, RC35",
+      "RC21\u201322, RC33, RC35",
       [
         [
           "done",
@@ -953,7 +1474,7 @@
       "Verified in lab",
       "Private DNS, TCP and stream counts work across workers. Local forwarding and one-use member snapshots passed on an isolated Firecracker VM.",
       "Keep member snapshots off in the pilot until a production renderer has been reviewed. Interactive app access remains open.",
-      "RC24–30, RC32, RC34, RC37",
+      "RC24\u201330, RC32, RC34, RC37",
       [
         [
           "done",
@@ -1007,7 +1528,7 @@
       "Verified in lab",
       "The pilot shows assigned Cells, leases, power, quotas and project streams. The lab also verified member access, snapshots, activity, lifecycle confirmations and administrator policy controls.",
       "Keep experimental permissions off until a reviewed deployment and recovery plan is in place.",
-      "RC23, RC31, RC34, RC37–41",
+      "RC23, RC31, RC34, RC37\u201341",
       [
         [
           "done",
@@ -1188,7 +1709,7 @@
       "Verified in lab",
       "AMD64 and ARM64 workers host VMs. All ten Capacity and durability milestones passed engineering verification: containerd Cells, policy-bounded lease renewal, suspend/wake, offsite encrypted backup restore, operator alerts, sustained-load fault recovery and discrete 1:1 GPU/provider placement evaluation.",
       "Keep experimental containerd, renewal, suspend, alerts and gpu-eval features default-off until promoted into the unified platform release.",
-      "RC13, RC36, RC56–61",
+      "RC13, RC36, RC56\u201361",
       [
         [
           "done",
@@ -1239,6 +1760,122 @@
           "done",
           "Evaluate GPU placements and additional providers",
           "RC61"
+        ]
+      ]
+    ],
+    [
+      "Dynamic control plane & policies",
+      "In progress",
+      "Moving accounts, teams, pools, storage catalog, image/template catalog, egress policies and alerts from static files to PostgreSQL-backed APIs.",
+      "Preserve mTLS pinning, immutable audit triggers and fail-closed authorization throughout migration.",
+      "RC62\u2013RC65",
+      [
+        [
+          "active",
+          "Manage teams, users, pools, agents and platform policies in PostgreSQL",
+          "RC62"
+        ],
+        [
+          "pending",
+          "Expose dynamic storage catalog (volumes, snapshots, caches, orphan reclamation)",
+          "RC63"
+        ],
+        [
+          "pending",
+          "Expose VM/containerd image and reusable launch template catalog APIs",
+          "RC64"
+        ],
+        [
+          "pending",
+          "Unify networking policies, project topologies, streams and alert APIs",
+          "RC65"
+        ]
+      ]
+    ],
+    [
+      "Cloud Admin Console",
+      "Planned",
+      "Full cloud-platform Admin Console covering Monitor, Compute, Storage, Networking, Catalog and Identity & Policies.",
+      "Replace minimal pilot admin screens with complete operator management backed by Stage 08 APIs.",
+      "RC66\u2013RC69",
+      [
+        [
+          "pending",
+          "Redesign Admin Console shell, fleet overview, audit log and operator alerts",
+          "RC66"
+        ],
+        [
+          "pending",
+          "Build Admin Compute (Cells, Hosts, Pools) and Storage management views",
+          "RC67"
+        ],
+        [
+          "pending",
+          "Build Admin Networking (meshes, streams, egress) and Catalog (images, templates) views",
+          "RC68"
+        ],
+        [
+          "pending",
+          "Build Admin Identity, Teams, Policies, Quotas, Credentials and Backups console",
+          "RC69"
+        ]
+      ]
+    ],
+    [
+      "User Portal (Human + Agent)",
+      "Planned",
+      "Rich cloud workspace giving humans full parity with AI agents for Cells, terminals, files, projects, storage, templates and agent setup.",
+      "Keep agent-first MCP/SDK/CLI workflows while making every capability accessible directly to humans.",
+      "RC70\u2013RC73",
+      [
+        [
+          "pending",
+          "Redesign User Portal with direct Cell launch wizard (microVM & containerd)",
+          "RC70"
+        ],
+        [
+          "pending",
+          "Add interactive Cell workspace (browser terminal, files, logs, metrics, lifecycle)",
+          "RC71"
+        ],
+        [
+          "pending",
+          "Add self-service Projects topology, Personal Storage and Templates UI",
+          "RC72"
+        ],
+        [
+          "pending",
+          "Add self-service AI Agent management with MCP/SDK/CLI setup snippets",
+          "RC73"
+        ]
+      ]
+    ],
+    [
+      "Easy install & WireGuard fleet",
+      "Planned",
+      "k3s/Tailscale-style single-command bootstrap and host join, WireGuard multi-region mesh routing and portable S3-backed snapshots.",
+      "Make self-hosting effortless and connect distributed hosts across homelab, VPS and cloud regions.",
+      "RC74\u2013RC77",
+      [
+        [
+          "pending",
+          "Deliver single-command cells-ctl init control-plane bootstrap and install guide",
+          "RC74"
+        ],
+        [
+          "pending",
+          "Deliver cells-ctl join host onboarding with Admin Console approval",
+          "RC75"
+        ],
+        [
+          "pending",
+          "Add WireGuard L3 node mesh, region/zone placement and direct project routing",
+          "RC76"
+        ],
+        [
+          "pending",
+          "Add S3/RustFS portable snapshots and complete unified Cloud Platform rollout",
+          "RC77"
         ]
       ]
     ]

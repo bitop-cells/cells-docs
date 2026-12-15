@@ -305,7 +305,7 @@ footer,
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   margin-top: 18px;
-  gap: 0;
+  gap: 20px 0;
 }
 .stage {
   color: inherit;

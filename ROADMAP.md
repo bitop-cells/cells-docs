@@ -20,9 +20,37 @@ for approved jobs.
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks, six Reusable environments checks, seven Teams
 and agents checks, seven Automation checks and ten Capacity and
-durability checks (56/56 total) have passed engineering verification.
-Optional features remain default-off in standard builds until promoted
-into the live platform.
+durability checks (56/56 Phase 1 milestones) have passed engineering
+verification. Optional Phase 1 features remain default-off in standard
+builds until promoted into the unified Cloud Platform release.
+
+## Second priority — self-hostable Cloud Platform (RC62–RC77)
+
+Building on the verified 56-milestone foundation, Phase 2 turns Bitop
+Cells into a complete self-hostable cloud platform for both AI agents
+and humans across four stages:
+
+- **Stage 08 — Dynamic control plane & policies (RC62–RC65):** Move
+  teams, users, pools, agents, platform policies, storage catalog
+  (volumes, snapshots, caches, orphan reclamation), VM/containerd image
+  and template catalogs, egress policies, project topologies and alerts
+  from static JSON files into PostgreSQL-backed APIs with mTLS pinning
+  and audit triggers.
+- **Stage 09 — Cloud Admin Console (RC66–RC69):** Redesign the Admin
+  Console across Monitor, Compute, Storage, Networking, Catalog and
+  Identity & Policies (live fleet metrics, alerts, hosts/pools,
+  volumes/snapshots, meshes/egress, images/templates, users/teams,
+  policies/quotas, credentials and backups).
+- **Stage 10 — User Portal (Human + Agent parity, RC70–RC73):** Redesign
+  **My work** so humans can directly launch microVM or containerd Cells,
+  use an interactive browser terminal, file browser/editor, live logs
+  and metrics, compose Projects and manage personal Storage, Templates
+  and self-service AI Agents with MCP/SDK/CLI setup snippets.
+- **Stage 11 — Easy install & WireGuard multi-region fleet (RC74–RC77):**
+  Add k3s/Tailscale-style `cells-ctl init` and `cells-ctl join` with
+  Admin Console host approval, WireGuard L3 node mesh and direct
+  host-to-host project routing across regions, S3/RustFS portable
+  snapshots and live Cloud Platform rollout.
 
 ### Interactive terminal RC35
 

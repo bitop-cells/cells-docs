@@ -39,7 +39,8 @@ def exercise(browser, out, mock):
         "Private dependency access · tests skipped", "Failed at " + evil]
     assert page.locator(".repo img").count() == 0
     stages = json.loads((track.HERE / "roadmap.json").read_text())["stages"]
-    assert page.locator("#rail progress").count() == len(stages) == 7
+    assert page.locator("#rail progress").count() == len(stages)
+    assert len(stages) >= 7
     for i, stage in enumerate(stages):
         total = len(stage[5])
         done = sum(step[0] == "done" for step in stage[5])
@@ -93,7 +94,7 @@ def exercise(browser, out, mock):
             page.locator("#"+tab).wait_for()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,tab)
             if tab == "roadmap":
-                assert page.locator(".plan progress:visible").count() == 7
+                assert page.locator(".plan progress:visible").count() == len(stages)
     page.locator("#showWork").click()
     assert page.locator("dialog").is_visible()
     page.keyboard.press("Escape")
