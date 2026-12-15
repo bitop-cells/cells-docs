@@ -1,39 +1,38 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC40",
-    "title": "Member lifecycle controls",
-    "summary": "Let a linked agent approve one stop, start or deletion for its member. Test each change in a disposable workspace. Keep the pilot read-only.",
+    "release": "RC41",
+    "title": "Policy, quota and audit controls",
+    "summary": "Let a self-hosting administrator inspect runner policy, review a quota change and trace its outcome. Test in isolation with the existing pilot unchanged.",
     "repos": [
-      "cells-core",
       "cells-controller",
-      "cells-mcp",
-      "cells-web"
+      "cells-web",
+      "cells-docs"
     ],
     "steps": [
       [
         "active",
-        "Bind one short-lived action to the linked member, assignment and generation"
+        "Map administrator authority, policy and existing reservations"
       ],
       [
         "pending",
-        "Let the agent issue and revoke approval through the launcher"
+        "Show current runner limits and the policy that governs them"
       ],
       [
         "pending",
-        "Require explicit confirmation in the member workspace"
+        "Review and confirm a bounded quota change"
       ],
       [
         "pending",
-        "Preserve quota, retained storage and lease across stop and restart"
+        "Protect reservations and reject conflicting or stale changes"
       ],
       [
         "pending",
-        "Reject stale, repeated, revoked and cross-owner actions without resending"
+        "Trace confirmed changes and rollback in the audit history"
       ],
       [
         "pending",
-        "Verify cleanup and recovery in the encrypted Firecracker stack"
+        "Verify role boundaries and recovery on a disposable installation"
       ]
     ]
   },
@@ -80,6 +79,44 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC40",
+      "title": "Member lifecycle controls",
+      "summary": "In the signed-in lab, a member confirmed one agent-approved action at a time. A second Ubuntu boot retained the file and lease. Verified deletion released quota. A lost reply caused no repeat. The pilot remains read-only.",
+      "repos": [
+        "cells-core",
+        "cells-runtime",
+        "cells-controller",
+        "cells-mcp",
+        "cells-web"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind one short-lived action to the linked member, assignment and generation"
+        ],
+        [
+          "done",
+          "Let the agent issue and revoke approval through the launcher"
+        ],
+        [
+          "done",
+          "Require explicit confirmation in the member workspace"
+        ],
+        [
+          "done",
+          "Preserve quota, retained storage and lease across stop and restart"
+        ],
+        [
+          "done",
+          "Reject stale, repeated, revoked and cross-owner actions without resending"
+        ],
+        [
+          "done",
+          "Verify cleanup and recovery in the encrypted Firecracker stack"
+        ]
+      ]
+    },
     {
       "release": "RC39",
       "title": "Cell logs and metrics",
@@ -351,9 +388,9 @@
     [
       "Human access",
       "In progress",
-      "The pilot shows linked Cells, lease, power, quota and project streams. The lab also verifies terminals, files, snapshots, operation history and resource use.",
-      "Verify explicit stop, start and deletion from a signed-in member workspace. Preserve the lease and require cleanup evidence before releasing quota.",
-      "RC23, RC31, RC34, RC37–40",
+      "The pilot shows linked Cells, lease, power, quota and project streams. The lab also verifies terminals, files, snapshots, operation history, resource use and one-use lifecycle approvals.",
+      "Review runner policy, change a quota safely and trace the result in a disposable installation.",
+      "RC23, RC31, RC34, RC37–41",
       [
         [
           "done",
@@ -391,13 +428,14 @@
           "RC37"
         ],
         [
-          "active",
+          "done",
           "Manage Cell lifecycles from the member portal",
           "RC40"
         ],
         [
-          "pending",
-          "Manage policies, quotas and audit history"
+          "active",
+          "Manage policies, quotas and audit history",
+          "RC41"
         ]
       ]
     ],

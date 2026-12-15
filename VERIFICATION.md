@@ -39,6 +39,41 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Member lifecycle controls RC40
+
+The [approval test](https://github.com/bitop-cells/cells-web#verify-approved-cell-actions)
+used a signed, disposable OIDC provider, a real browser and launcher,
+PostgreSQL 18, the encrypted worker link and the managed supervisor in
+a diskless ARM64 VM. It launched Ubuntu 24.04 under nested Firecracker
+with no network interface beyond loopback.
+
+- A second member with fleet privileges could neither list nor spend the
+  first member's approval. A member certificate without a portal proof
+  failed. The wrong action, ID or generation left the approval unused.
+- Revocation and logout during status preflight stopped dispatch.
+  Expiry, a replacement worker link and a controller restart invalidated
+  earlier offers. Two confirmations raced. Only one reached the worker.
+- The first stop retained the quota slot and scratch disk. The member
+  restarted the Cell in the browser. Generation 2 read the original
+  marker file and had the same lease expiry. A separate direct run
+  confirmed that a busy guest stayed running and refused deletion.
+- The fixture withheld a successful stop reply before the UI received
+  it. The browser reported uncertainty and issued no second stop.
+  The member had to type the exact name to confirm deletion. The worker
+  reported removal of the unit and disk. Both the assignment and the
+  unreleased reservation were gone at teardown.
+- PostgreSQL tests rejected stale bindings and partial receipts. A
+  missing inventory record after an uncertain member deletion left quota
+  charged. A confirmation that never went on the wire consumed its key
+  without changing the generation history.
+
+The outer VM supplies a test service manager, a prepared filesystem
+image and simulated placement capacity. It runs a real Firecracker
+process and checks its exit and removal of the in-memory disk. Physical
+host storage, systemd integration and live member authority remain
+outside this proof. The [protocol](API.md#one-use-member-actions)
+is disabled in standard builds.
+
 ## Cell activity RC39
 
 The [activity fixture](https://github.com/bitop-cells/cells-web#verify-cell-activity)

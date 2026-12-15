@@ -19,8 +19,8 @@ for approved jobs.
 
 Work follows the stage order on the local tracker. All eight Interactive
 compute checks and nine Connectivity checks have passed. Some features
-remain available only in the lab. Seven of nine Human access checks have
-passed. Next are member lifecycle controls. Container parity belongs to
+remain available only in the lab. Eight of nine Human access checks have
+passed. Next are policy, quota and audit controls. Container parity belongs to
 Capacity and durability.
 
 ### Interactive terminal RC35
@@ -142,11 +142,20 @@ keeps the activity panel disabled.
 
 ### Member lifecycle controls RC40
 
-Next, test a linked member stopping, starting and deleting an agent's
-Cell in a disposable workspace. Each action needs the agent's approval
-for that Cell and generation and the member's explicit confirmation.
-Preserve the lease on restart. Keep a stopped disk charged, and only
-return a slot once deletion is verified. Leave the pilot read-only.
+In the [disposable stack](VERIFICATION.md#member-lifecycle-controls-rc40),
+a linked member confirmed an agent's one-use approval for a specific
+Cell, action and generation. Stopping retained the disk and quota slot.
+A second Ubuntu boot recovered the file with the original expiry.
+Deletion required a stopped Cell, the typed name and evidence that the
+unit and disk had gone. A lost response caused no automatic repeat.
+The standard portal stays read-only for member compute.
+
+### Administration RC41
+
+Next, give a self-hosting administrator a way to inspect runner policy,
+review a quota change and trace the result in the audit history. Test
+the role boundaries, concurrent edits, reservations and rollback on a
+disposable installation. Keep existing deployments and credentials unchanged.
 
 ### Cross-worker networking RC29
 

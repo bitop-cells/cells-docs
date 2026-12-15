@@ -147,6 +147,44 @@ The test portal selects this read with `X-Cells-View: insights` and
 and a CSRF token, verifies ownership and removes `task_owner`. This view
 is disabled in the standard build.
 
+### One-use member actions
+
+Only the isolated `lifecycle` builds accept these operations. Ordinary
+member credentials remain read-only. An offer applies to an assigned
+Ubuntu 24.04 Cell with network `none`. The controller derives the
+recipient from the dedicated runner's `compute_owner`.
+
+| Runner request | Required JSON fields | Result |
+|---|---|---|
+| `POST /v1/compute/lifecycle` | `cell_id`, positive `generation`, `action` and `ttl_seconds` from 15 to 120 | The request ID as `approval_id`, target, action, expiry and request ID |
+| `POST /v1/compute/lifecycle/revoke` | `approval_id` | The approval ID, fresh request ID and `revoked: true` |
+
+Both requests require a fresh 32-character lowercase hexadecimal
+`Idempotency-Key`. Only `stop` is eligible while running. A stopped Cell
+can receive `start` or `delete`. An offer cannot outlive the lease.
+There is at most one pending offer per Cell, eight per member and 64
+across the controller. After eight issue attempts in ten seconds a
+runner must wait. Restarting the controller discards pending offers.
+
+The portal uses its same-origin `/api/workspace` route, a personal session,
+CSRF header and `X-Cells-View: lifecycle`. GET lists current offers.
+POST takes exactly `op` set to `confirm`, `approval_id`, `cell_id`,
+`generation` and `action` in a JSON object up to 256 bytes. The browser
+has no field for a principal, host, deadline or key. The portal signs the
+request for that login using a dedicated proof key and sends it once to
+`POST /v1/workspace/lifecycle` with the member's private credential.
+The controller checks the proof, original worker connection, assignment,
+boot, power state and lease. The signed-in member must confirm before
+dispatch. Withdrawal and logout cannot undo an admitted command.
+
+Lists return `observed_at` and `offers`. Each offer contains `agent`,
+`approval_id`, `cell_id`, `generation`, `action` and `expires_at`.
+A confirmed change returns `observed_at`, the original `offer` and
+`result` with `state` and `generation`. Only start increments the
+generation. The portal strips the owner, private login and request ID.
+An unavailable or lost receipt is never a reason to repeat a change.
+Check current status, quota and audit events before deciding what to do.
+
 ## Delegated tasks
 
 This contract is available in the local PostgreSQL build. The pilot uses a
@@ -436,7 +474,10 @@ a [one-use task service](#one-use-task-service) or a dedicated
 [compute runner approval](#internet-access-for-interactive-compute). Account quotas count both running
 and stopped allocations, including uncertain pending creates. Ownership and
 quota reservations are durable and claimed before dispatch. Verified delete
-or complete owning-host inventory refresh releases confirmed allocations.
+or a complete owning-host inventory refresh normally releases confirmed
+allocations. An unconfirmed member deletion keeps its reservation even
+if a refreshed list is empty. Check the operation record and verify
+removal of both the unit and the disk before resolving it.
 A create that loses its reply before confirmation can require manual
 reconciliation. Never free its reservation on timeout. An authenticated
 worker refusal before allocation (name, capacity or admission) can release

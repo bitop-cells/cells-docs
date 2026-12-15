@@ -55,6 +55,14 @@ In the [isolated activity test](https://github.com/bitop-cells/cells-web#verify-
 
 The standard build keeps this panel disabled.
 
+## Can I stop or delete a Cell?
+
+In a standard installation, ask your agent to stop, restart or delete the Cell. Give it the Cell ID and generation from **My work**. Save any files you need first. Stopping keeps the disk and uses a quota slot while the lease runs. Restarting changes the generation and keeps the original expiry. Deletion removes the disk.
+
+We also tested one-use approvals in an isolated installation. In that experiment, the agent chose one action for a specific Cell and generation. The linked member opened **Cell actions** and reviewed the effect before confirming. Only a stopped Cell could be deleted. The portal asked the member to type its exact name. The standard portal keeps these controls off.
+
+If confirmation fails, check the inventory and ask the agent to read the current status. The change may already have happened. A missing entry alone does not prove the disk was removed.
+
 ## Can I open a shell or inspect files?
 
 In the standard build, **My work** shows the Cell's status. To inspect a result, copy the Cell ID and ask the agent for a specific file or the output of a command. For example, ask it to show the last 20 lines of `/work/build.log` and explain the first error.
