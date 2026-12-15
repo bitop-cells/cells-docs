@@ -678,7 +678,11 @@ permissions and disposable Cells. Their test routes have been removed.
     LAN, IMDS and cross-tenant traffic (`RC95`); plus per-host
     `*.cells.internal` DNS with stable service routing across restarts and host
     migrations (`RC96`).
-17. **Instant fork, IDE access and agent security (RC97–RC100).** Add
+17. **Policy engine, instant fork, IDE access and agent security (RC97–RC100,
+    RC105).** Embed an AWS IAM/Cedar-style Cloud Policy Engine in `cells-core`
+    and `cells-controller` with schema-validated `Permit`/`Forbid`/`RequireApproval`
+    rules, org guardrails (SCPs), agent permission boundaries, resource policies,
+    explainable denials and an Admin Policy Simulator (`RC105`); add
     Firecracker RAM checkpoint/fork, warm standby pools and HTTP-triggered
     auto-wake (`RC97`); infrastructure-enforced Human-in-the-Loop (HITL)
     approval gates via Portal/Slack/Discord/ntfy (`RC98`); egress-proxy

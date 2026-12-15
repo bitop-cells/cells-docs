@@ -536,6 +536,40 @@
       ]
     },
     {
+      "release": "RC105",
+      "title": "Cloud Policy Engine (Cedar/IAM RBAC, ABAC, SCPs & Policy Simulator)",
+      "summary": "Embed an AWS IAM/Cedar-style authorization engine in cells-core and cells-controller with default-deny permit/forbid/require-approval rules, org-wide SCP guardrails, agent permission boundaries, resource policies, explainable denials, and an Admin Policy Simulator.",
+      "repos": [
+        "cells-core",
+        "cells-controller",
+        "cells-web",
+        "cells-mcp",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "pending",
+          "Embed schema-validated Cedar/IAM policy engine in cells-core supporting Permit, Forbid and RequireApproval (HITL) decisions"
+        ],
+        [
+          "pending",
+          "Persist org guardrails (SCPs), team/user policies, agent permission boundaries and resource policies in PostgreSQL with full audit trail"
+        ],
+        [
+          "pending",
+          "Enforce policy evaluation across compute, SDN, storage, ingress, GPU and secrets APIs with exact denying statement IDs in 403/preview responses"
+        ],
+        [
+          "pending",
+          "Build Policy Editor (schema-checked) and interactive Policy Simulator ('Can principal X run action Y on resource Z?') in Admin Identity & Policies"
+        ],
+        [
+          "pending",
+          "Verify explicit-forbid precedence, agent permission boundary caps, resource sharing and HITL RequireApproval hooks end-to-end"
+        ]
+      ]
+    },
+    {
       "release": "RC98",
       "title": "Human-in-the-Loop (HITL) approval gates for high-consequence actions",
       "summary": "Intercept policy-flagged agent actions at the controller boundary\u2014outside the LLM context\u2014pausing execution until an authenticated human approves or denies via Portal, Slack, Discord or ntfy.",
@@ -2934,16 +2968,21 @@
       ]
     ],
     [
-      "Instant fork, IDE access & agent security",
+      "Policy engine, instant fork, IDE & agent security",
       "Planned",
-      "Add Firecracker RAM checkpoint/fork and scale-to-zero auto-wake, infrastructure-enforced HITL approval gates, zero-secret credential brokering, DLP/session replay and local IDE SSH tunnels.",
+      "Add an AWS IAM/Cedar-style policy engine (SCPs, ABAC, permission boundaries & simulator), Firecracker RAM checkpoint/fork and auto-wake, HITL approval gates, zero-secret credential brokering, DLP/session replay and local IDE SSH tunnels.",
       "Implement Firecracker memory checkpoint/fork and warm pools.",
-      "RC97\u2013RC100",
+      "RC97\u2013RC100, RC105",
       [
         [
           "pending",
           "Add Firecracker RAM checkpoint/fork, warm standby pools and HTTP auto-wake",
           "RC97"
+        ],
+        [
+          "pending",
+          "Build AWS IAM/Cedar-style Cloud Policy Engine (SCPs, ABAC, permission boundaries & simulator)",
+          "RC105"
         ],
         [
           "pending",
