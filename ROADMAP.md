@@ -19,8 +19,9 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks and six Reusable environments checks have passed.
-Some features remain available only in the lab. The next milestone is
-a shared resource budget across dedicated runners on the same team.
+Four of seven Teams and agents checks have passed. The next milestone
+is delivering a secret to approved work without exposing it to the
+requesting agent. Some features remain available only in the lab.
 Container parity belongs to Capacity and durability.
 
 ### Interactive terminal RC35
@@ -205,11 +206,20 @@ Snapshot tools remain disabled in standard installations.
 
 ### Shared team budgets RC47
 
-Let an operator cap the resources a team can hold across its dedicated
-runners. Preserve each runner's own quota and access boundaries. Race
-two launches for the last available capacity and verify that a restart,
-uncertain dispatch or stopped Cell cannot create a free slot. Check
-that verified release restores capacity and other teams remain independent.
+In the [isolated budget test](VERIFICATION.md#shared-team-budgets-rc47),
+two runners competed for the last GiB of scratch. One launch succeeded.
+The other runner stayed blocked through a stop, controller restart and
+another guest boot. Verified deletion returned capacity. An independent
+team could launch throughout the first team's reservation. The limits
+also apply to agent clones. Standard builds keep individual quotas.
+
+### Scoped secrets RC48
+
+Deliver a short-lived test secret only to an approved workload. Bind the
+grant to the authenticated identities and exact work. Check expiry,
+revocation, reuse, failure and cleanup. Keep the value out of the agent
+conversation, command history, reports, durable storage and logs.
+Use synthetic secrets in a disposable offline installation.
 
 ### Cross-worker networking RC29
 

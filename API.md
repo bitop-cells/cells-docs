@@ -572,6 +572,31 @@ standard installation omits the runner-policy endpoints and editor.
 Existing fleet administration is configured separately. See the
 [isolated checks](VERIFICATION.md#administrator-quotas-rc41).
 
+## Shared team budgets
+
+In an isolated installation, the controller's optional `budgets` feature
+applies an additional limit to named dedicated runners. Operators bind
+each runner to its existing member and one team in
+[a private policy file](https://github.com/bitop-cells/cells-controller#shared-team-budgets-in-a-disposable-installation).
+There is no new route or request field. `GET /v1/me` and
+`GET /v1/workspace` still report individual limits. Membership grants
+no rights to another runner's assignments, files or operation history.
+
+`POST /v1/placements/preview` returns `blocked` with `quota_exceeded`
+when a team limit would be exceeded. The optional architecture selector
+uses the same check. A preview neither reserves resources nor discloses
+another member's usage. At launch, an administrator pause takes precedence.
+An exhausted team or runner returns HTTP 429. A denied launch spends
+the request key, even if no matching site is available.
+
+Admission serializes team and runner checks in PostgreSQL. Each
+unreleased reservation consumes one Cell, its vCPUs, the requested
+memory plus 256 MiB and the scratch allocation. Clones made by the
+agent count as new Cells. Restarting one keeps its existing charge.
+An unconfirmed launch counts even before it has a Cell ID. A confirmed
+refusal releases its reservation. An uncertain delete stays charged
+after an empty inventory. See [the verification record](VERIFICATION.md#shared-team-budgets-rc47).
+
 ## Interactive runner inventory
 
 RC21 adds `GET /v1/sandboxes` for a service runner with a quota of 1–8 and

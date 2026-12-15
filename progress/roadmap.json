@@ -1,34 +1,37 @@
 {
   "reviewed": "2026-12-15",
   "current": {
-    "release": "RC47",
-    "title": "Shared team budgets",
-    "summary": "Limit how many Cells a team can hold across dedicated runners while keeping ownership and individual quotas separate.",
+    "release": "RC48",
+    "title": "Scoped secrets",
+    "summary": "Let approved work use a short-lived secret without giving its value to the requesting agent.",
     "repos": [
+      "cells-core",
+      "cells-runtime",
       "cells-controller",
+      "cells-mcp",
       "cells-web",
       "cells-docs"
     ],
     "steps": [
       [
         "active",
-        "Bind a shared allocation limit to an explicit set of dedicated runners"
+        "Bind approval to the exact work and verified identities"
       ],
       [
         "pending",
-        "Enforce the team and runner limits together at launch admission"
+        "Deliver a synthetic secret only to the approved process"
       ],
       [
         "pending",
-        "Keep stopped, pending and uncertain allocations charged across restarts"
+        "Reject expired, revoked, reused and mismatched grants"
       ],
       [
         "pending",
-        "Race launches for the final slot and verify unrelated teams stay independent"
+        "Keep the value out of reports, logs and retained files"
       ],
       [
         "pending",
-        "Prove denial, recovery and verified release in the isolated stack"
+        "Verify failure handling and cleanup in the isolated stack"
       ]
     ]
   },
@@ -75,6 +78,38 @@
     }
   ],
   "lab": [
+    {
+      "release": "RC47",
+      "title": "Shared team budgets",
+      "summary": "Two agents competed for the last GiB of team scratch. One succeeded. The reservation survived stop, controller restart and a new guest boot. Verified cleanup returned capacity. Independent teams and agent clones passed the same accounting checks.",
+      "repos": [
+        "cells-controller",
+        "cells-web",
+        "cells-docs"
+      ],
+      "steps": [
+        [
+          "done",
+          "Bind a shared allocation limit to an explicit set of dedicated runners"
+        ],
+        [
+          "done",
+          "Enforce the team and runner limits together at launch admission"
+        ],
+        [
+          "done",
+          "Keep stopped, pending and uncertain allocations charged across restarts"
+        ],
+        [
+          "done",
+          "Race launches for the final slot and verify unrelated teams stay independent"
+        ],
+        [
+          "done",
+          "Prove denial, recovery and verified release in the isolated stack"
+        ]
+      ]
+    },
     {
       "release": "RC46",
       "title": "Agent snapshots and clones",
@@ -681,9 +716,9 @@
     [
       "Teams and agents",
       "In progress",
-      "Existing runner quotas, explicit ownership and project membership limit access.",
-      "Enforce a shared team budget across runners.",
-      "RC23, RC25, RC47",
+      "Individual quotas and explicit ownership are available. The lab verified shared limits on Cells, CPU, memory and scratch across runners.",
+      "Deliver a scoped secret to approved work.",
+      "RC23, RC25, RC47, RC48",
       [
         [
           "done",
@@ -701,13 +736,14 @@
           "RC25"
         ],
         [
-          "active",
+          "done",
           "Enforce team budgets",
           "RC47"
         ],
         [
-          "pending",
-          "Deliver scoped secrets to approved work"
+          "active",
+          "Deliver scoped secrets to approved work",
+          "RC48"
         ],
         [
           "pending",

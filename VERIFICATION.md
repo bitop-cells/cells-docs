@@ -39,6 +39,44 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Shared team budgets RC47
+
+On December 15 the [signed budget tests](https://github.com/bitop-cells/cells-web#verify-shared-team-budgets)
+used isolated PostgreSQL databases, disposable credentials and the
+private controller API. This is an optional controller build. The
+standard portal and MCP tool set are unchanged.
+
+- Two runners belonging to different members requested the last GiB
+  of team scratch concurrently. One succeeded and one received HTTP
+  429. Both placement previews reported `quota_exceeded` while full.
+  Neither preview inspected a worker or recorded a reservation.
+  A denied request key stayed spent after capacity returned.
+- With a simulated worker, unmatched placement, explicit sizes, memory
+  overhead, independent teams, an ungrouped runner and approved project
+  and internet profiles passed. These checks opened no guest networks.
+  The losing runner could neither read the winning operation nor inspect,
+  execute in, upload to or delete the Cell. Each member's workspace
+  showed only their own linked runners and assignments.
+- Two independent PostgreSQL sessions waited on the same accounting
+  lock before either allocated an operation sequence. Only one reserved
+  capacity. A failed charge rolled back the intent. A failed release
+  retained it. Empty inventory preserved an unconfirmed launch and an
+  outstanding deletion. Tests covered a runner pause, missing or changed
+  policy, database identity, an older writer omitting the charge and a
+  drained reset. Simulated late confirmations tested accounting only.
+- On a RAM-only ARM64 test host, a real Firecracker guest retained its
+  file and original lease through stop, controller restart and a fresh
+  boot. The other runner received an empty disk only after verified
+  deletion. A separate run denied an agent clone with a free individual
+  slot and a full team budget. It then charged each of two successful
+  clone launches exactly once. Both tests checked cleanup.
+
+Run `./check` in `cells-controller` for the isolated database tests. In
+`cells-web` run `./check budgets` with the lifecycle lab and
+`./check budget-snapshots` with the snapshot lab. Placement reports
+and service management are simulated. These tests exclude host
+failure, recovery from an outdated backup and a live fleet rollout.
+
 ## Agent snapshots and clones RC46
 
 On December 15, the [isolated snapshot test](https://github.com/bitop-cells/cells-web#verify-agent-snapshots-and-clones)

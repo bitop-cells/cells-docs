@@ -122,6 +122,19 @@ After reconciling the result, select **I reviewed the history** if prompted. To 
 
 Before changing a runner's owner, network approval or configured maximum, removing it or disabling the policy feature, set its quota to the configured maximum and clear **Pause new allocations**. Confirm the change and verify both values. The controller can refuse to start if an existing restriction no longer matches the configuration.
 
+## Test a shared team budget
+
+The experimental `budgets` controller lets several runners share a limit without sharing access. Standard installations use individual quotas. Use a disposable installation for this test.
+
+For example, give two runners two slots each and a shared limit of 1 GiB of scratch. When one runner launches a nano Cell, it uses the entire scratch allowance. The other runner sees `quota_exceeded` on preview, even with two free slots in **My work**. Stopping the first Cell preserves its disk and its reservation.
+
+1. Follow the [controller setup and example policy](https://github.com/bitop-cells/cells-controller#shared-team-budgets-in-a-disposable-installation). Read the installation ID from `team_budget_ledger`. Put it in `budgets.json` with each runner’s exact member link. Restart the test controller.
+2. Check all four limits. Each reservation counts one Cell, its vCPUs, guest memory plus 256 MiB of host overhead, and scratch storage. A nano reserves 768 MiB of memory and 1 GiB of scratch. A micro reserves 1280 MiB and 4 GiB. Custom sizes use the requested resources.
+3. If a launch is denied, check the runner’s own quota and pause state first. Then compare the team totals with the limits. Pending launches and uncertain deletions still count. A teammate cannot inspect or delete another runner’s Cell.
+4. To free capacity, have the owning runner save its work and delete the Cell. [Verify cleanup](#reconcile-an-uncertain-operation) before trying a new launch. Changing a team requires draining both the old and new members of that team.
+
+Keep the ledger and policy together across restarts. A missing file cannot retire active budgets. To remove them, drain all teams, apply an empty `teams` list with the same ledger ID, and confirm that no active charges remain before removing the file and switching to a standard build.
+
 ## Change or withdraw access
 
 Before reassigning a runner, have the current owner disconnect project rules, remove membership and release the Cells. Every launcher with the same runner identity can control its assignments. A lower quota limits future allocations and does not evict current ones.
