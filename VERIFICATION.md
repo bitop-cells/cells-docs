@@ -39,6 +39,66 @@ these isolated checks.
   1440 pixels, including the blocked service attempt, private replies,
   file transfer and two cleanup receipts.
 
+## Expanded self-hosted manual
+
+The December 15 export includes 26 guides and a landing page. Chromium
+checked all 27 routes at 320, 768 and 1440 pixels, including keyboard
+search, language tabs, numbered steps, four screenshot zoom controls,
+gallery navigation, copying a page and opening the plain text index.
+`site/check` verifies each code block against the MDX source and both
+spellings of the index and full manual. See [the export guide](site/content/docs/reference/agent-docs.mdx).
+
+The [CLI](site/content/docs/reference/cli.mdx) and [private API](site/content/docs/reference/api.mdx)
+examples ran against a disposable signed controller, a real worker link
+and a simulated VM supervisor. A previous worker link and one assignment
+survived an upgrade, a rollback and a second upgrade. The original lease,
+reservation and operation history stayed intact. A separate database
+restored the encrypted PG18 dump with the [backup guide](site/content/docs/operators/backup.mdx)
+and a non-superuser owner. Assignment, ownership, operation and activity
+rows matched. This drill used an isolated database on the same machine.
+
+## Multi-Cell applications RC54
+
+On December 15 the [three-Cell example](site/content/docs/agents/project-app.mdx)
+ran twice with a disposable signed controller, PostgreSQL 18 ledger,
+the standard 24-tool launcher and an existing project runner. No
+per-application operator action was needed.
+
+1. In `cells-mcp` run `./sdk/check`. The installed wheel tests covered
+   interrupted writes, strict receipt validation, mismatched samples,
+   changed grants and cleanup with incomplete evidence. Both Python
+   versions, the packaged Node client and the TypeScript consumer passed.
+2. Follow the sample guide to build the two offline archives. Two builds
+   produced identical bytes. The Ubuntu Base 24.04.5 AMD64 test received
+   the archives through binary uploads. The database ran as UID 65534.
+   A separate slow-start check verified that the application role could
+   read the sample but could not delete it or use the local bootstrap
+   role over TCP.
+3. In `cells-web` follow the `project-app` prerequisites in its README.
+   Set `CELLS_APP_BUNDLE`, `CELLS_TEST_APP_REGISTRY` and
+   `CELLS_TEST_APP_UBUNTU`, then run `./check project-app`. The worker
+   simulated capacity, placement and VM identities. Three network-disabled
+   containers ran the AMD64 workloads under emulation. Native ARM64
+   helpers ran guest DNS and the runtime connection policy. Unix streams
+   carried the protocol in place of vsock.
+4. Before authorization, connectivity failed. With both rules active,
+   a changed PostgreSQL row reached the frontend through the API. Direct
+   database traffic from the frontend, reverse access and a wrong port
+   with a real listener failed. A fresh client saw the same grant.
+   Withdrawal closed an established SQL session. A relay dropped one
+   successful launch, membership, connection and disconnection response
+   apiece. Inspection recovered each without another mutation. The
+   project was retired and all three assignments and charges cleared.
+   The standard `./check stack` regression passed separately.
+
+The optional AMD64 worker profile keeps the existing host reserves.
+Linux builds and unit tests covered effective cgroup limits and capacity.
+Ubuntu systemd 255 parsed the slice and service drop-in. Through the
+real supervisor socket, a missing slice blocked new work, stale deletion
+failed and current-generation deletion and expiry removed stopped disks.
+This last test simulated the absence of VM units. A live systemd slice
+and three simultaneous Firecracker guests remain unverified.
+
 ## Recurring checks RC53
 
 The optional [schedule API](API.md#recurring-checks) ran in a disposable

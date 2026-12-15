@@ -1,0 +1,81 @@
+---
+title: How Cells work
+description: Follow one request from a coding agent to a Linux guest. Learn what survives a disconnect, a restart and deletion.
+---
+
+If you want to build and run a service, ask your agent for a **Cell**. If you want to run the same approved script against a pinned project revision, use a **task**. Both use the workers you operate. You can start with one controller, a PostgreSQL database, a dedicated KVM worker and an agent launcher.
+
+## Who does what?
+
+| Component | Responsibility | Where it runs |
+| --- | --- | --- |
+| Agent and `cells-mcp` | Translate a request into a tool call and save the request ID before sending it | Your trusted launcher machine |
+| Controller | Check the authenticated identity, quota and placement, then record the operation | Your private control plane |
+| PostgreSQL | Retain assignment, ownership, project, operation and task records | Your private database host |
+| Worker link and supervisor | Receive work over an outbound authenticated connection, enforce limits and manage VMs | A dedicated Linux host |
+| Cell | Run commands and services with a private scratch disk and a deadline | A Firecracker microVM on that worker |
+| Optional portal | Let people sign in to see their own work and reports | A web service you operate |
+
+Your agent uses a **runner** credential. A runner is a service identity with its own assignments and quota. A **member** is the person linked to a runner. Two runners linked to the same person still have separate inventories. Giving a second agent the same runner identity shares control of that runner's Cells.
+
+<Callout type="warn" title="Choose the right identity">
+Keep operator keys on the operator workstation. Give the launcher only the intended runner's credentials. For ordinary compute, the browser and the guest need neither of those private keys.
+</Callout>
+
+## Follow a launch
+
+<Steps>
+<Step>
+### Agree on resources
+
+Ask for an isolated Ubuntu machine with a ten-minute lease. A preview tells you whether the requested profile appears to fit. Until the controller accepts a launch, another request can take the free slot.
+</Step>
+
+<Step>
+### Save the launch request
+
+The caller supplies a fresh request ID to `create_cell`. Keep that ID and the launcher's private journal. The controller checks the runner and selected worker again, records the reservation and sends the launch to the worker.
+</Step>
+
+<Step>
+### Work by Cell ID and generation
+
+A successful launch gives you a Cell ID such as `c-0123456789abcdef0123456789abcdef`, generation `1` and an absolute expiry. Use `sandbox_status` to refresh that information. The generation identifies a boot of this allocation. A command intended for generation 1 must never run on generation 2.
+
+Use `/work` for files you want to keep across a stop and start. For an app that should continue after the tool call ends, [start a managed process](/docs/agents/apps).
+</Step>
+
+<Step>
+### Save your work and release the slot
+
+Download the files you need. Ask the agent to delete the exact Cell and check that the response names it and confirms both `disk_removed` and `unit_removed`. Keep an uncertain result for [reconciliation](/docs/operators/management#reconcile-an-uncertain-operation).
+</Step>
+</Steps>
+
+## What survives a change?
+
+| Change | Machine and files | What to do next |
+| --- | --- | --- |
+| Close the chat or SDK client | The running guest and its lease continue. A live terminal connection can end. | Reconnect as the original runner and check status. |
+| Stop a Cell | Its running programs exit. Scratch files, assignment, quota charge and deadline remain. | Start the stopped generation if enough lease time remains. |
+| Start it again | A new boot uses the same Cell ID and disk. The generation increases by one. | Refresh status and start any services you need. |
+| Lose a launch reply | A worker may already have started the Cell. | Filter `list_cells` by the original launch ID. An empty result leaves the outcome open. |
+| Lose contact with a worker | Recorded assignments can outlive the last live observation. | Restore the link and compare current inventory before changing reservations. |
+| Delete the Cell or reach expiry | The worker removes the allocation. Historical operations can remain in the ledger. | Verify cleanup independently of the last command's result. |
+
+## Choose a workflow
+
+<Cards>
+  <Card title="Try one Cell" href="/docs/first-cell">
+    Launch, work, reconnect and verify deletion in one short session.
+  </Card>
+  <Card title="Write a client" href="/docs/agents/sdk">
+    Drive the same launcher from Python or Node and recover an interrupted request.
+  </Card>
+  <Card title="Run an approved task" href="/docs/quickstart">
+    Submit an existing plan, track the result by task ID and check cleanup.
+  </Card>
+  <Card title="Connect private services" href="/docs/networking">
+    Choose a network mode and grant specific project connections.
+  </Card>
+</Cards>

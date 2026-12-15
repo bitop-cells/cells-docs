@@ -1,0 +1,174 @@
+---
+title: Deploy a three-Cell application
+description: Run a frontend, an API and PostgreSQL in separate private Cells. Check both connections, recover a lost response and remove the application.
+---
+
+Deploy three services across separate Cells with one authorized project runner. The Python sample reads a value through the frontend and checks it against a direct database query on your own infrastructure, leaving the frontend with no public URL.
+
+| Cell | Service | Allowed connection to another Cell |
+| --- | --- | --- |
+| `web` | HTTP on loopback port 8080 | `api` on TCP 8000 |
+| `api` | HTTP on loopback port 8000 | `db` on TCP 5432 |
+| `db` | PostgreSQL | None |
+
+<Callout type="warn" title="Disposable lab with synthetic data only">
+This sample uses a local bootstrap socket and a passwordless, read-only database role over the private link with no application TLS or user authentication. Anyone controlling the runner can modify all three services. The signed lab ran in containers with simulated placement, and a full three-VM Firecracker run on a dedicated worker remains unverified.
+</Callout>
+
+## Check capacity and permissions
+
+<Steps>
+<Step>
+### Prepare a three-CPU private project worker
+
+[Install the controller](/docs/operators/installation) and [register a dedicated three-CPU worker](/docs/operators/hosts#optional-three-cpu-worker). The standard two-vCPU pool fits the [single-Cell walkthrough](/docs/agents/apps), while this deployment needs one private AMD64 project worker with three free vCPUs, 2,304 MiB of memory including overhead and 3 GiB of scratch disk.
+</Step>
+
+<Step>
+### Enable project networking for one dedicated runner
+
+Have the operator [enable private projects](/docs/operators/deployment#upgrade-a-private-project-worker) once. Provision a dedicated service runner linked to a member account with chunked file transfers, project networking, three available quota slots and room for one active project. Because each Cell is placed individually with no group reservation, use a lab with a single eligible project worker.
+</Step>
+
+<Step>
+### Connect the runner on the client machine
+
+[Connect the runner](/docs/operators/hosts#connect-your-agent) and keep its credentials on the trusted client. Build `cells-mcp` with `--features sandbox` and install the Python SDK from the exact same source checkout. The runner needs no operator key and requests `network="project"` explicitly for each Cell while ordinary SDK launches stay isolated.
+</Step>
+</Steps>
+
+## Prepare the client
+
+Use Bash and Python 3.9 or newer on macOS or Linux. Set `SOURCE` to the absolute parent directory of your checked-out repositories.
+
+<Steps>
+<Step>
+### Install the Python SDK and inspect the plan offline
+
+In a trusted working directory, install the [Python SDK](/docs/agents/sdk#python) and print the fixed deployment plan.
+
+```bash
+umask 077
+MCP="$SOURCE/cells-mcp"
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "$MCP/sdk/python"
+python -m bitop_cells.application plan
+```
+
+The `plan` command prints the fixed roles (`db`, `api`, `web`), scripts, expected archive hashes and the two directed TCP rules without contacting the controller.
+</Step>
+
+<Step>
+### Build the verified PostgreSQL archives
+
+Prepare both PostgreSQL archives before launching any Cell because they supply dependencies absent from Ubuntu Base. Only the client downloads the source tarball and compiler image, using a local Docker engine with Linux AMD64 support. On Docker Desktop for Mac, set `context=desktop-linux`.
+
+```bash
+context=default
+work="$(mktemp -d)"
+work="$(cd "$work" && pwd -P)"
+export CELLS_APP_BUNDLE="$work/bundle"
+curl --fail --location --proto '=https' --proto-redir '=https' \
+  https://ftp.postgresql.org/pub/source/v16.16/postgresql-16.16.tar.bz2 \
+  -o "$work/pg.tar.bz2"
+docker --context "$context" pull --platform linux/amd64 \
+  buildpack-deps@sha256:7286017ac31692014459a94b55d8e4278b5dc9a0960ee961a11a44574d82deb8
+python "$MCP/sdk/sample/prepare.py" --context "$context" \
+  --source "$work/pg.tar.bz2" --output "$CELLS_APP_BUNDLE"
+```
+
+`prepare.py` verifies the PostgreSQL source SHA-256, compiles offline inside the container and checks both output archives against the recipe hashes. Stop if any digest check fails. Retain `$CELLS_APP_BUNDLE` for repeated runs against the same recipe.
+</Step>
+</Steps>
+
+## Launch and check the result
+
+Replace the address, runner name and paths with your own absolute paths containing no symlinks inside an existing private parent directory. Create two separate `0700` directories for each deployment and record both paths. The launcher writes its request journal to `CELLS_COMPUTE_DIR`, and the sample application writes deployment targets, steps and receipts to `state`.
+
+<Files>
+  <Folder name="private (0700)" defaultOpen>
+    <Folder name="api-app-agent (0700)" />
+    <Folder name="demo-compute (0700)" />
+    <Folder name="demo-deployment (0700)" />
+  </Folder>
+</Files>
+
+<Steps>
+<Step>
+### Export environment variables and launch the stack
+
+Run each command separately. Each Cell receives a five-minute lease from its own launch time, and the first lease must keep more than 185 seconds remaining when the runner opens connections. Slow uploads can consume that margin, so inspect `status` and [remove the deployment](#remove-the-deployment) promptly if setup fails.
+
+```bash
+export CELLS_API_ADDRESS=192.0.2.10:7446
+export CELLS_RUNNER_PRINCIPAL=app-agent
+export CELLS_RUNNER_DIR="$HOME/private/api-app-agent"
+export CELLS_MCP="$HOME/bin/cells-mcp"
+export CELLS_COMPUTE_DIR="$HOME/private/demo-compute"
+state="$HOME/private/demo-deployment"
+mkdir -m 700 "$CELLS_COMPUTE_DIR" "$state"
+```
+
+```bash
+python -m bitop_cells.application up --state "$state"
+```
+
+The runner launches `db`, `api` and `web`, verifies chunked uploads, starts all three services and creates a project named `demo-` followed by twelve hexadecimal digits. It opens one 180-second grant for both [directed links](/docs/agents/compute#connect-project-members) so `web` resolves `api.PROJECT.cells.internal` and `api` resolves `db.PROJECT.cells.internal`.
+
+Look for `"verified": true` in the JSON output, confirming that the seeded value, a direct query inside `db` and the HTTP response from `web` all agree along with the returned sample digest.
+</Step>
+
+<Step>
+### Inspect status and re-verify fresh samples
+
+Check the recorded deployment state and trigger a fresh end-to-end sample while the 180-second grant remains active.
+
+```bash
+python -m bitop_cells.application status --state "$state"
+python -m bitop_cells.application verify --state "$state"
+```
+
+`status` reconciles missing replies with read-only lookups and reports `attempts` and `verified_checks` separately so only complete matching checks over an active connection count. Neither command extends the connection grant or the Cell leases.
+</Step>
+</Steps>
+
+## Remove the deployment
+
+```bash
+python -m bitop_cells.application disconnect --state "$state"
+python -m bitop_cells.application down --state "$state"
+```
+
+`disconnect` withdraws both rules while leaving the Cells running. Calling `down` directly withdraws the grant, retires the project at its recorded revision and deletes `web`, `api` and `db` in that order. Require `"cleanup_verified": true` in the final output, confirming both `disk_removed` and `unit_removed` for every recorded Cell and verifying that the assignments have cleared.
+
+## Recover an interrupted deployment
+
+Keep the original credentials, `cells-mcp` binary, installed Python package, PostgreSQL archives and both `0700` state directories. Run `status` with the identical environment first and never resubmit an operation whose outcome is unknown.
+
+| What happened | Safe next step |
+| --- | --- |
+| A launch or project reply was lost | Run `status` to check the full launch key, exact membership, revision and grant. Continue with `up` only after prior steps confirm and enough lease time remains. |
+| A completed sample failed | Inspect the services and active grant. With no unresolved requests, call `verify` for a fresh sample without repeating the seed. |
+| A disconnect reply was lost | `acknowledged` confirms a withdrawal receipt arrived. `absent_before_expiry` means the controller saw no grant before the deadline. Absence after expiry cannot prove earlier withdrawal. |
+| A step stays `unconfirmed`, a target changed or a delete receipt is missing | Preserve both `0700` directories and ask your operator to reconcile the original requests against worker inventory. An empty assignment list alone cannot prove disk and VM removal. |
+
+## What was tested
+
+The signed lab ran three network-disabled Ubuntu Base containers alongside the standard compute launcher, a private controller, PostgreSQL and the runtime guest DNS and connection relay. A changed database row reached `web`, while direct `web` to `db` traffic, reverse traffic and disallowed ports were denied. Withdrawal terminated an open database session, and four dropped replies recovered cleanly without repeating mutations.
+
+That lab simulated placement and worker identities and carried the guest protocol over Unix sockets. A full three-VM Firecracker deployment on a dedicated worker remains unverified.
+
+## Where to go next
+
+<Cards>
+  <Card title="Run an app in a Cell" href="/docs/agents/apps">
+    Run frontend, API and database over loopback inside a single standard Cell.
+  </Card>
+  <Card title="Connect project members" href="/docs/agents/compute#connect-project-members">
+    Review project grouping, directed rules, stream checks and grant recovery.
+  </Card>
+  <Card title="Project connection limits" href="/docs/reference/limits#project-connections">
+    Check duration caps, port ranges, byte limits and concurrency bounds.
+  </Card>
+</Cards>

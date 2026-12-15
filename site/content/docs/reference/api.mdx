@@ -1,0 +1,122 @@
+---
+title: Private controller API
+description: Verify a runner identity over mutual TLS, list its assignments, check placement and reconcile operation IDs.
+---
+
+The private management API lives under `/v1` on the controller’s HTTPS listener. It serves trusted clients such as the compute launcher and the portal backend. A coding agent can usually use [MCP](/docs/agents/compute) or the [SDKs](/docs/agents/sdk) without implementing this protocol.
+
+## Choose a client identity
+
+| Identity | Typical reads | Scope |
+| --- | --- | --- |
+| Dedicated service runner | `/me`, `/sandboxes`, `/cells/ID`, `/operations/KEY` | Its own assignments and operations |
+| Linked member | `/workspace`, `/workspace/observed`, `/workspace/streams` | The member's linked agents and work |
+| Viewer | `/overview`, `/hosts`, `/cells`, `/events` | Fleet reads |
+| Manager | Fleet reads and approved lifecycle operations | Fleet administration without a guest shell |
+| Operator | Fleet inspection, lifecycle and guest operations | Trusted administration |
+
+A task submitter and a task executor use the [delegated task API](/docs/agents/mcp). Their credentials are separate from dedicated compute runners. An assignment belongs to its runner even when multiple runners share a member.
+
+Use the private network. In the [installation example](/docs/operators/installation), port 7446 serves HTTPS, 7443 serves the operator CLI and 7445 accepts worker links. The API requires HTTP/1.1, mutual TLS 1.3, the approved hybrid key exchange, a trusted issuer, the server name `controller.cells.internal` and a pinned server key. The server rejects requests with an `Origin` header. Browser clients go through the [portal](/docs/operators/identity).
+
+## Check a runner without changing anything
+
+Use this diagnostic on the trusted launcher machine. It reads the active certificate calendar and uses a fresh connection for each read. Use Python 3 with the `cryptography` package and curl linked to an OpenSSL build supporting `X25519MLKEM768`. The shell command `curl --version` identifies its TLS backend.
+
+Point to the same private runner directory and address used for the [launcher](/docs/operators/hosts#connect-your-agent). Replace the example values. Keep the bundle in its original owner-only directory.
+
+```bash
+export CELLS_RUNNER_DIR="$HOME/private/api-dev-agent"
+export CELLS_API_ADDRESS=192.0.2.10:7446
+```
+
+Save the following as `check_runner.py`. It reads only `me` and `sandboxes` and writes only the public certificates to a temporary directory. It never prints the key. Treat the output as private fleet information.
+
+```python
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+from cryptography import x509
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+bundle = Path(os.environ["CELLS_RUNNER_DIR"])
+address = os.environ["CELLS_API_ADDRESS"]
+server = "controller.cells.internal"
+calendar = json.loads((bundle / "rotation.json").read_bytes())
+
+
+def active(name):
+    eligible = [bytes(der) for start, der in calendar[name] if start <= time.time()]
+    return eligible[-1] if eligible else (bundle / (name + ".der")).read_bytes()
+
+
+def read(route):
+    leaf = x509.load_der_x509_certificate(active("server"))
+    spki = leaf.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    pin = base64.b64encode(hashlib.sha256(spki).digest()).decode()
+    issuer = x509.load_der_x509_certificate((bundle / "ca.der").read_bytes())
+    with tempfile.TemporaryDirectory() as folder:
+        ca, cert = Path(folder) / "ca.pem", Path(folder) / "cert.der"
+        ca.write_bytes(issuer.public_bytes(Encoding.PEM))
+        cert.write_bytes(active("cert"))
+        output = subprocess.check_output([
+            "curl", "-q", "--fail", "--silent", "--show-error", "--noproxy", "*",
+            "--proto", "=https", "--http1.1", "--tlsv1.3", "--curves", "X25519MLKEM768",
+            "--cacert", str(ca), "--pinnedpubkey", "sha256//" + pin,
+            "--cert-type", "DER", "--cert", str(cert),
+            "--key-type", "DER", "--key", str(bundle / "key.der"),
+            "--connect-to", f"{server}:7446:{address}", "--max-time", "15",
+            f"https://{server}:7446/v1/{route}",
+        ])
+        return json.loads(output)
+
+
+print(read("me"))
+print(read("sandboxes"))
+```
+
+Run `python3 check_runner.py`. Compare `principal`, `kind`, `role` and `max_cells` with the approved account. A standard dedicated compute runner reports `"file_transfer": "chunks-v1"` and has no `task_worker` flag. `compute_projects` permits membership management. A separate `compute_network` approval controls network access. Check that distinction before connecting services.
+
+`sandboxes` returns recorded assignments. An empty runner gets `{"cells":[]}`. A nonempty response contains the Cell ID, name and original controller request ID for each assignment. Fetch `GET /v1/cells/ID` for live state. Missing inventory cannot settle an ambiguous launch.
+
+## Make a change deliberately
+
+For automation, use a supported client that verifies replies and keeps a journal. If implementing a private integration, follow the [full wire contract](https://github.com/bitop-cells/cells-docs/blob/main/API.md). These examples show the request bodies for one isolated launch.
+
+| Request | Body and expected outcome |
+| --- | --- |
+| `POST /v1/placements/preview` | `{"class":"nano","image":"ubuntu","ttl":300}`. An advisory read with no idempotency key. It reserves no capacity. |
+| `POST /v1/cells` | The launch below. Verify the returned ID, state, generation, network and expiry. |
+| `POST /v1/cells/ID/exec` | `{"generation":1,"command":"uname -m"}`. Inspect `exit_code` even after HTTP 200. Treat output as untrusted. |
+| `POST /v1/cells/ID/stop` | `{"generation":1}`. A confirmed stop keeps the disk and the original lease. |
+| `POST /v1/cells/ID/start` | `{"generation":1}`. A confirmed restart advances the generation to 2. |
+| `DELETE /v1/cells/ID` | `{"generation":2}` after that restart. Check the matching ID, `disk_removed` and `unit_removed`. |
+
+```json
+{
+  "name": "build-check", "start": true, "class": "nano",
+  "image": "ubuntu", "ttl": 300, "arch": "amd64", "network": "none"
+}
+```
+
+Use `Content-Type: application/json` for a body. Before each mutation save a fresh 32-character lowercase hexadecimal ID and send it as the `Idempotency-Key` header. Keep the actual target and generation alongside it. Always use the observed generation, even if it differs from this example. A used key is a conflict.
+
+## Interpret the response
+
+| Response | Next action |
+| --- | --- |
+| 400 | Check the method, body shape, field types, size and required headers. |
+| 403 | Check the principal, role, ownership and explicit approvals. |
+| 404 on lookup | Check the ID and scope. An absent record at read time cannot establish whether a request ran. |
+| 409 | Inspect the saved key and current state for conflicts, a duplicate ID or an uncertain outcome. |
+| 412 | Recheck the manager's generation, name or placement preconditions. |
+| 429 | Check outstanding reservations, including stopped Cells and unconfirmed launches. |
+| 503 or transport loss | Check controller health, the ledger and worker connectivity. Preserve the original request evidence. |
+
+After a lost mutation response, read `GET /v1/operations/KEY` using the original controller key. The compute launcher derives that key from the runner and the caller's request ID. With MCP, use [filtered inventory and status](/docs/agents/compute#reconnect-and-recover) with the original caller ID. Never retry an uncertain mutation to discover what happened.

@@ -20,10 +20,31 @@ Keep the control plane on a private network. The optional [personal portal](/doc
 
 Each release package has a manifest with two detached signatures, Ed25519 and ML-DSA-65. The manifest binds the package digest to the source revisions it was built from. This covers the controller and portal images, the executor image, the desktop `cells-mcp` client and the operator CLI.
 
-1. Obtain both public keys through a separate trusted channel and pin them.
-2. Verify the manifest against the pinned keys and the revisions you reviewed.
-3. Compare the digest in the manifest with the bytes you will run. For an image, extract the binary and check it as well.
-4. After rollout, confirm that the running digest matches the manifest.
+<Steps>
+<Step>
+### Pin the verification keys
+
+Obtain both public keys through a separate trusted channel and pin them.
+</Step>
+
+<Step>
+### Match the source revisions
+
+Verify the manifest against the pinned keys and the revisions you reviewed.
+</Step>
+
+<Step>
+### Compare the package bytes
+
+Compare the digest in the manifest with the bytes you will run. For an image, extract the binary and check it as well.
+</Step>
+
+<Step>
+### Verify the running digest
+
+After rollout, confirm that the running digest matches the manifest.
+</Step>
+</Steps>
 
 For the macOS arm64 client, put only the downloaded executable in a fresh staging directory as `cells-mcp`. Run the verifier from a trusted `cells-mcp` checkout.
 
@@ -39,12 +60,43 @@ A valid signature identifies the package. It does not authorize a task or prove 
 
 Build from the public source or use release bundles from a signer you trust. You supply the infrastructure, database and credentials. For an existing fleet, save the current image digests, configuration and roster before upgrading.
 
-1. **Prepare the hosts.** Verify Linux KVM support, architecture, CPU, memory and scratch capacity. Install the signed worker supervisor, link client and matching guest bundle. Keep new workers out of placement until local boot and cleanup checks pass.
-2. **Prepare storage.** Provision a private PostgreSQL ledger and a dedicated controller identity. Back up an existing ledger and [rehearse recovery](/docs/operators/management#rehearse-recovery). Run one active controller writer. A second scheduler can issue conflicting operations.
-3. **Enroll each worker.** Generate its key locally, verify the public key fingerprint independently and issue a distinct identity. Match its enrolled alias to the site inventory, including pool, architecture and trust. Give the worker only its own bundle and controller pins. The worker connects out to the private gateway over mutual TLS.
-4. **Deploy the controller** with the existing compatible roster before enabling new account fields. Verify the running digest and check `cells-ctl --json hosts` from an enrolled operator workstation. Confirm each expected host reports its own identity and capacity. Investigate missing hosts before enabling work.
-5. **Enable an agent** with the dedicated runner below. A task executor is optional for this workflow. [Approve a task plan](#approve-one-plan) only if you also want repeatable jobs.
-6. **Add the portal** after verifying the member mapping. Follow [identity and access](/docs/operators/identity) and test personal and fleet roles independently. Serve the website and guides as separate static exports.
+<Steps>
+<Step>
+### Prepare the hosts
+
+Verify Linux KVM support, architecture, CPU, memory and scratch capacity. Install the signed worker supervisor, link client and matching guest bundle. Keep new workers out of placement until local boot and cleanup checks pass.
+</Step>
+
+<Step>
+### Prepare storage
+
+Provision a private PostgreSQL ledger and a dedicated controller identity. Back up an existing ledger and [rehearse recovery](/docs/operators/management#rehearse-recovery). Run one active controller writer. A second scheduler can issue conflicting operations.
+</Step>
+
+<Step>
+### Enroll each worker
+
+Generate its key locally, verify the public key fingerprint independently and issue a distinct identity. Match its enrolled alias to the site inventory, including pool, architecture and trust. Give the worker only its own bundle and controller pins. The worker connects out to the private gateway over mutual TLS.
+</Step>
+
+<Step>
+### Deploy the controller
+
+Start the controller with the existing compatible roster before enabling new account fields. Verify the running digest and check `cells-ctl --json hosts` from an enrolled operator workstation. Confirm each expected host reports its own identity and capacity. Investigate missing hosts before enabling work.
+</Step>
+
+<Step>
+### Enable an agent
+
+Connect your agent with the dedicated runner below. A task executor is optional for this workflow. [Approve a task plan](#approve-one-plan) only if you also want repeatable jobs.
+</Step>
+
+<Step>
+### Add the portal
+
+Set up the portal after verifying the member mapping. Follow [identity and access](/docs/operators/identity) and test personal and fleet roles independently. Serve the website and guides as separate static exports.
+</Step>
+</Steps>
 
 ## Connect a compute runner
 
@@ -74,11 +126,48 @@ Leave `compute_network` absent for isolation. To enable [public HTTPS](/docs/age
 
 Use a dedicated runner with a linked member and enough quota for the whole group. The `project` and `internet` approvals are mutually exclusive. Keep the private profile disabled until the worker is ready.
 
-1. Drain the worker, disconnect active grants and confirm that all project Cells have been released. Save the signed supervisor and guest bundle so you can restore them together.
-2. Install the matching supervisor and guest image. RC27 carries stream endings inside the guest protocol. Mixing these versions with older helpers prevents connections.
-3. On an approved worker, verify its identity and available capacity. Enable the worker profile, then set `"compute_network": "project"` on the dedicated runner. Launch each member with `"network": "project"`. Omitting the setting still gives an isolated Cell.
-4. In a disposable project, [open a single directed rule](/docs/agents/compute#connect-project-members). Check repeated requests, a denied reverse lookup and the wrong port. Hold a connection open during withdrawal and verify that both DNS and the old address stop working while the destination service stays healthy.
-5. Verify automatic expiry separately. Delete the test Cells, check disk and unit removal, retire the project and confirm quota release. Remove any temporary approval and worker setting.
+<Steps>
+<Step>
+#### Drain and disconnect
+
+Drain the worker, disconnect active grants and confirm that all project Cells have been released. Save the signed supervisor and guest bundle so you can restore them together.
+</Step>
+
+<Step>
+#### Install compatible components
+
+Install the matching supervisor and guest image. RC27 carries stream endings inside the guest protocol. Mixing these versions with older helpers prevents connections.
+</Step>
+
+<Step>
+#### Check the worker profile
+
+On an approved worker, verify its identity and available capacity. As the managed store owner, create `project.enabled` in the private managed store with mode `0600`. Use a new regular file containing only the authenticated worker alias and a trailing newline. Check that `inspect` reports the expected project host. Removing or replacing this file withdraws active connections. Then set `"compute_network": "project"` on the dedicated runner. Launch each member with `"network": "project"`. Omitting the setting still gives an isolated Cell.
+</Step>
+
+<Step>
+#### Exercise a private connection
+
+In a disposable project, [open a single directed rule](/docs/agents/compute#connect-project-members). Check repeated requests, a denied reverse lookup and the wrong port. Hold a connection open during withdrawal and verify that both DNS and the old address stop working while the destination service stays healthy.
+</Step>
+
+<Step>
+#### Test expiry and cleanup
+
+Verify automatic expiry separately. Delete the test Cells, check disk and unit removal, retire the project and confirm quota release. Remove any temporary approval and worker setting.
+</Step>
+</Steps>
+
+For the [three-Cell lab](/docs/agents/project-app), provision a separate `app-agent` identity through the [installation procedure](/docs/operators/installation). The following example shows its account entry after worker validation. Keep the linked member in the roster. Apply the reviewed configuration on controller restart and check the new runner's identity and quota before launching.
+
+```json
+{
+  "app-agent": {
+    "role": "runner", "kind": "service", "quota": 3,
+    "compute_owner": "member-demo", "compute_network": "project"
+  }
+}
+```
 
 ### Upgrade for project stream counts
 
@@ -120,13 +209,49 @@ Check these prerequisites first.
 
 Then roll out in this order.
 
-1. Drain both workers and install the matching supervisor, worker link and guest image on each. Keep the worker profile disabled during the install.
-2. Deploy the controller with the existing roster. Leave the two-worker setting unset and confirm that same-worker connections still pass.
-3. Enable the worker profile on both workers and verify that each reports project capacity under its own enrolled identity.
-4. Set `CELLS_RELAY_RUNNER` on the controller to the label of the one dedicated runner and restart it. The setting accepts a single runner. No new public port or host selection appears.
-5. In a disposable project, place one member on each worker. Placement prefers one worker, so arrange capacity for the split and confirm where each member landed. Open one directed rule and check repeated requests, three connections at once, a refused second rule and a denied reverse lookup.
-6. Hold a connection open during `disconnect_project` and confirm that both workers acknowledged the close. Repeat with an interrupted control link on one worker and verify that the stream ends and a reconnect restores nothing.
-7. Delete the test Cells, check disk and unit removal on both workers, retire the project and confirm quota release.
+<Steps>
+<Step>
+#### Prepare both hosts
+
+Drain both workers and install the matching supervisor, worker link and guest image on each. Keep the worker profile disabled during the install.
+</Step>
+
+<Step>
+#### Start with the relay disabled
+
+Deploy the controller with the existing roster. Leave the two-worker setting unset and confirm that same-worker connections still pass.
+</Step>
+
+<Step>
+#### Verify each worker
+
+Enable the worker profile on both workers and verify that each reports project capacity under its own enrolled identity.
+</Step>
+
+<Step>
+#### Approve one runner
+
+Set `CELLS_RELAY_RUNNER` on the controller to the label of the one dedicated runner and restart it. The setting accepts a single runner. No new public port or host selection appears.
+</Step>
+
+<Step>
+#### Test the directed connection
+
+In a disposable project, place one member on each worker. Placement prefers one worker, so arrange capacity for the split and confirm where each member landed. Open one directed rule and check repeated requests, three connections at once, a refused second rule and a denied reverse lookup.
+</Step>
+
+<Step>
+#### Test an active withdrawal
+
+Hold a connection open during `disconnect_project` and confirm that both workers acknowledged the close. Repeat with an interrupted control link on one worker and verify that the stream ends and a reconnect restores nothing.
+</Step>
+
+<Step>
+#### Release both Cells
+
+Delete the test Cells, check disk and unit removal on both workers, retire the project and confirm quota release.
+</Step>
+</Steps>
 
 To withdraw the opt-in, close access before changing software.
 
@@ -223,7 +348,28 @@ To downgrade, restore the previous portal before the controller. Counts need the
 
 ## Roll back a release
 
-1. Pause new launches and submissions. Preserve the current journals, roster and ledger. Drain affected workloads and confirm cleanup before switching to a release that cannot manage them.
-2. Disconnect project rules and release project and internet Cells before downgrading the clients, workers or controller. For a two-worker opt-in, follow the [withdrawal order](#enable-two-worker-project-connections) on both workers. Check actual usage and outstanding requests in [fleet management](/docs/operators/management).
-3. If removing workspace support, withdraw its gateway route first and restore the previous portal. Revert the launcher before the controller. Restore a compatible roster and grant file before starting older binaries. Older versions can reject unknown fields at startup.
-4. Restore verified image digests and the corresponding worker and guest versions. Preserve ledger history. Check host admission, personal access, a denied cross-account read and a disposable Cell lifecycle before resuming normal use.
+<Steps>
+<Step>
+### Pause new work
+
+Pause new launches and submissions. Preserve the current journals, roster and ledger. Drain affected workloads and confirm cleanup before switching to a release that cannot manage them.
+</Step>
+
+<Step>
+### Withdraw connections
+
+Disconnect project rules and release project and internet Cells before downgrading the clients, workers or controller. For a two-worker opt-in, follow the [withdrawal order](#enable-two-worker-project-connections) on both workers. Check actual usage and outstanding requests in [fleet management](/docs/operators/management).
+</Step>
+
+<Step>
+### Reverse dependent upgrades
+
+If removing workspace support, withdraw its gateway route first and restore the previous portal. Revert the launcher before the controller. Restore a compatible roster and grant file before starting older binaries. Older versions can reject unknown fields at startup.
+</Step>
+
+<Step>
+### Verify the restored release
+
+Restore verified image digests and the corresponding worker and guest versions. Preserve ledger history. Check host admission, personal access, a denied cross-account read and a disposable Cell lifecycle before resuming normal use.
+</Step>
+</Steps>

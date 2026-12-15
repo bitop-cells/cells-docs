@@ -3,54 +3,96 @@ title: Task troubleshooting
 description: Recover after a disconnect, diagnose a failed check and avoid launching duplicate work.
 ---
 
-This page covers [one-shot tasks](/docs/quickstart). If you lost track of a Cell your agent launched itself, see [reconnect and recover](/docs/agents/compute#reconnect-and-recover).
+This page covers [one-shot tasks](/docs/quickstart). To recover a Cell your agent launched itself, see [reconnect and recover](/docs/agents/compute#reconnect-and-recover).
 
-**Keep the original task ID.** Losing a reply tells you nothing about whether the controller accepted the task. A new ID requests fresh work.
+<Callout type="warn" title="Keep the original task ID">
+A lost reply tells you nothing about whether the controller accepted the task. Submitting under a new `task_id` requests a second run. Check the original ID before acting.
+</Callout>
 
 ## When a retry is safe
 
-| Situation | What to do |
+| Situation | Safe next step |
 | --- | --- |
-| Lost reply to a submission | Read status with the original ID. Sending the identical request again returns the same task. |
-| Lost reply to a cancellation | Read status with the original ID. Repeating the request adds nothing. |
-| Status read timed out | Read again. Status reads change nothing. |
-| Service fetch refused as busy and unused | Try once more after a short delay. |
-| Any other service fetch result | Do not retry. The request is used. |
-| Task or cleanup is `unconfirmed` | Stop and ask the operator to reconcile it. |
-| Task limit reached | Check `list_cell_tasks` and wait for queued work to finish. |
+| Lost reply to `submit_cell_task` | Call `cell_task_status` with the original `task_id`. Resending the identical submission returns the existing task. |
+| Lost reply to `cancel_cell_task` | Call `cell_task_status` with the original `task_id` to see whether `cancel_requested` or `cancelled` took effect. |
+| Status read timed out | Call `cell_task_status` again. Reads change no state. |
+| Service fetch refused as busy and unused | Wait briefly and call `fetch_task_service` once more with the same `task_id`. |
+| Any other service fetch error or timeout | Stop calling `fetch_task_service` because the one-use request counts as spent. Read `cell_task_status` to follow the run. |
+| Task `state` or `cleanup` is `unconfirmed` | Pause submissions and ask your operator to reconcile the executor journal and ledger. |
+| Task queue limit reached | Call `list_cell_tasks` and wait for queued or active runs to finish. |
 
 ## The agent disconnected
 
-1. Reconnect the [submitter](/docs/agents/mcp) with the original identity. Call `cell_task_status` with the saved ID, or open [My work](/docs/my-work).
-2. If you lost the ID, use `list_cell_tasks` and compare the project, revision and submission time. Continue through older pages if needed.
-3. If no record appears, check the account and grant with your operator. An absent record and an inaccessible record can look the same. Resolve the original request before submitting another one.
+<Steps>
+<Step>
+### Reconnect with the original submitter identity
+
+Start a fresh session with the same [submitter configuration](/docs/agents/mcp) and call `cell_task_status` with the saved `task_id`, or open [My work](/docs/my-work#find-a-task). A successful lookup returns the current `state`, `cleanup`, recent events and any retained report.
+</Step>
+
+<Step>
+### Find a missing task ID in history
+
+If the `task_id` was never saved in the chat, call `list_cell_tasks` with `{}` and compare the project name, Git revision and submission timestamp. Pass `next_before` as `before` to inspect older pages.
+</Step>
+
+<Step>
+### Verify account and grant scope
+
+If no matching record appears, confirm the submitter account and grant expiry with your operator. An absent record and an inaccessible record look identical to the caller. Resolve the original submission before launching another run.
+</Step>
+</Steps>
 
 ## A task stays queued
 
-Ask the operator to check that the approved executor is online, has the same plan digest and can reach the controller. A [placement preview](/docs/agents/mcp#preview-placement) from the runner identity shows whether a private host can take the request. Each runner takes one claim at a time. Earlier work or a previous uncertain deletion can block the next claim. To withdraw queued work, use `cancel_cell_task` and check the state again.
+Ask the operator to confirm that the approved executor is online, has the exact same `plan_sha256` and can reach the controller. A [placement preview](/docs/agents/mcp#preview-placement) from the runner identity shows whether a private AMD64 host can accept the requested size and lease.
+
+Each runner handles one claim at a time. An active task or an unresolved `unconfirmed` cleanup on an earlier task blocks the next claim. To withdraw queued work, call `cancel_cell_task` with just `task_id` and confirm `state: "cancelled"` with `cleanup: "not_needed"`.
 
 ## The task failed
 
-Read the first nonzero exit code and the end of its log. Check that the chosen image contains the required commands. Dependencies must work offline. Check both the [step deadline and lease](/docs/reference/limits). A longer lease alone does not increase the executor’s step limit. If completion was unconfirmed, reconcile the original task and check cleanup before submitting another run.
+Read the first nonzero exit code and the trailing 1,024-byte log excerpt for that step. Confirm that the selected image (`busybox` or `ubuntu`) includes every command the script invokes and that all dependencies work offline. Check both the [step deadline and lease](/docs/reference/limits#time-budgets) because increasing `ttl` alone leaves the ten-second default step limit unchanged unless the operator configured `CELLS_TASK_STEP_SECONDS`.
 
-If all scripts passed, inspect `missing`. Check the artifact name, size and destination. For example, write `../report.txt` from a script running inside `project`. A digest mismatch or interrupted transfer can also prevent collection. [Prepare a new plan](/docs/agents/projects) if you need to change the script.
+When every script exited `0`, inspect the `missing` list in the report. Verify each declared artifact's basename, 8 MiB limit and path. Scripts run inside `project`, so declared artifacts must be written one level up such as `../report.txt`. A digest mismatch or interrupted transfer also prevents collection. [Prepare a new plan](/docs/agents/projects) whenever a script or fixture changes.
+
+Check `cleanup` before starting a new run. If `cleanup` is `unconfirmed`, resolve it with your operator first.
 
 ## The result or cleanup is unconfirmed
 
-Pause additional runs. Give the operator the task ID, revision, last known step and time. Keep credentials and private reports out of support messages.
+<Callout type="warn" title="Pause new submissions until reconciled">
+Give the operator the `task_id`, revision, last known step and timestamp. Keep credentials and private reports out of support messages.
+</Callout>
 
-The operator should preserve the original executor directory and match the recorded launch and delete keys against the controller's operation ledger. Verify the exact Cell ID, generation, deletion evidence and quota reservation. A claim can become unconfirmed after the lease plus 180 seconds. The controller won't dispatch it a second time. A timeout by itself cannot prove cleanup.
+The operator preserves the original executor directory and matches the recorded launch and delete keys against the controller's operation ledger. That check confirms the exact Cell ID, generation, deletion evidence and quota reservation.
+
+A claimed task becomes `unconfirmed` after its lease plus 180 seconds. The controller never dispatches a claimed task a second time, and a timeout alone cannot prove deletion.
 
 ## A service fetch failed
 
-Read the tool's message before doing anything else.
+Read the exact tool error before acting.
 
-- **Worker busy and request unused.** Wait a few seconds and call `fetch_task_service` again with the same task ID. This is the only case that allows another attempt.
-- **Anything else.** The request counts as used, including after a timeout or a lost reply. Do not call the tool again. Check `cell_task_status` and let the task finish.
-- **No approved service.** The plan is offline. Ask the operator whether a [service plan](/docs/networking) is appropriate.
+| Error condition | What it means and what to do |
+| --- | --- |
+| Worker busy and request unused | The controller stopped the request before dispatch. Wait a few seconds and call `fetch_task_service` again with the same `task_id`. |
+| Timeout, lost reply or any other refusal | The one-use request counts as spent. Call `cell_task_status` and let the task complete. |
+| Tool unavailable or no approved service | The approved plan is offline. Ask your operator whether a [service plan](/docs/networking#let-an-agent-read-a-task-service) fits the check. |
 
-Check the task state and cleanup separately from the fetch. Read the declared result files for the outcome. To read the service again, submit a new task with a new ID once the first one has ended.
+Check task `state` and `cleanup` separately from the service fetch, and rely on declared artifact files for the durable record. To read the service again, submit a new task with a fresh `task_id` once the first task reaches a verified terminal state.
 
 ## The report expired
 
-After seven days, status can return `report_expired`. Ask the operator whether a retained copy exists on the executor. Re-running a project produces a different task and cannot recover the original report.
+Seven days after completion, `cell_task_status` returns `report_expired` while retaining the task metadata and timeline. Ask the operator whether a copy remains on the executor's local storage. Submitting the project again creates a new task and cannot restore the expired report.
+
+## Where to go next
+
+<Cards>
+  <Card title="Task lifecycle" href="/docs/tasks/lifecycle">
+    Review every state and cleanup pair in the lifecycle matrix.
+  </Card>
+  <Card title="Task submitter tools" href="/docs/agents/mcp">
+    Check exact parameters for status polling, waiting and cancellation.
+  </Card>
+  <Card title="Usage and limits" href="/docs/reference/limits">
+    Verify step deadlines, lease reserves and artifact size caps.
+  </Card>
+</Cards>

@@ -3,7 +3,7 @@ title: Register a worker
 description: Prepare a Linux host, enroll its public key, verify the outbound link and give a coding agent its first isolated Cell.
 ---
 
-A worker runs Firecracker and keeps each Cell’s scratch disk until deletion. Its supervisor serves a local Unix socket. A second process, `cells-link`, connects out to your private controller. You never need to forward a worker port to the internet.
+A worker runs Firecracker and keeps each Cell's scratch disk until deletion. Its supervisor serves a local Unix socket. A second process, `cells-link`, connects out to your private controller. You never need to forward a worker port to the internet.
 
 For a new fleet, start with [Install Bitop Cells](/docs/operators/installation). For an existing fleet, prepare a fresh host here and then [add it to your roster](#add-another-host).
 
@@ -13,7 +13,7 @@ This path covers **Ubuntu 24.04 on AMD64**. ARM64 uses a [separate worker setup]
 
 Use Bash as the existing trusted non-root operator on a dedicated machine. These service templates expect a simple account name and a real home directory at `/home/USERNAME`. The AMD64 supervisor needs the operator's existing noninteractive sudo access to manage transient systemd units. Review the [runtime](https://github.com/bitop-cells/cells-runtime/blob/main/src/pilot.rs) before proceeding. The setup does not grant new sudo access.
 
-Check the device, kernel and available capacity. The transient VM service runs with the `kvm` supplementary group. Verify that group can use `/dev/kvm`. The operator needs noninteractive sudo to extract the kernel from `/boot` and manage the VM units. Stop on the first failed check.
+Check the device, kernel and available capacity first. The transient VM service runs with the `kvm` supplementary group—verify that group can use `/dev/kvm`. The operator needs noninteractive sudo to extract the kernel from `/boot` and manage the VM units. Stop on the first failed check.
 
 ```bash
 set -euo pipefail
@@ -36,13 +36,38 @@ grep MemAvailable /proc/meminfo
 df -h "$HOME"
 ```
 
-If a check fails, fix the host before enrolling it. Enable hardware virtualization and expose KVM to the worker. Install the matching kernel headers and modules, `busybox-static`, `cpio`, `zstd`, `gzip`, `file`, `curl`, `gpgv`, `ubuntu-keyring`, `ca-certificates`, OpenSSL, Python 3, `util-linux`, `e2fsprogs` and the Rust build tools.
+The script exits `0` and prints `/dev/kvm` with `kvm` group access, all six kernel flags, `MemAvailable` and free disk space under `$HOME`. The AMD64 worker requires at least **64 GiB free** on the store's filesystem and reserves **4 GiB of available memory** for the host. Leave extra headroom for assets, scratch disks and the requested VM—a connected machine can still refuse placement if capacity is too low.
 
-The AMD64 worker checks for at least 64 GiB free on the store's filesystem and reserves 4 GiB of available memory for the host. Leave extra space for assets, disks and the requested VM. A connected machine can still refuse placement.
+Resolve a failed check before enrolling the host. Enable hardware virtualization and expose KVM to the worker. Install the matching kernel headers and modules, `busybox-static`, `cpio`, `zstd`, `gzip`, `file`, `curl`, `gpgv`, `ubuntu-keyring`, `ca-certificates`, OpenSSL, Python 3, `util-linux`, `e2fsprogs` and the Rust build tools.
 
+### Optional three-CPU worker
+
+The standard worker offers two vCPUs. For the [three-Cell application lab](/docs/agents/project-app), use a **fresh, dedicated AMD64 worker** with cgroup v2, CPUs 0–2 online and the usual host reserves. The optional pool limits managed VMs together to three CPUs, 6 GiB memory, no swap and 256 tasks. It grants no extra runner quota or network access.
+
+Make two changes to the next steps on that host only:
+
+1. In the build step, replace the agent build command with `(cd cells-agent && cargo build --locked --release --bins --features three-cpu)`.
+2. In the installation step, pause **after** installing the service templates and **before** the first `daemon-reload`. From the same source parent directory, install the slice and supervisor dependency.
+
+```bash
+unit="bitop-cells-agent@$(id -un).service"
+units=/etc/systemd/system
+test ! -e "$units/cellsproject.slice"
+test ! -e "$units/$unit.d/three-cpu.conf"
+sudo install -m 0644 cells-agent/deploy/self-host/cellsproject.slice "$units/"
+sudo install -d -m 0755 "$units/$unit.d"
+sudo install -m 0644 cells-agent/deploy/self-host/three-cpu.conf "$units/$unit.d/"
+sudo systemctl daemon-reload
+sudo systemd-analyze verify cellsproject.slice "$unit"
+```
+
+Continue with supervisor startup below. Before enrolling the link, check `systemctl is-active cellsproject.slice`. On an empty worker, require `pool.vcpu` and `available.vcpu` of 3 and `accepting` set to `true`. The supervisor checks effective limits again at launch. A refusal during boot can leave a stopped disk with an advanced generation—inspect the allocation before cleanup. Enable [private projects](/docs/operators/deployment#upgrade-a-private-project-worker) separately.
+
+<Steps>
+<Step>
 ### Build the guest and supervisor
 
-From the source parent directory, prepare a **fresh** worker. The first script downloads a pinned Firecracker binary and extracts the running Linux kernel. The second preparation script packages the static guest helper and matching vsock modules, then verifies the Ubuntu Base archive. Allow the host to download these assets during setup. That gives no network access to a guest.
+From the source parent directory, prepare a **fresh** worker. The first script downloads a pinned Firecracker binary and extracts the running Linux kernel. The second preparation script packages the static guest helper and matching vsock modules, then verifies the Ubuntu Base archive. Allow the host to download these assets during setup—that gives no network access to a guest.
 
 ```bash
 set -euo pipefail
@@ -57,8 +82,12 @@ store="$HOME/.local/share/bitop-cells/managed-v1"
 (cd "$store/assets" && sha256sum -c SHA256SUMS)
 ```
 
-Expect the checksum check to succeed for `firecracker`, `vmlinux`, `initrd.gz` and `ubuntu.gz`. The two preparation scripts each refuse to overwrite existing assets. If only the first succeeded, verify `(cd "$HOME/.local/share/bitop-cells/pilot-v1/assets" && sha256sum -c SHA256SUMS)` and resume at the guest build. On an existing host, [drain it first](/docs/operators/management) and preserve the previous generation for rollback.
+`sha256sum -c SHA256SUMS` prints `OK` for `firecracker`, `vmlinux`, `initrd.gz` and `ubuntu.gz`.
 
+If preparation stops midway, each preparation script refuses to overwrite existing assets. If only the first succeeded, verify `(cd "$HOME/.local/share/bitop-cells/pilot-v1/assets" && sha256sum -c SHA256SUMS)` and resume at the `cells-guest` build. On an existing host, [drain it first](/docs/operators/management) and preserve the previous generation for rollback.
+</Step>
+
+<Step>
 ### Install the supervisor
 
 On a new worker, install the two binaries and the generic [service templates](https://github.com/bitop-cells/cells-agent/tree/main/deploy/self-host). Leave the link stopped until the worker is enrolled.
@@ -80,24 +109,34 @@ for attempt in {1..10}; do
 done
 ```
 
-Look for `accepting` set to `true` and enough free CPU, memory and scratch. If the call fails, inspect `journalctl -u "bitop-cells-agent@$worker_user.service"`. Check the owner and `0700` mode of the managed store. Resolve missing assets, a drain flag or low capacity before continuing. A successful inspection cannot prove the VM will boot. Verify that with the first launch.
+`cells-agent call` returns JSON with `accepting` set to `true` and enough free CPU, memory and scratch. (For the optional three-CPU worker, require `pool.vcpu` and `available.vcpu` of `3`.)
 
+If `inspect` fails or reports `accepting: false`, inspect `journalctl -u "bitop-cells-agent@$worker_user.service"`, verify the owner and `0700` mode of `$HOME/.local/share/bitop-cells/managed-v1`, and resolve any missing assets, drain flag or low disk/memory capacity before continuing. A successful inspection cannot prove the VM will boot—verify that with the first launch.
+</Step>
+
+<Step>
 ### Generate a key on the host
 
 ```bash
 bash cells-agent/deploy/enroll.sh key
 ```
 
-The command prints a SHA-256 fingerprint. Copy **only** `~/.config/bitop-cells/enrollment/host.pub` to the signing workstation. Compare the fingerprint over an independent trusted channel, such as the worker console. Keep `key.der` on the worker. A second key request stops if enrollment has already started.
+The command writes `~/.config/bitop-cells/enrollment/host.pub` and `key.der` and prints a 64-character lowercase SHA-256 fingerprint. A second key request stops if enrollment has already started.
 
-- For the **first host**, [create the fleet identity](/docs/operators/installation#create-your-fleet-identity) and start the controller.
+<Callout type="warn" title="Keep key.der on the worker">
+Copy **only** `~/.config/bitop-cells/enrollment/host.pub` to the signing workstation. Compare the SHA-256 fingerprint over an independent trusted channel such as the worker console.
+</Callout>
+
+- For the **first host**, return to [create the fleet identity](/docs/operators/installation#create-your-fleet-identity) and start the controller.
 - For an **additional host**, [extend the existing roster](#add-another-host).
+</Step>
+</Steps>
 
 ## Activate the link
 
-On the worker, set `BUNDLE` to its own public bundle directory and `BUNDLE_SHA256` to the digest the signer printed for this alias. This digest covers `ca.der`, `cert.der`, `server.der` and `rotation.json` in that order. It differs from the public key fingerprint.
+On the worker, set `BUNDLE` to its own public bundle directory and `BUNDLE_SHA256` to the 64-character lowercase hexadecimal digest the signer printed for this alias. This digest covers `ca.der`, `cert.der`, `server.der` and `rotation.json` in that order and differs from the public key fingerprint.
 
-The digest must have exactly 64 lowercase hexadecimal characters. Set `GATEWAY_IP` to your controller's real private IPv4 address. Use the worker gateway port, here `7445`. The service denies IP traffic until you allow the gateway. Also enforce the restriction at the host firewall.
+Set `GATEWAY_IP` to your controller's real private IPv4 address. Use the worker gateway port, here `7445`. The systemd service denies IP traffic until you allow the gateway—enforce the same restriction at the host firewall.
 
 ```bash
 set -euo pipefail
@@ -115,11 +154,13 @@ sudo systemctl enable --now "$unit"
 systemctl is-active "$unit"
 ```
 
-Activation checks the bundle digest, the host key pair and both certificate chains. If validation fails, stop and compare the files with the signer. A successful activation moves the staged identity to `~/.config/bitop-cells/link`. This command is for first enrollment only.
+Activation validates the bundle digest, host key pair and both certificate chains, moves the staged identity to `~/.config/bitop-cells/link`, and `systemctl is-active "$unit"` prints `active`.
+
+If activation fails during digest or certificate validation, stop and compare the four bundle files with the signer—never bypass verification. This command is for first enrollment only. If the unit is active but the host does not appear in `cells-ctl hosts`, inspect `journalctl -u "$unit"`, confirm `IPAddressAllow` matches `GATEWAY_IP` and verify outbound TCP `7445` at the firewall.
 
 ## Verify the host
 
-On the **operator workstation**, use a fresh private CLI profile. Set `OPERATOR_BUNDLE` to the operator folder and `OPERATOR_KEY` to the private operator key from the signing workstation. Set `OPERATOR_IP` to the controller's private IPv4 address. Set `SOURCE` to your absolute source parent directory on this machine. Install this profile once. Do not use the worker's account or its home directory.
+On the **operator workstation**, use a fresh private CLI profile. Set `OPERATOR_BUNDLE` to the operator folder and `OPERATOR_KEY` to `trust/operator.key` from the signing workstation. Set `OPERATOR_IP` to the controller's private IPv4 address and `SOURCE` to your absolute source parent directory on this machine. Install this profile once—do not use the worker's account or its home directory.
 
 ```bash
 set -euo pipefail
@@ -131,8 +172,10 @@ mkdir -m 0700 "$link"
 install -m 0600 "$OPERATOR_BUNDLE"/{ca.der,cert.der,server.der,rotation.json} "$link/"
 install -m 0600 "$OPERATOR_KEY" "$link/key.der"
 printf '%s:7443\n' "$OPERATOR_IP" > "$link/endpoint"
-touch "$link/enabled"
+touch "$link/v2" "$link/enabled"
 ```
+
+The `enabled` marker selects controller mode. The `v2` marker tells the CLI to attach request IDs to mutations and enables controller-only previews. Use them with the PostgreSQL controller built in this guide. See the [operator CLI walkthrough](/docs/reference/cli) for a test with a saved key.
 
 ### Check the link after every enrollment
 
@@ -142,20 +185,24 @@ On the operator workstation, repeat this read whenever you change the fleet.
 "${SOURCE:?}/cells-cli/target/release/cells-ctl" --json hosts
 ```
 
-Find `worker-east` with the expected site, `arch` of `amd64`, `trust` of `private` and available capacity. A running link service alone does not prove registration. Keep the `enabled` marker in place. It selects the authenticated controller path for the CLI.
+The JSON list includes `worker-east` with the expected site fields (`region`, `zone`, `pool`), `arch` of `amd64`, `trust` of `private` and available CPU, memory and scratch capacity. A running link service alone does not prove registration. Keep the `enabled` marker in place—it selects the authenticated controller path for the CLI.
 
 | Symptom | Check |
 | --- | --- |
-| Operator cannot connect | Use the operator port, its own key, the current server pins and a synchronized clock. |
-| Host is missing or disconnected | Check the outbound IP rule, gateway port and link journal. Confirm the exact alias appears in both `fleet` and `sites.json`. |
-| Host is present but rejects work | Check KVM, free disk, available memory, draining and local `inspect`. |
+| Operator cannot connect | Use the operator port (`7443`), its own key, the current server pins and a synchronized clock. |
+| Host is missing or disconnected | Check the outbound IP rule (`IPAddressAllow`), gateway port (`7445`) and link journal. Confirm the exact alias appears in both `fleet` and `sites.json`. |
+| Host is present but rejects work | Check KVM, free disk (at least 64 GiB), available memory (at least 4 GiB reserved for host), draining and local `inspect`. |
 | Agent sees no compute tools | Check the `sandbox` build, four launcher settings, runner role and fresh agent session. |
 
 ## Connect your agent
 
-Give the launcher only the private `api-dev-agent` bundle. Provide a **new**, persistent, owner-only directory for its command journal. Keep both directories outside any project and out of the agent's own file tools. Use a separate trusted service account or equivalent isolation if the coding agent can run local commands.
+Give the launcher only the private `api-dev-agent` bundle and a **new**, persistent, owner-only directory for its command journal. Keep both directories outside any project checkout and out of the agent's own file tools. Use a separate trusted service account or equivalent isolation if the coding agent can run local commands.
 
-As the launcher account, install the executable and create the journal once. Copy just the contents of `generation-1/api-dev-agent` to `$HOME/private/api-dev-agent` through a trusted private channel. Keep the directory owner-only and the private key mode `0600`.
+<Steps>
+<Step>
+### Install `cells-mcp` and create the `0700` journal
+
+As the launcher account, install the executable and create the journal once. Copy just the contents of `generation-1/api-dev-agent` to `$HOME/private/api-dev-agent` through a trusted private channel. Keep the directory owner-only (`0700`) and the private key mode `0600`.
 
 ```bash
 set -euo pipefail
@@ -165,7 +212,23 @@ mkdir -m 0700 "$HOME/private/compute-journal"
 install -m 0755 "${SOURCE:?}/cells-mcp/target/release/cells-mcp" "$HOME/bin/cells-mcp"
 ```
 
-Register the binary in your MCP client as a local stdio server with no arguments. Use absolute paths. This example uses a launcher account named `launcher`. Replace every path and address with your own.
+<Files>
+  <Folder name="/home/launcher" defaultOpen>
+    <Folder name="bin" defaultOpen>
+      <File name="cells-mcp" />
+    </Folder>
+    <Folder name="private" defaultOpen>
+      <Folder name="api-dev-agent" />
+      <Folder name="compute-journal" />
+    </Folder>
+  </Folder>
+</Files>
+</Step>
+
+<Step>
+### Register the stdio MCP server in your client
+
+Register the binary as a local stdio server with no arguments and absolute paths. This example uses a launcher account named `launcher`—replace every path and address with your own, or use your client's equivalent settings format.
 
 ```json
 {
@@ -184,13 +247,25 @@ Register the binary in your MCP client as a local stdio server with no arguments
 }
 ```
 
-Use your client's equivalent settings if it uses a different format. Keep the command journal at mode `0700` and reuse it across restarts. Leave `CELLS_TASK_MODE`, `CELLS_SANDBOX_DIR`, `CELLS_PROJECT_DIR`, `CELLS_PROBE_DIR` and `CELLS_WORKSPACE_DIR` unset.
+Keep the command journal at mode `0700` and reuse it across restarts so interrupted requests can be reconciled. Leave `CELLS_TASK_MODE`, `CELLS_SANDBOX_DIR`, `CELLS_PROJECT_DIR`, `CELLS_PROBE_DIR` and `CELLS_WORKSPACE_DIR` unset.
+</Step>
 
-Start a new agent session. Ask it to call `list_cells({})`. Expect `{"cells":[]}` on a new runner. If the server exits before listing tools, check the runner identity, controller address, `chunks-v1` file support and inventory access. Follow [Launch your first Cell](/docs/first-cell) to write a file, reconnect from a new chat and delete the Cell. Confirm `disk_removed` and `unit_removed` are both `true` and the quota slot returns. If the outcome is uncertain, [reconcile the operation](/docs/operators/management) before issuing another request.
+<Step>
+### Verify tool discovery and launch your first Cell
+
+Start a **fresh** agent session and ask it to call `list_cells({})`.
+
+`{"cells":[]}` on a new runner, with compute tools such as `create_cell`, `sandbox_status`, `exec_cell` and `delete_cell` available.
+
+If the server exits before listing tools, check the runner identity and file modes (`key.der` `0600`, `compute-journal` `0700`), `CELLS_API_ADDRESS` (`7446`), controller `chunks-v1` support and runner inventory access.
+
+Next, follow [Launch your first Cell](/docs/first-cell) to write a file, reconnect from a new chat and delete the Cell. Confirm `disk_removed` and `unit_removed` are both `true` and the quota slot returns. If the outcome is uncertain, [reconcile the operation](/docs/operators/management) before issuing another request.
+</Step>
+</Steps>
 
 ## Add another host
 
-Prepare the new machine and verify its key as above. On the signing workstation, start with your currently trusted **public pins**, the same CA and a new output directory. Here `PINS` points to `trust/pins` for the first change. Use the latest accepted roster for the next change. Choose a unique alias with lowercase letters, numbers and hyphens, beginning with a letter and ending with a letter or number. Avoid the reserved `api-` prefix. A fleet can have up to 16 hosts.
+Prepare the new machine and verify its key as above. On the signing workstation, start with your currently trusted **public pins**, the same CA and a new output directory. Here `PINS` points to `trust/pins` for the first change; use the latest accepted roster for subsequent changes. Choose a unique alias with lowercase letters, numbers and hyphens, beginning with a letter and ending with a letter or number, and avoid the reserved `api-` prefix. A fleet can have up to 16 hosts.
 
 ```bash
 python3 -B "$DEPLOY/roster.py" "$PINS" --issuer trust/ca.key \
@@ -200,12 +275,33 @@ python3 -B "$DEPLOY/schedule.py" pins-2 trust/ca.key generation-2 \
   --accounts accounts.json --local
 ```
 
-Add `worker-west` to a copy of `sites.json` with all five fields. Review the resulting roster and account map together.
+Add `worker-west` to a copy of `sites.json` with all five fields (`region`, `zone`, `pool`, `arch`, `trust`). Review the resulting roster and account map together.
 
-**Each schedule build creates a new server key and new API client keys.** Plan a coordinated maintenance window. Drain work, back up the current configuration, pause clients and stage a complete matching set. Replace the controller identity and sites together. On existing workers and the operator workstation, retain each local `key.der` and `endpoint` and replace the four public files together. Replace each API client bundle with its new credentials. Restart the controller and clients, [activate the new worker](#activate-the-link) and [verify both worker-east and worker-west](#check-the-link-after-every-enrollment) before resuming. Keep the previous set available for rollback unless an identity was revoked.
+<Callout type="warn" title="Coordinated maintenance window required">
+**Each schedule build creates a new server key and new API client keys.** Drain work, back up the current configuration, pause clients and stage a complete matching set before switching.
+</Callout>
+
+1. Replace the controller identity and `sites.json` together.
+2. On existing workers and the operator workstation, retain each local `key.der` and `endpoint` and replace the four public files (`ca.der`, `cert.der`, `server.der`, `rotation.json`) together.
+3. Replace each API client bundle with its new credentials.
+4. Restart the controller and clients, [activate the new worker](#activate-the-link) and [verify both `worker-east` and `worker-west`](#check-the-link-after-every-enrollment) before resuming.
+
+Keep the previous set available for rollback unless an identity was revoked.
 
 ## Renew or revoke
 
-Before client certificates expire, use `python3 -B "$DEPLOY/roster.py" "$PINS" --issuer trust/ca.key --out fresh-pins --renew`. This renews the public client pins. Build and distribute a matching schedule as above. The signer rejects a CA too close to expiry. Plan a separate coordinated CA replacement early.
+Before client certificates expire, run:
 
-To retire a host, drain it, verify cleanup and stop its link. Prepare a new roster with `python3 -B "$DEPLOY/roster.py" "$PINS" --out remaining-pins --revoke worker-west`. Remove its site entry, rebuild the schedule and deploy the full set. Confirm the old worker cannot reconnect. Leave at least one worker in the roster. For a suspected compromise, isolate the affected host immediately and preserve the ledger for investigation.
+```bash
+python3 -B "$DEPLOY/roster.py" "$PINS" --issuer trust/ca.key --out fresh-pins --renew
+```
+
+This renews the public client pins. Build and distribute a matching schedule in a coordinated maintenance window as above. The signer rejects a CA too close to expiry—plan a separate coordinated CA replacement early.
+
+To retire a host, drain it, verify cleanup and stop its link. Prepare a new roster with:
+
+```bash
+python3 -B "$DEPLOY/roster.py" "$PINS" --out remaining-pins --revoke worker-west
+```
+
+Remove its `sites.json` entry, rebuild the schedule and deploy the full set. Confirm the old worker cannot reconnect, and leave at least one worker in the roster. For a suspected compromise, isolate the affected host immediately and preserve the ledger for investigation.

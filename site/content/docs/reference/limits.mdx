@@ -3,6 +3,10 @@ title: Usage and limits
 description: Choose resources for a Cell and check compute, network, transfer and task limits.
 ---
 
+<Callout type="info" title="Standard limits versus opt-in capabilities">
+Machine sizes, placement, quotas, compute command and transfer caps, project archive limits and queue bounds apply to standard installations. Public HTTPS access, project connections, two-worker relays, two-hour offline tasks, one-use task services and disposable lab feeds require explicit operator approval or feature builds.
+</Callout>
+
 ## Machine sizes
 
 | Class | vCPU | Memory | Scratch disk |
@@ -10,146 +14,178 @@ description: Choose resources for a Cell and check compute, network, transfer an
 | `nano` | 1 | 512 MiB | 1 GiB |
 | `micro` | 1 | 1,024 MiB | 4 GiB |
 
-Use `busybox` or `ubuntu` as the image. Bring the commands, dependencies and test data that your image lacks. Executor policy permits only these two classes.
+Select `busybox` or `ubuntu` (`ubuntu:24.04`) as the image and supply any dependencies your workload needs. Task executor policy permits only `nano` and `micro`.
 
-Every class runs as a Firecracker microVM. There is no container option. [Container Cells](/docs/agents/compute#isolation) are planned as an explicit opt-in and will not replace a microVM request.
+Every class runs as a Firecracker microVM with no container option in standard builds. [Container Cells](/docs/agents/compute#isolation) remain planned as an explicit opt-in that leaves microVM defaults unchanged.
 
-[On-demand agent Cells](/docs/agents/compute) use the same two classes and 1 vCPU. Their launch input can also set memory from 512 to 1,024 MiB in 128 MiB steps and disk from 1 to 4 GiB, with a lease of 15 to 3,600 seconds. They are isolated by default and have no two-hour option. An approved runner can add [public HTTPS access](#public-https-access) for Ubuntu on AMD64.
+[On-demand agent Cells](/docs/agents/compute) share these two classes and 1 vCPU, and `create_cell` also accepts custom `memory_mib` from 512 to 1,024 in 128 MiB steps and `disk_gib` from 1 to 4 with leases of 15 to 3,600 seconds. They start isolated with no two-hour lease override, while an approved runner can enable [public HTTPS access](#public-https-access) on AMD64 Ubuntu.
 
 ## Placement
 
-The controller chooses the host. A task request carries only a class, image and lease.
+The controller picks the worker host. Task submissions carry only `class`, `image` and `ttl`.
 
-- Tasks run on private AMD64 hosts with networking disabled. This is the default for every request, including a [placement preview](/docs/agents/mcp#preview-placement).
-- A submitter cannot name a host, pool or architecture.
-- ARM64 capacity is opt-in. Use `arch` set to `arm64` in `create_cell` on a fleet with ARM64 capacity. Task submitters cannot request ARM64. Naming a pool or a host is not enough.
-- ARM64 Cells are offline only. The controller rejects any other network mode there, so a [service plan](/docs/networking) and [public HTTPS access](/docs/agents/compute#public-https-access) always land on AMD64.
-- A request that matches no host is refused. It never falls back to another site.
+- Tasks land on private AMD64 hosts with networking disabled by default, matching [placement preview](/docs/agents/mcp#preview-placement).
+- Task submitters cannot specify a host, pool or architecture.
+- ARM64 capacity is opt-in through `arch: "arm64"` in `create_cell` on fleets provisioned with ARM64 workers. Task submitters cannot request ARM64, and naming a host or pool never selects it.
+- ARM64 Cells remain offline only, so [service plans](/docs/networking) and [public HTTPS access](/docs/agents/compute#public-https-access) always run on AMD64.
+- Requests matching no eligible host are refused with no fallback to another site.
 
-Build offline projects for AMD64 unless your operator has arranged an ARM64 run.
+Build offline task projects for AMD64 unless your operator has arranged an ARM64 compute run.
 
 ## Usage and quotas
 
-Quota is counted per runner. An agent's dedicated compute runner and a task executor each have their own, set by the operator. Members and task-submitting agents hold no Cells of their own.
+Quotas apply per runner, separating each agent's dedicated compute runner from any task executor. Members and task-submitting agents hold no Cells directly.
 
-- One Cell is at most 1 vCPU, 1,024 MiB of memory, a 4 GiB disk and a standard lease of up to 3,600 seconds.
-- The quota counts running Cells, stopped Cells and launches whose outcome is still uncertain.
-- Verified deletion releases the allocation. A timeout alone never does.
-- An unconfirmed cleanup holds its allocation and blocks that executor's next claim until an operator reconciles it.
+- Each Cell uses at most 1 vCPU, 1,024 MiB memory, 4 GiB scratch disk and a standard lease up to 3,600 seconds.
+- Quota counts running Cells, stopped Cells and launches whose outcome remains uncertain.
+- Only verified deletion releases a quota slot, whereas lease timeout alone waits for reconciliation.
+- Unconfirmed task cleanup holds its slot and blocks that executor from claiming the next task until reconciled by an operator.
 
-A dedicated on-demand runner has its own quota of 1 to 8 Cells. Every Cell it launched counts until deletion is verified, including stopped ones. See [agent compute](/docs/agents/compute#quota). [My work](/docs/my-work#check-quota) shows quota usage for linked compute runners. Task executor capacity is separate. Ask your operator if submissions stay queued or a preview returns `quota_exceeded`.
+A dedicated compute runner receives an operator-set quota of 1 to 8 Cells, visible to linked members in [My work](/docs/my-work#check-quota). Task executor capacity is tracked independently. Ask your operator whenever submissions stay queued or `preview_cell` reports `quota_exceeded`.
+
+## Compute commands, processes and transfers
+
+These limits apply to the standard 24-tool [on-demand compute launcher](/docs/agents/compute#the-tools) and the [Python and TypeScript SDKs](/docs/agents/sdk).
+
+| Operation or scope | Limit |
+| --- | --- |
+| `exec_cell` command length and timeout | 1 to 1,024 UTF-8 bytes without NULs, 10-second timeout in `/work` |
+| `exec_cell` output cap | 4,096 characters in `untrusted_output` (`truncated: true` when clipped) |
+| `command_id` and `process_id` labels | 1 to 32 lowercase ASCII chars (start with letter, digits and inner hyphens allowed) |
+| `upload_file` and `download_file` | Up to 16 KiB UTF-8 without NULs under `/work`, 72 KiB max encoded JSON-RPC request |
+| `upload_chunk` and `download_chunk` | 48 KiB (49,152-byte) aligned chunks (65,536 base64 chars), up to 8 MiB per file |
+| `start_process` command (Ubuntu) | 1 to 8,192 bytes, or omit `command` for a persistent Bash shell |
+| `send_process` input line (Ubuntu) | 1 to 480 bytes per write (launcher appends newline) |
+| `read_process` chunk and capture cap | Up to 1,200 bytes per stream per call, 4 MiB total capture per stream |
+| `inspect_cell` and `check_port` | Up to 24 guest processes reported, loopback TCP port `1` through `65535` |
+| `list_cells` and compute projects | Up to 8 Cells per runner, up to 8 active projects, up to 8 members per project, 1 to 31 char labels |
+| `tools/cell_tree.py` archive helper | Up to 4,096 regular files, 32 MiB uncompressed contents, 8 MiB compressed archive |
+| SDK RPC timeout | 180 seconds default (`timeoutMs: 180000`), configurable up to 3,600 seconds |
+| Disposable event feed lab (`--features events`) | 1 to 32 events per read, 1 to 8 nonempty pages per subscription, 0 to 30 second tail wait |
 
 ## Time budgets
 
-The standard `ttl` is 15 to 3,600 seconds. Leave time for startup, uploads, scripts, result collection and cleanup. For interactive work, `exec_cell` has a ten-second limit. Use [background processes](/docs/agents/compute#keep-working-between-calls) for longer commands on Ubuntu. **Task scripts have ten seconds by default.** A longer lease alone does not increase that limit.
+Standard leases run from 15 to 3,600 seconds and must cover boot, transfers, commands, collection and cleanup. Interactive `exec_cell` calls time out after ten seconds, while [background processes](/docs/agents/compute#keep-working-between-calls) support longer Ubuntu work. Task scripts default to a ten-second step limit regardless of a longer lease.
 
-A dedicated task executor can allow longer steps. The operator sets `CELLS_TASK_STEP_SECONDS` to 11–3,600 seconds on the worker. This applies only to controller-managed tasks with leases of at least 45 seconds. Shorter leases and the local project tool keep the ten-second limit.
+For controller-managed tasks with leases of at least 45 seconds, an operator can set `CELLS_TASK_STEP_SECONDS` from `11` through `3600` on a dedicated executor. Shorter leases and local project mode keep the ten-second limit.
 
-The executor must observe completion before the step deadline. It reserves the last 30 seconds of the estimated lease for cleanup. For example, a 120-second lease with 20 seconds spent on setup leaves at most 70 seconds to observe script completion and collect results. Leave room for polling and file transfers. On timeout the executor waits for any outstanding request to finish, skips later steps and artifact reads, and requests deletion. Check cleanup separately.
+The executor must confirm completion before the step deadline and reserves the final 30 seconds of the estimated lease for cleanup. A 120-second lease with 20 seconds of startup leaves at most 70 seconds for script execution and artifact transfer. On timeout, the executor waits for any active request to finish, skips remaining steps and artifact reads and requests deletion. Always verify cleanup separately.
 
 ### Two-hour offline tasks
 
-For a longer test, an operator can approve a [two-hour offline plan](/docs/agents/projects#allow-a-longer-offline-test). With that plan, the agent can request up to 7,200 seconds. The executor can also set the step limit as high as 7,200 seconds. The same setup costs and 30-second cleanup reserve still apply.
+An operator can approve a [two-hour offline task plan](/docs/agents/projects#allow-a-longer-offline-test), permitting leases up to `7200` seconds and executor step limits up to `7200` seconds under the same startup overhead and 30-second cleanup reserve.
 
-For example, a 90-minute test could use a 7,200-second lease and a 6,000-second step limit. A script can start a server on loopback, run checks against it and write a report. The server stays inside that Cell. Finishing or stopping the task triggers cleanup. Another task starts in a fresh Cell.
+For example, a 90-minute offline suite can request a 7,200-second lease with a 6,000-second step limit, running a loopback server inside the Cell and writing a declared report before cleanup.
 
-For requests over an hour, the grant must have more than the requested lease plus 30 seconds remaining at submission and when the executor claims the task. A task that waits too long can be cancelled in the queue without starting. The controller checks the remaining lease budget again before launch. There is no automatic renewal.
+For leases above 3,600 seconds, the grant must retain more than the requested lease plus 30 seconds at both submission and claim time. A task delayed in the queue can cancel before launch, and the controller rechecks remaining grant budget immediately prior to launch with no automatic renewal.
 
 ### Transfer time
 
-File transfers use 48 KiB chunks. A full 8 MiB upload needs 171 requests. Keep fixtures small, especially on short leases.
+Chunked transfers move 48 KiB (49,152 bytes) per call, so a full 8 MiB file needs 171 chunk requests. Keep archives compact on short leases so transfers finish with room to run and clean up.
 
 ## Local file sync
 
-These limits apply to one foreground session of the [RC33 sync helper](/docs/agents/compute#sync-selected-files) with a running Ubuntu Cell.
+These bounds govern one foreground session of the [RC33 sync helper](/docs/agents/compute#sync-selected-files) against a running Ubuntu Cell.
 
 | Measure | Limit |
 | --- | --- |
-| Selected files | 1–64 exact relative paths |
-| Duration (`--seconds`) | 5–300 seconds, capped by the remaining lease |
-| Polling interval | Every second after the initial copy |
+| Selected files | 1 to 64 exact relative paths |
+| Duration (`--seconds`) | 5 to 300 seconds, capped by remaining lease |
+| Polling interval | Every second after initial publication |
 | File contents per selection | 8 MiB total before compression |
 | Compressed archive | 8 MiB per version |
 | Cumulative file contents | 32 MiB before compression per session |
-| Published versions | 32 including the initial copy |
+| Published versions | 32 including initial copy |
 | Mutating tool calls | 256 per session |
 
-Each version counts the full selection toward the 32 MiB limit. Changing one byte in a 2 MiB selection counts another 2 MiB. A single upload can take several mutating calls.
+Each published version charges the entire selection toward the 32 MiB cumulative budget, so editing one byte in a 2 MiB selection adds another 2 MiB, and one upload spans multiple mutating calls.
 
 ## Project and output
 
-- Include up to 4,096 regular files, 32 MiB of source before compression and an 8 MiB compressed archive. Use plain ASCII names compatible with USTAR.
-- Choose one to eight root-level `.sh` scripts. Each script name can contain up to 100 characters. Each step returns the last 1,024 bytes of its log as text.
-- Declare one to four distinct artifact basenames, each up to 128 characters. Names must start with a letter or digit. The remaining characters can include letters, digits, dots, underscores and hyphens. Avoid `project` and `source.tar.gz`. Names must be unique ignoring case.
-- Each collected file can be up to 8 MiB. UTF-8 text without NUL bytes up to 4,096 bytes appears inline. Larger and binary files stay on the executor.
+- Up to 4,096 regular files, 32 MiB uncompressed source and an 8 MiB compressed archive using USTAR-compatible ASCII paths.
+- One to eight root-level `.sh` scripts with names up to 100 characters. Each step records up to the trailing 1,024 bytes of log text.
+- One to four distinct declared artifact basenames up to 128 characters each, starting with a letter or digit and allowing letters, digits, dots, underscores and hyphens. Avoid `project` and `source.tar.gz`, and keep names unique case-insensitively.
+- Up to 8 MiB per collected artifact. UTF-8 text files without NUL bytes up to 4,096 bytes return inline, while larger and binary files remain on the executor.
 
 ## One-use service
 
-These limits apply only to an approved [service plan](/docs/networking).
+These limits apply exclusively to an approved [task service plan](/docs/networking#let-an-agent-read-a-task-service).
 
-- One port per plan, an integer from 1,024 to 65,535.
-- One `GET /` on that port per task, during the first boot of its Cell.
-- A one-hour lease at most. The two-hour option is for offline plans only.
-- Up to 4,096 bytes of UTF-8 text. A longer response is withheld, not truncated.
-- The controller waits up to 12 seconds for the reply.
-- Access expires at the earliest of grant expiry, task expiry, the task deadline and the launch lease.
+- Exactly one `service_port` per plan, from `1024` through `65535`.
+- One `GET /` per task during the Cell's first boot.
+- Maximum lease of 3,600 seconds (incompatible with two-hour offline plans).
+- Up to 4,096 bytes of UTF-8 text. Longer responses are withheld in full with no truncation.
+- 12-second controller wait timeout for the guest response.
+- Access ends at the earliest of grant expiry, task expiry, task deadline, launch lease, completion, stop request or fetch recording.
 
-The [operator commands](/docs/networking#preview-from-an-operator-machine) have separate limits. Each lasts 60 seconds or the remaining lease and reads only `/`.
+[Operator local preview commands](/docs/networking#preview-from-an-operator-machine) enforce separate limits, lasting 60 seconds or the remaining lease and reading `/` only.
 
-| Command | Reads | Size |
+| Command | Reads | Size cap |
 | --- | --- | --- |
-| `preview` | 1 | 64 KiB of text |
-| `forward` | 1 to 8 | 64 KiB of text each |
-| `preview-app` | 1 | One 64 KiB self-contained document |
+| `preview` | 1 | 64 KiB plain text |
+| `forward` | 1 to 8 (max 24 incoming connections) | 64 KiB plain text each |
+| `preview-app` | 1 | 64 KiB self-contained HTML document |
 
 ## Public HTTPS access
 
-These limits apply only to an on-demand Cell with [public HTTPS access](/docs/agents/compute#public-https-access) on an approved runner.
+These limits apply only to on-demand Cells launched on a runner approved for [public HTTPS access](/docs/agents/compute#public-https-access).
 
-- Ubuntu 24.04 on a private AMD64 host, 1 vCPU and the standard on-demand sizes and lease of up to 3,600 seconds.
-- The lease must end before the worker policy expires.
-- `CONNECT` only, to a public hostname on port 443 that resolves to public IPv4 addresses.
-- DNS requests and connections share five slots per Cell and eight per worker. A busy worker can refuse a request.
-- Each connection can send up to 4 MiB and receive up to 128 MiB.
-- A blocked socket read or write times out after 30 seconds. A connection attempt to the destination times out after five seconds.
-- No inbound ports, plain HTTP, IPv6 or UDP beyond the guest's loopback resolver.
+- Ubuntu 24.04 on a private AMD64 worker, 1 vCPU and standard compute sizes with leases up to 3,600 seconds ending before worker policy expiry.
+- `CONNECT` only to public hostnames on port `443` resolving solely to public IPv4 addresses.
+- DNS queries and open tunnels share 5 concurrent slots per Cell and 8 per worker.
+- Per-connection caps of 4 MiB uploaded and 128 MiB downloaded.
+- 5-second connect timeout and 30-second blocked socket read or write timeout.
+- Zero inbound ports, plain HTTP, IPv6 or non-DNS UDP.
 
-For a larger input, bring the file in with [chunked transfers](/docs/agents/compute#transfer-larger-files).
+Use [chunked transfers](/docs/agents/compute#transfer-larger-files) for larger private inputs.
 
 ## Project connections
 
-These limits apply only to [project connections](/docs/agents/compute#connect-project-members), a scoped pilot for a separately approved dedicated runner.
+These limits apply only to [project connections](/docs/agents/compute#connect-project-members), a scoped pilot requiring separate runner approval.
 
-- Ubuntu 24.04 on a private AMD64 host. Every member is launched with `network` set to `project`, which excludes public HTTPS access.
-- All members of the project run on the same worker by default. The agent cannot choose the worker. Members on different workers connect only under the [two-worker opt-in](#two-worker-projects).
-- Each allowance lasts 5 to 300 seconds. Every member's lease must outlast it. There is no automatic renewal.
-- One allowance per project at a time. It holds 1 to 32 unique directed rules between distinct members.
-- Each rule names one TCP port from 1,024 to 65,535, excluding 3128.
-- The controller keeps an allowance on record for up to five seconds after it expires. New allowances and membership changes wait for that margin.
-- Each connection can send up to 32 MiB and receive up to 128 MiB. Both limits include the two-byte header on each frame. It closes after 45 seconds without traffic.
-- A source Cell can hold 10 connections at once and a worker 16. A busy worker can refuse a connection.
-- No external access, inbound ports or UDP beyond the guest's loopback resolver.
+- Ubuntu 24.04 on a private AMD64 worker with `"network": "project"`, mutually exclusive with public HTTPS access.
+- All project members share one worker by default with no agent host selection, crossing workers only under the [two-worker opt-in](#two-worker-projects).
+- Grant duration of 5 to 300 seconds bounded by every member's lease with no automatic renewal.
+- One active grant per project holding 1 to 32 unique directed rules between distinct members.
+- TCP ports `1024` through `65535`, excluding `3128`.
+- 5-second post-expiry cooldown on the controller during which new grants and membership edits are refused.
+- Per-connection caps of 32 MiB sent and 128 MiB received (counting two-byte frame headers) with a 45-second idle timeout.
+- Up to 10 simultaneous connections per source Cell (and per rule) and 16 per project or worker.
+- Zero external routes, inbound ports or UDP beyond guest loopback DNS.
 
 ### Member view
 
-[My work](/docs/my-work#check-project-connections) shows a linked member each unexpired, unclosed receipt and one stream total per project. Totals refresh about every 10 seconds while **Agents** is open. A receipt is hidden once it expires. Reading this view uses no Cell quota. When more than eight grants need sampling on the same worker in one request, its counts stay unknown.
+[My work](/docs/my-work#check-project-connections) shows linked members each active grant receipt and one combined stream total per project, refreshing roughly every 10 seconds on **Agents** with zero quota cost. Expired receipts disappear automatically, and counts report unknown when more than eight grants require sampling on one worker in a single read.
 
 ### Two-worker projects
 
-These limits apply from RC29 when an operator has opted one dedicated runner in to [two-worker links](/docs/agents/compute#connect-members-on-two-workers). The limits above still apply unless a line here is tighter.
+These tighter bounds apply from RC29 when an operator opts one dedicated runner in to [two-worker links](/docs/agents/compute#connect-members-on-two-workers), layering on top of the project limits above.
 
-- Exactly two members, each on a different approved worker.
-- Exactly one directed TCP rule per allowance.
-- Three connections open at once on the link.
-- One two-worker allowance active on the controller at a time.
-- The controller ends TLS on each leg and can read the traffic. Use application TLS for sensitive data.
-- Losing either worker's control link closes the connections. A new allowance is needed afterwards.
-- Both workers confirm a withdrawal before the project accepts membership changes early. Otherwise wait for the expiry and the five-second margin.
+- Exactly two members on two separate approved workers and one directed TCP rule per grant.
+- Up to 3 simultaneous open streams across the link.
+- At most 1 active two-worker grant across the controller at a time.
+- Controller terminates TLS on each worker leg and can read relayed bytes unless protected by application TLS.
+- Dropping either worker's control link immediately closes active streams and ends the grant.
+- Early membership changes wait until both workers confirm withdrawal, or until expiry plus the five-second cooldown.
 
 ## Queue and history
 
-One runner supports up to eight tasks in the queue and in progress combined. Only one claim runs at a time. Task lists contain up to 100 submissions per page. Details include up to 32 recent events and a report retained for seven days after completion.
+- One task runner holds up to 8 queued and active tasks combined, running 1 claim at a time.
+- Claimed tasks become `unconfirmed` if no report arrives within lease plus 180 seconds.
+- `list_cell_tasks` returns up to 100 submissions per page.
+- `cell_task_status` returns up to 32 recent events, up to 1,024 characters of `live_log` while running, `wait_seconds` from `0` to `15` (at most 2 simultaneous waits) and reports retained for 7 days after completion.
+- Grant expiry stops the submitting agent from submitting, listing or reading tasks and cancels queued runs while preserving owner history in [My work](/docs/my-work#find-a-task).
 
-A grant has an expiry set by the operator. After it passes the agent can no longer submit, list or read tasks, and work still in the queue is cancelled. The owner keeps their history in My work.
+## Where to go next
 
-See [task lifecycle](/docs/tasks/lifecycle) for the state transitions and [troubleshooting](/docs/tasks/recovery) for uncertain outcomes.
+<Cards>
+  <Card title="Work in a Cell" href="/docs/agents/compute">
+    Apply these compute, process, transfer and network bounds in practice.
+  </Card>
+  <Card title="Task lifecycle" href="/docs/tasks/lifecycle">
+    See how queue expiry, claim deadlines and cleanup states interact.
+  </Card>
+  <Card title="Private networking" href="/docs/networking">
+    Compare isolated, public HTTPS, project and preview networking rules.
+  </Card>
+</Cards>

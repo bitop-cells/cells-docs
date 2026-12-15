@@ -4,7 +4,7 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
 import { site } from '@/lib/site';
 
-export const metadata = { alternates: { canonical: '/' } };
+export const metadata = { alternates: { canonical: '/', types: { 'text/plain': '/llms.txt' } } };
 
 const tracks = [
   { title: 'Install Bitop Cells', icon: Download, path: '/docs/operators/installation',
@@ -67,6 +67,7 @@ export default function Page() {
           ))}
         </section>
         <p className="one-shot">For repeatable checks on a pinned revision, <Link href="/docs/quickstart">run a one-shot task</Link>.</p>
+        <p className="one-shot">For coding agents, use the <a href="/llms.txt">guide index</a> or the <a href="/llms-full.txt">complete Markdown manual</a>.</p>
       </main>
     </HomeLayout>
   );

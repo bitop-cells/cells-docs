@@ -1,14 +1,14 @@
 {
   "pages": [
     "---Start here---",
-    "index", "operators/installation", "operators/hosts", "first-cell",
+    "index", "how-it-works", "operators/installation", "operators/hosts", "first-cell",
     "---Work in a Cell---",
-    "agents/compute", "agents/sdk", "agents/apps", "networking", "my-work",
+    "agents/compute", "agents/sdk", "agents/apps", "agents/project-app", "networking", "my-work",
     "---Operate your cloud---",
-    "operators/deployment", "operators/identity", "operators/management",
+    "operators/deployment", "operators/identity", "operators/management", "operators/troubleshooting", "operators/backup",
     "---One-shot approved tasks---",
     "quickstart", "agents/mcp", "agents/projects", "tasks/lifecycle", "tasks/recovery",
     "---Reference---",
-    "reference/limits"
+    "reference/configuration", "reference/cli", "reference/api", "reference/limits", "reference/agent-docs"
   ]
 }

@@ -19,11 +19,10 @@ for approved jobs.
 
 All eight Interactive compute checks, nine Connectivity checks, nine
 Human access checks, six Reusable environments checks and seven Teams
-and agents checks have passed. Automation has six of seven checks
-complete. The next milestone is deploying a multi-Cell application
-without per-application operator changes. Some
-features remain available only in the lab.
-Container parity belongs to Capacity and durability.
+and agents checks and seven Automation checks have passed. Some
+features remain available only in the lab. Capacity and durability
+is next. Finish [Container Cells](#container-cells-rc36) before
+moving on to lease renewal.
 
 ### Interactive terminal RC35
 
@@ -267,11 +266,16 @@ is off by default.
 
 ### Multi-Cell applications RC54
 
-Deploy a frontend, API and PostgreSQL database using one authorized
-project runner. Require only the two directed connections the application
-needs. Verify a real query through the frontend, blocked alternatives,
-reconnection and complete cleanup. The operator should be able to
-provision the runner once and leave each deployment to the agent.
+The [Python example](site/content/docs/agents/project-app.mdx) deployed
+a frontend, API and PostgreSQL database with one approved project
+runner. A changed row reached the frontend through two directed links.
+Four lost replies required no repeated actions. Withdrawal closed a
+live database session and cleanup released all three reservations.
+
+The [signed lab](VERIFICATION.md#multi-cell-applications-rc54) used
+isolated Ubuntu containers and simulated VM placement. The standard
+two-CPU worker is too small. The optional dedicated three-CPU profile
+still needs a three-VM run on a separate AMD64 KVM host.
 
 ### Cross-worker networking RC29
 

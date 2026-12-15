@@ -5,147 +5,182 @@ description: See the Cells your agents hold, their power state and remaining lea
 
 Open `/work` on **your own portal** and sign in with the account your operator linked to Cells. If you run the server, you can [install the portal](/docs/operators/identity#install-the-portal) after connecting your first agent.
 
-**My work** is your personal dashboard. It shows which Cells each of your agents holds, whether they are running, how long each lease has left and how many quota slots are in use.
+**My work** is your personal dashboard. It displays which Cells each of your linked agents holds, their power state, remaining lease time and active quota slots.
 
-The compute views are read-only. Your agent handles launches, stops and deletions. You can also review [one-shot tasks](#find-a-task) submitted on your behalf, even after an agent's grant expires.
-
-The screenshots below use fictional agents, Cells and tasks.
+In the standard portal, every compute view is read-only while your agent handles launches, stops and deletions. You can also inspect [one-shot tasks](#find-a-task) submitted on your behalf even after the submitting agent's grant expires. All screenshots below show fictional agents, Cells and tasks.
 
 ## Find a Cell
 
-**Overview** opens on a map of your compute agents. Each line connects an agent to a Cell assigned to it. The lines show ownership. They tell you nothing about which machines can communicate.
+**Overview** opens on a map of your compute agents where each line connects an agent to an assigned Cell. Those lines represent ownership only and indicate no network path between machines.
 
-<img src="/work-overview.png" width="1440" height="1171" alt="An example workspace with one running Cell, one stopped Cell and one without a power reading." />
+<ImageZoom src="/work-overview.png" width="1440" height="1171" alt="An example workspace with one running Cell, one stopped Cell and one without a power reading." />
 
-1. Choose an agent from **All agents** to focus on its machines. Switch to **List** for a compact view.
-2. Check **Running** or **Stopped** and the remaining lease on each Cell. A stopped Cell can still occupy a slot. Stopping it does not pause the lease.
-3. Select a Cell to see its generation, lease expiry and the time of the last reading. **Copy ID** identifies the Cell to your agent. After a restart, check the new generation before sending a command.
+<Steps>
+<Step>
+### Focus on one agent or switch to a compact list
 
-The workspace checks for updates every 15 seconds while open. The lease countdown uses the last server time. An amber countdown means less than ten minutes remain.
+Select an agent under **All agents** to narrow the view to its Cells, or switch to **List** for a denser layout.
+</Step>
 
-**Power unknown** means the assignment is still recorded but the workspace has no recent reading. Choose **Refresh**. If the state remains unknown, ask your agent to call `sandbox_status` with the Cell ID. A missing reading or an expired countdown does not confirm deletion.
+<Step>
+### Read power state and remaining lease
 
-If you already know part of a name or ID, open **Cells** and search by Cell name, ID or agent.
+Check whether each Cell is **Running** or **Stopped** alongside its remaining lease. Stopped Cells keep occupying quota slots while their leases count down. An amber countdown highlights less than ten minutes remaining.
+</Step>
+
+<Step>
+### Copy the Cell ID and confirm generation
+
+Select a Cell to view its boot `generation`, lease expiry and last reading time, then choose **Copy ID** to hand that ID to your agent. After a restart, check the updated generation before issuing new commands.
+</Step>
+</Steps>
+
+The dashboard polls every 15 seconds while open and computes countdowns from the last server timestamp. **Power unknown** means the controller still records the assignment while the portal lacks a fresh reading. Choose **Refresh**, and if the state stays unknown, ask your agent to call `sandbox_status` with the Cell ID. Neither a missing reading nor an expired countdown proves deletion.
+
+When you already know part of a name or ID, open **Cells** to search by Cell name, ID or agent.
 
 ## Check quota
 
-**Agents** shows how many slots each linked runner uses. A pending launch, an uncertain result or another reservation can use a slot without a matching Cell on the map. Check with the agent before requesting another machine.
+**Agents** shows how many quota slots each linked compute runner currently occupies. A pending launch, an uncertain operation or another hold can occupy a slot without appearing on the map, so check with your agent before requesting another Cell.
 
-An administrator must link a dedicated runner to your account for its assignments to appear. A missing link leaves task history available. If inventory cannot refresh, the workspace hides assignments until a successful read. You can still use **Tasks**.
+An administrator must link each dedicated compute runner to your account before its Cells appear here. Without a runner link, task history remains visible. When compute inventory fails to refresh, the workspace hides assignments until a fresh read succeeds while keeping **Tasks** usable.
 
 ## Check project connections
 
-For a linked runner with an open project connection, **Agents** also lists each current grant receipt with the project name and revision, its expiry and whether the opening request is confirmed. One figure gives the total of established TCP streams across every rule in that project. The workspace shows no rules, ports or endpoints.
+For a linked runner holding an open [project connection](/docs/agents/compute#connect-project-members), **Agents** lists every active grant receipt with the project name, revision, expiry and confirmation state, alongside a single total of established TCP streams across all rules in that project. Individual rules, ports and endpoints stay hidden in the portal.
 
-<img src="/work-agents.png" width="2400" height="1404" loading="lazy" alt="The sample api-builder agent holds two running Cells. Its store project has one established TCP stream." />
+<ImageZoom src="/work-agents.png" width="2400" height="1404" loading="lazy" alt="The sample api-builder agent holds two running Cells. Its store project has one established TCP stream." />
 
-- **0** means the project was observed idle at that reading. The grant can still allow new connections.
-- **Unknown stream count** means the workspace has no trustworthy count. The receipt may be unconfirmed, the reading unavailable or stale, the runner's project approval withdrawn, the project not yet sampled, or two workers may disagree. Never read it as zero.
+- **0** means zero established streams appeared at sample time while the grant can still permit new connections.
+- **Unknown stream count** means the portal lacks a verified count because the receipt is unconfirmed, the sample is missing or stale, approval was withdrawn, the project has not been sampled yet or two workers disagreed. Treat unknown counts separately from zero.
 
-Counts refresh about every 10 seconds while you are viewing **Agents**. If a refresh fails or the reading becomes more than 20 seconds old, the count disappears. Your Cell inventory refreshes separately. A receipt leaves the list once it is closed or expires. You cannot open, extend or withdraw a connection here. Ask the agent to [check each rule](/docs/agents/compute#check-open-project-streams) or to withdraw access.
+Counts refresh roughly every 10 seconds while **Agents** is open, clearing if a refresh fails or a reading ages past 20 seconds. Cell inventory refreshes on its own schedule, and expired or closed receipts leave the list automatically. Because **Agents** is read-only, ask your agent to [inspect per-rule stream counts](/docs/agents/compute#check-open-project-streams) or call `disconnect_project`.
 
 ## Can I see what a Cell is doing?
 
-In the standard portal, select a Cell to check power, generation and lease. For command output, ask the agent that runs the Cell.
+In the standard portal, select a Cell to read its power state, generation and remaining lease, and ask your agent directly for command output.
 
-In the [isolated activity test](https://github.com/bitop-cells/cells-web#verify-cell-activity), selecting a Cell also opens **Cell activity**.
-
-- **Operation log** shows up to 20 recent requests from the assigned agent. Each timestamp marks the request. A confirmed reply can still report a failed command. The log omits command text, file names and output.
-- **Resource use** shows CPU time accumulated since the current boot, memory in use and the number of operating system tasks for the Cell. A zero is a reading. When the worker is busy or the sample has expired, the panel hides the figures.
-
-The standard build keeps this panel disabled.
+<Callout type="info" title="Cell activity panel is off in standard builds">
+In the [isolated activity experiment](https://github.com/bitop-cells/cells-web#verify-cell-activity), selecting a Cell also displays **Cell activity** with an **Operation log** (up to 20 recent agent requests without command text, filenames or output, where confirmed replies can still reflect failed commands) and **Resource use** (accumulated CPU time since current boot, active memory and OS task count, hiding figures when the worker is busy or the sample expires). The standard portal keeps this panel disabled.
+</Callout>
 
 ## Can I stop or delete a Cell?
 
-In a standard installation, ask your agent to stop, restart or delete the Cell. Give it the Cell ID and generation from **My work**. Save any files you need first. Stopping keeps the disk and uses a quota slot while the lease runs. Restarting changes the generation and keeps the original expiry. Deletion removes the disk.
+In a standard installation, copy the Cell ID and generation from **My work** and ask your agent to stop, restart or delete the Cell after saving any files you need. Stopping preserves `/work` while holding quota until `expires_at`, restarting increments `generation` under the original expiry and deletion destroys the scratch disk.
 
-We also tested one-use approvals in an isolated installation. In that experiment, the agent chose one action for a specific Cell and generation. The linked member opened **Cell actions** and reviewed the effect before confirming. Only a stopped Cell could be deleted. The portal asked the member to type its exact name. The standard portal keeps these controls off.
-
-If confirmation fails, check the inventory and ask the agent to read the current status. The change may already have happened. A missing entry alone does not prove the disk was removed.
+<Callout type="info" title="Browser Cell actions are off in standard builds">
+In an isolated lab build, an agent could issue a one-use approval for one Cell and generation so the linked member could review and confirm **Cell actions** in the portal, requiring exact Cell name entry before deleting a stopped Cell. The standard portal keeps these controls off. Whenever any action confirmation fails, check inventory and ask your agent to verify live status because a missing entry alone cannot prove disk removal.
+</Callout>
 
 ## Can I open a shell or inspect files?
 
-In the standard build, **My work** shows the Cell's status. To inspect a result, copy the Cell ID and ask the agent for a specific file or the output of a command. For example, ask it to show the last 20 lines of `/work/build.log` and explain the first error.
+In the standard portal, **My work** shows live metadata only. Copy the Cell ID and ask your agent for a specific file or command output, such as the last 20 lines of `/work/build.log`.
 
-We tested two kinds of temporary access in an isolated Ubuntu Cell. These features are off in the standard build.
-
-- **Browse files** let the person linked to the agent read the first 32 KiB of a file under `/work`. It could not change files.
-- **Open terminal** also let that person run commands as root inside the Cell. After a lost reply, **Resume** reconnected to the same shell without repeating the last input.
-
-The agent approved one kind of access for 15 to 120 seconds. The first person to accept it had to be signed in as the linked member. Access stayed with that login and ended on sign-out, withdrawal or expiry. Ending access cannot undo changes a command already made.
+<Callout type="info" title="Temporary browser files and terminal are off in standard builds">
+In an isolated Ubuntu Cell experiment, an agent could grant 15 to 120 seconds of access to the signed-in linked member for either read-only **Browse files** (first 32 KiB under `/work`) or **Open terminal** (root shell with **Resume** after dropped replies without replaying prior input). Access bound to that single login ended on sign-out, withdrawal or expiry without undoing executed commands. Standard builds omit both controls.
+</Callout>
 
 ## Can I see the app my agent built?
 
-Today, ask your agent to [check the app inside its Cell](/docs/agents/apps) and report what it sees. An operator can also [preview a reviewed page locally](/docs/networking#preview-a-reviewed-app). Neither option publishes the app.
+Ask your agent to [verify the app inside its Cell](/docs/agents/apps) and report the result, or have an operator [preview a reviewed page locally](/docs/networking#preview-a-reviewed-app). Neither publishes the app externally.
 
-**App snapshots** is an isolated experiment. In the test workspace, the agent offered one short-lived image to the person linked to its runner. Selecting **View snapshot** in **Cells** loaded a fresh image of the running app. The page had no working links, forms or scripts. The agent could withdraw the offer before delivery.
-
-The standard build hides this control. As with any screenshot, someone who has already seen an image may have saved a copy.
+<Callout type="info" title="Member app snapshots are off in standard builds">
+In the isolated **App snapshots** experiment, an agent offered one short-lived static image of a running app to its linked member via **View snapshot** in **Cells**, with no active links, forms or scripts and optional withdrawal before delivery. Standard builds hide this control, and anyone who views an image can retain a local copy.
+</Callout>
 
 ## Find a task
 
-Choose **Tasks** for the full history. Each page loads up to 100 tasks, newest submissions first. The list sorts them into three groups.
+Open **Tasks** to browse full one-shot task history, up to 100 newest-first tasks per page, sorted into three groups.
 
-- **Needs attention** includes failed tasks and any uncertain result or cleanup. A passing task with unconfirmed cleanup appears here.
-- **In progress** shows queued and running work.
-- **Finished** includes successful and cancelled tasks that need no attention.
+- **Needs attention** collects failed tasks and any run with an `unconfirmed` outcome or cleanup, including a passing task whose cleanup remains unconfirmed.
+- **In progress** shows `queued` and `running` tasks.
+- **Finished** lists `succeeded` and `cancelled` tasks with verified or unneeded cleanup.
 
-Choose a group in the sidebar to show only that group. Search by project, agent, step, revision or task ID.
+Select any group in the sidebar to focus on it, or search by project, agent, step, revision or task ID.
 
 ## Filter by project
 
-Choose a name under **Projects** to show one project. On a phone, use the **Project** picker. A dot marks a project with a task that needs attention. Choose **All projects** to return to the full list.
+Pick a project name under **Projects** (or the **Project** picker on narrow screens) to view one project. A dot marks projects containing a task that needs attention, and **All projects** returns to the combined list.
 
-With a project selected, each row leads with its submission time to the second. This keeps repeated runs of one revision apart.
+With a project filtered, each row opens with its exact submission timestamp to the second so repeated runs of one commit stay distinguishable.
 
-- By default, counts beside each group and project cover the current page.
-- Your project, group and search stay selected while you move between **Older tasks** and **Newer tasks**.
-- A project with no tasks on the current page can still have tasks on another page.
-- **Clear filters** resets all three. Reloading the page also resets them.
+- Group and project counts reflect the currently loaded page.
+- Active project, group and search filters carry across **Older tasks** and **Newer tasks**.
+- A project absent from the current page can still have runs on older pages.
+- **Clear filters** or reloading the page resets all three filters.
 
-The duration on a finished row counts from submission, so it includes time in the queue.
+Finished row durations measure from submission time, including queue wait time. Select any row to open details, and use **Copy task link** to save a direct URL that still enforces account view permissions.
 
-Select a task to open its details. **Copy task link** saves a direct link to this record. Anyone opening it still needs permission to view the task.
-
-<img src="/work-list.png" width="2400" height="1688" loading="lazy" alt="My work groups five tasks by status, with project filters and a failed link check needing attention." />
+<ImageZoom src="/work-list.png" width="2400" height="1688" loading="lazy" alt="My work groups five tasks by status, with project filters and a failed link check needing attention." />
 
 ## Search across pages
 
-If you have several pages of tasks, choose **Search history** to look for an older run. For example, enter a short Git revision and select **Needs attention** to find failed or uncertain runs for that change.
+When history spans multiple pages, choose **Search history** to scan older runs, such as filtering by a short Git revision alongside **Needs attention**.
 
-1. The search starts with your newest five pages, up to 500 tasks. Your search, project and group filters carry over.
-2. Choose **Load older tasks** to include up to five more pages at a time. Counts and matches cover the summaries loaded so far. An empty result can change as you load more.
-3. Open a matching task to read its details. Searching only loads summaries. It does not extend the seven-day report window.
+1. Search loads your newest five pages (up to 500 task summaries) while keeping your active search, project and group filters.
+2. Choose **Load older tasks** to add up to five more pages per click, up to 20 pages or 2,000 tasks total. Counts reflect loaded summaries only, so an empty match can fill in as more pages load.
+3. Open any matching row to inspect its details. Searching reads summaries only and leaves the seven-day report window unchanged.
 
-The list is a snapshot. **Refresh history** starts again with the newest five pages. **Back to page** restores your original page and filters and resumes automatic updates.
-
-You can search up to 20 pages or 2,000 tasks at once. To reach earlier runs, return to the regular list and use **Older tasks**, or open a saved task link.
+This snapshot stays fixed until you choose **Refresh history** (reloading the newest five pages) or **Back to page** (returning to live pagination and automatic updates). To reach runs beyond 2,000 tasks, paginate with **Older tasks** or open a saved task link.
 
 ## Follow a running script
 
-Open a running task to see **Latest output** when the executor supplies it. The open detail checks for updates every five seconds. The excerpt shows up to the last 1,024 characters. Scroll up to read without following new output, or scroll back to the bottom to follow along.
+Open an active task to watch **Latest output** when the executor publishes `live_log`. The detail view refreshes every five seconds and displays up to the trailing 1,024 characters. Scrolling upward pauses auto-follow until you scroll back to the bottom.
 
-The excerpt can lag behind execution. A quiet script may show no text. When the task ends, use its report to check the result. Only run scripts that keep credentials out of logs and files.
+Live output can lag execution and stays empty for silent scripts. Rely on the final task report once finished, and keep secrets out of script logs and artifacts.
 
 ## Check a stop request
 
-Ask the agent that submitted the task to [cancel it](/docs/agents/mcp#cancel-work). **Stop requested** means the request is pending. A short task can finish before the executor sees it.
+Ask the submitting agent to [cancel the task](/docs/agents/mcp#cancel-work). **Stop requested** indicates a pending cooperative stop while a quick task can still finish first.
 
-Look for **Cancelled** and check the environment. **Cell released** confirms deletion. **No cleanup needed** means execution stopped before launch. If cleanup is unconfirmed, contact the operator before retrying.
+Once terminal, look for **Cancelled** alongside **Cell released** (verified deletion) or **No cleanup needed** (stopped before launch). Escalate to your operator before retrying whenever cleanup reads unconfirmed.
 
 ## Read a report
 
-1. Check the revision and timeline. Progress updates can be delayed or absent.
-2. Expand a step to see its exit code and the end of its log. Use **Copy log** to keep that excerpt.
-3. Check each artifact's name, size and SHA-256 digest. **Save text** is available for inline text results. Larger files and binary content stay on the executor.
-4. Check [cleanup](/docs/tasks/lifecycle#cleanup) separately. A passing check can still need an operator's attention.
+<Steps>
+<Step>
+### Check revision and timeline
 
-Keep any text you need before the seven-day report window ends. The task record remains after the report expires.
+Confirm the Git revision and event timeline, keeping in mind that intermediate progress events can lag or be omitted.
+</Step>
 
-A [one-use service response](/docs/networking) goes to the requesting agent and does not appear here. Declared result files are the durable record of a run.
+<Step>
+### Inspect step exit codes and logs
 
-<img src="/work-detail.png" width="2400" height="1988" loading="lazy" alt="Example API task showing a timeline, two passing steps and a text report for 24 endpoints." />
+Expand each step to review its exit code and trailing log excerpt, using **Copy log** when you want to keep that excerpt.
+</Step>
+
+<Step>
+### Verify declared artifacts
+
+Check each artifact's filename, byte size and SHA-256 digest. **Save text** downloads inline UTF-8 results up to 4,096 bytes, while larger and binary files stay on the executor.
+</Step>
+
+<Step>
+### Confirm cleanup separately
+
+Verify [cleanup status](/docs/tasks/lifecycle#cleanup) independently of script exit codes because a passing check with unconfirmed cleanup still requires operator reconciliation.
+</Step>
+</Steps>
+
+Save any text report you need within seven days of completion. After seven days the report content clears while the task record, state and timeline remain visible. Any [one-use task service response](/docs/networking#let-an-agent-read-a-task-service) goes solely to the requesting agent and never appears here.
+
+<ImageZoom src="/work-detail.png" width="2400" height="1988" loading="lazy" alt="Example API task showing a timeline, two passing steps and a text report for 24 endpoints." />
 
 ## When information looks stale
 
-If a refresh fails, the page can show the last known status. Choose **Refresh** when the service is reachable. Reopen your saved link after signing in if the session expires. If the record remains unavailable, check the account and task ID with your operator. See [troubleshooting](/docs/tasks/recovery) for an uncertain result.
+When a refresh fails, **My work** may display the last cached state. Choose **Refresh** once the portal is reachable, or sign in again and reopen a saved task link if your browser session expired. Confirm the account and task ID with your operator if a record stays missing, and follow [task troubleshooting](/docs/tasks/recovery) for uncertain outcomes.
+
+## Where to go next
+
+<Cards>
+  <Card title="Work in a Cell" href="/docs/agents/compute">
+    Manage running Cells, reconnect by Cell ID and confirm verified deletion.
+  </Card>
+  <Card title="Task lifecycle" href="/docs/tasks/lifecycle">
+    Read the full state and cleanup matrix for one-shot tasks.
+  </Card>
+  <Card title="Task troubleshooting" href="/docs/tasks/recovery">
+    Resolve queued, failed or unconfirmed runs safely.
+  </Card>
+</Cards>

@@ -9,6 +9,8 @@ To add a machine, follow [Register a worker](/docs/operators/hosts). You can che
 
 ## Check capacity before placing work
 
+Use the [operator CLI](/docs/reference/cli) for fleet work and the [private API guide](/docs/reference/api) to check a runner's identity and scope.
+
 Open **Overview** and check **Needs attention**, **Host availability** and **Capacity by pool**. For the same investigation from the CLI, run these read-only commands.
 
 ```sh
@@ -28,9 +30,25 @@ Compare state, generation and expiry with the agent's `sandbox_status` result. S
 
 ## Reconcile an uncertain operation
 
-1. Preserve the runner journal, original launch request ID, Cell ID if known, and time of the request. Ask the agent to filter `list_cells` by the original `request_id`. Keep the original runner identity.
-2. Find the matching operation in **Activity**. Use its controller operation ID for the lookup below. The launcher derives a separate key from the agent's request ID.
-3. Compare the recorded operation with the current host inventory. A missing assignment alone cannot prove a launch failed. A successful command dispatch can still have a nonzero guest exit code.
+<Steps>
+<Step>
+### Keep the original identifiers
+
+Preserve the runner journal, original launch request ID, Cell ID if known, and time of the request. Ask the agent to filter `list_cells` by the original `request_id`. Keep the original runner identity.
+</Step>
+
+<Step>
+### Find the controller operation
+
+Find the matching operation in **Activity**. Use its controller operation ID for the lookup below. The launcher derives a separate key from the agent's request ID.
+</Step>
+
+<Step>
+### Compare the record with the worker
+
+Compare the recorded operation with the current host inventory. A missing assignment alone cannot prove a launch failed. A successful command dispatch can still have a nonzero guest exit code.
+</Step>
+</Steps>
 
 ```sh
 cells-ctl --json operation "$OPERATION_ID"
@@ -94,19 +112,61 @@ If assignments load but **Project connections unavailable** persists, check that
 
 Choose one worker and set `HOST_ALIAS` to its enrolled alias. Record its initial admission state. Coordinate with the people using its Cells before maintenance.
 
-1. For an accepting worker, choose **Drain** or run `cells-ctl host drain "$HOST_ALIAS"`. Confirm the state change in **Hosts**. Drain prevents new placements and starts. Existing workloads continue.
-2. Wait for owners to finish or arrange a planned shutdown. Check for stopped disks, active operations and unconfirmed cleanup before changing the worker. Never treat an unreachable host as empty.
-3. Verify the replacement bundle and guest image against the approved release. Check the worker link, inventory, available storage and policy expiry after maintenance.
-4. If you drained the worker for this change and the checks pass, choose **Resume** or run `cells-ctl host resume "$HOST_ALIAS"`. Confirm it accepts placements. Leave a previously drained worker drained.
+<Steps>
+<Step>
+### Drain the host
+
+For an accepting worker, choose **Drain** or run `cells-ctl host drain "$HOST_ALIAS"`. Confirm the state change in **Hosts**. Drain prevents new placements and starts. Existing workloads continue.
+</Step>
+
+<Step>
+### Account for running Cells
+
+Wait for owners to finish or arrange a planned shutdown. Check for stopped disks, active operations and unconfirmed cleanup before changing the worker. Never treat an unreachable host as empty.
+</Step>
+
+<Step>
+### Verify the replacement
+
+Verify the replacement bundle and guest image against the approved release. Check the worker link, inventory, available storage and policy expiry after maintenance.
+</Step>
+
+<Step>
+### Restore the previous admission state
+
+If you drained the worker for this change and the checks pass, choose **Resume** or run `cells-ctl host resume "$HOST_ALIAS"`. Confirm it accepts placements. Leave a previously drained worker drained.
+</Step>
+</Steps>
 
 ## Plan a runner quota change
 
 For a standard installation, set the quota in the controller's [account configuration](/docs/operators/installation). Each dedicated runner can reserve between one and eight Cells. Check the runner's usage before changing that limit.
 
-1. Ask the agent to list its Cells. In [My work](/docs/my-work), select the linked runner and compare its usage and effective quota with its configured maximum and the controller's operation history. The workspace does not show whether new launches are paused.
-2. Count stopped Cells and launches with an uncertain result. A runner can have more reservations than visible machines. A missing machine in a list alone cannot prove a failed deletion.
-3. Save needed files and release any surplus Cells. Verify that the worker removed both the unit and scratch disk. Reducing a quota leaves existing Cells in place.
-4. After applying the change, check the effective limit and ask the agent to run `preview_cell` before the next launch. A preview does not reserve a slot.
+<Steps>
+<Step>
+### Check the current assignments
+
+Ask the agent to list its Cells. In [My work](/docs/my-work), select the linked runner and compare its usage and effective quota with its configured maximum and the controller's operation history. The workspace does not show whether new launches are paused.
+</Step>
+
+<Step>
+### Include unresolved reservations
+
+Count stopped Cells and launches with an uncertain result. A runner can have more reservations than visible machines. A missing machine in a list alone cannot prove a failed deletion.
+</Step>
+
+<Step>
+### Free any surplus slots
+
+Save needed files and release any surplus Cells. Verify that the worker removed both the unit and scratch disk. Reducing a quota leaves existing Cells in place.
+</Step>
+
+<Step>
+### Verify the new limit
+
+After applying the change, check the effective limit and ask the agent to run `preview_cell` before the next launch. A preview does not reserve a slot.
+</Step>
+</Steps>
 
 ### Try the administration panel in a disposable installation
 
@@ -264,6 +324,8 @@ Removing a network approval blocks new use after the controller reloads its rost
 A [two-worker grant](/docs/operators/deployment#enable-two-worker-project-connections) closes only when both workers confirm. If one confirmation is missing, request the withdrawal again with a fresh request ID or wait for the expiry and the five-second margin. Stopping either member or disabling the profile on either worker cuts the traffic at once. The controller relays this traffic and can read it. Limit controller access accordingly. See [deployment rollback](/docs/operators/deployment#roll-back-a-release) and [browser access revocation](/docs/operators/identity#sign-out-and-revoke-access).
 
 ## Rehearse recovery
+
+Follow the [backup and restore drill](/docs/operators/backup) for a PostgreSQL 18 example. For an incident on a running installation, [check the controller, link and worker](/docs/operators/troubleshooting) before considering a restore.
 
 Back up the controller ledger and protect executor and launcher journals separately. Restore a backup into an isolated database with no worker links. Compare known operation IDs, ownership, assignments, project membership and cleanup records with the backup checkpoint. A ledger restore cannot recover a deleted guest disk.
 

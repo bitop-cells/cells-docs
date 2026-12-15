@@ -1,0 +1,121 @@
+---
+title: Operator CLI
+description: Use cells-ctl to inspect a worker, launch an isolated test VM, recover a request by ID and verify cleanup.
+---
+
+Use `cells-ctl` on an enrolled operator workstation. It can act across the fleet. Keep the operator credentials away from coding agents. For an agent that should see only its own machines, use the [compute launcher](/docs/agents/compute).
+
+## Confirm which controller you will reach
+
+Start with the [operator profile](/docs/operators/hosts#verify-the-host). Run the following in Bash with `jq` and Python 3 installed. Stop if the checks fail. The `enabled` marker selects controller mode. Without it the CLI can use a different configuration, including a legacy SSH fleet.
+
+```bash
+set -euo pipefail
+link="$HOME/.config/bitop-cells/link"
+test -f "$link/enabled"
+test -f "$link/v2"
+cat "$link/endpoint"
+cells-ctl --json hosts
+cells-ctl --json overview
+```
+
+Check the endpoint first. With controller mode enabled, a failed link stays failed. `--host` selects an enrolled alias. Check that the intended alias is accepting work, its site matches and its available resources cover your request. Treat `"cells": null` as an incomplete inventory.
+
+## Launch one short test
+
+Use an empty test worker and a trusted guest. This example uses the private AMD64 site from the [installation guide](/docs/operators/installation). Replace `worker-east` with its registered alias. Run the blocks in the same shell. Keep the receipt directory until cleanup is confirmed.
+
+<Steps>
+<Step>
+
+### Save the request before sending it
+
+```bash
+umask 077
+receipts="$(mktemp -d "$HOME/cells-test.XXXXXXXX")"
+printf 'Keep the receipts in %s\n' "$receipts"
+python3 -c 'import secrets; print(secrets.token_hex(16))' > "$receipts/run.key"
+key="$(cat "$receipts/run.key")"
+name="test-${key:0:12}"
+```
+
+</Step>
+<Step>
+
+### Start an offline Ubuntu Cell
+
+```bash
+cells-ctl --json --host worker-east request "$key" run "$name" \
+  --image ubuntu:24.04 --class nano --ttl 300 --arch amd64 \
+  --trust private --network none > "$receipts/run.json"
+jq '{id, name, host, generation, state, network, expires_at}' "$receipts/run.json"
+```
+
+If the command fails or the reply is incomplete, [look up the original request](#recover-a-lost-response). A second key creates a separate operation.
+
+</Step>
+<Step>
+
+### Match the running allocation
+
+```bash
+id="$(jq -er --arg name "$name" '
+  select(.name == $name and .state == "running" and
+         .network == "none" and .generation == 1)
+  | .id | select(test("^c-[0-9a-f]{32}$"))
+' "$receipts/run.json")"
+cells-ctl --json operation "$key"
+cells-ctl --json status "$id"
+```
+
+Compare the host, ID, generation and original expiry. The first successful boot is generation 1. A stop retains the disk and lease. A later start advances the generation. Recheck the reference before changing anything.
+
+</Step>
+<Step>
+
+### Remove the test Cell
+
+Use the reference from this launch only. Back up any files you need first. Deletion is permanent.
+
+```bash
+python3 -c 'import secrets; print(secrets.token_hex(16))' > "$receipts/delete.key"
+deletion="$(cat "$receipts/delete.key")"
+cells-ctl --json request "$deletion" delete "$id@1" > "$receipts/delete.json"
+jq -e --arg id "$id" \
+  '.id == $id and .disk_removed == true and .unit_removed == true' \
+  "$receipts/delete.json"
+cells-ctl --json operation "$deletion"
+cells-ctl --json list
+```
+
+Expect `true` from `jq`, a successful operation and the test ID absent from inventory. A stale generation indicates the target changed. Stop and investigate before requesting any further action.
+
+</Step>
+</Steps>
+
+## Recover a lost response
+
+Set `receipts` to the saved path if you reopened the terminal. Use `delete.key` for a lost deletion reply.
+
+```bash
+cells-ctl --json operation "$(cat "$receipts/run.key")"
+cells-ctl --json list
+cells-ctl --json events 0
+```
+
+Look for the operation, actor, target and resulting state. An unknown key, a dispatched operation, an unconfirmed result or an incomplete inventory needs [operator reconciliation](/docs/operators/management#reconcile-an-uncertain-operation). Do not repeat the action with either key. The activity log cannot reconstruct lost command output.
+
+## Common tasks
+
+| Goal | Command | What to check |
+| --- | --- | --- |
+| Inspect a worker | `cells-ctl --json host inspect ALIAS` | Available capacity and whether new work is accepted |
+| Check a guest | `cells-ctl --json status ID` | State, current generation and lease |
+| Read usage | `cells-ctl --json stats ID` | Latest reading from the worker |
+| Open a trusted shell | `cells-ctl terminal ID` | Use Ctrl-] to disconnect. The Cell keeps its lease. |
+| Upload a new file | `cells-ctl upload ID ./input.json input.json` | A plain filename under `/work` |
+| Save a result | `cells-ctl download ID report.txt ./report.txt` | Choose a new destination and verify the digest. |
+| Save a local artifact | `cells-ctl export ID report.txt` | A retained copy on the operator machine |
+| Plan maintenance | [Drain, verify and resume](/docs/operators/management#maintain-a-worker) | Check existing work before touching the host. |
+
+Use `cells-ctl --help` for other modes. The CLI, the [private HTTPS API](/docs/reference/api) and the launcher use different credentials and request formats.

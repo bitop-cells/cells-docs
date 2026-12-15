@@ -46,3 +46,38 @@ for (const [path, html] of pages) {
 assert.deepEqual(linked, new Set(pages.keys()), 'Unlinked page');
 for (const entry of results) checkLink('/', entry.url);
 console.log('PASS', pages.size, 'pages, local links, headings, assets, JSON examples, sitemap and', results.length, 'search entries');
+
+// Every published guide is usable without running the UI. Text exports must
+// preserve examples verbatim and must never include component source or private files.
+const guideIndex = read('out/llms.txt');
+const manual = read('out/llms-full.txt');
+assert.equal(read('out/llm.txt'), guideIndex);
+assert.equal(read('out/llm-full.txt'), manual);
+assert(guideIndex.startsWith('# Bitop Cells\n\n> '));
+assert(guideIndex.includes(site.origin + '/llms-full.txt'));
+const expected = new Set([...pages.keys()].filter(p => p !== '/')
+  .map(p => '/markdown/' + (p === '/docs' ? 'index' : p.slice('/docs/'.length)) + '.md'));
+const files = [...guideIndex.matchAll(/^- \[[^\]]+\]\((https?:\/\/[^)]+\.md)\)/gm)].map(([, href]) => {
+  const url = new URL(href);
+  assert.equal(url.origin, site.origin);
+  return url.pathname;
+});
+assert.equal(files.length, expected.size, 'Duplicate or missing guide in llms.txt');
+assert.deepEqual(new Set(files), expected, 'The text index must cover exactly the public guides');
+const code = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm;
+const book = files.map(file => {
+  const markdown = read('out' + file);
+  const src = read('content/docs/' + file.slice('/markdown/'.length) + 'x');
+  const route = file === '/markdown/index.md' ? '/docs' : '/docs/' + file.slice('/markdown/'.length, -3);
+  assert(markdown.startsWith('# ') && markdown.includes('[Web guide](' + site.origin + route + ')'), file);
+  assert.deepEqual(markdown.match(code), src.match(code), 'Changed code example in ' + file);
+  const prose = markdown.replace(code, '');
+  assert(!/[\0\uFFFD]|<\/?[A-Za-z]|(?:localhost|127\.0\.0\.1)\/Users\/|\[object Object\]/.test(prose.replace(/`[^`\n]*`/g, '')), 'Unrendered markup in ' + file);
+  for (const [, href] of prose.matchAll(/\]\(([^)\s]+)\)/g)) {
+    assert(href.startsWith('https://'), 'Relative link ' + href + ' in ' + file);
+    checkLink(route, href);
+  }
+  return markdown;
+});
+assert.equal(manual, book.join('\n---\n\n'), 'Full manual differs from individual pages');
+console.log('PASS Markdown indexes, full manual and', files.length, 'individual guides with original code');

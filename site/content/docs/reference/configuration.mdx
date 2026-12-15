@@ -1,0 +1,73 @@
+---
+title: Configuration by role
+description: Match ports, files, build features and account roles to the process you are setting up.
+---
+
+Use this as a checklist alongside the [installation](/docs/operators/installation), [worker](/docs/operators/hosts) and [portal](/docs/operators/identity) guides. Each process gets its own configuration. A variable set to an empty string can still select a launcher mode. Leave settings for other roles unset.
+
+## Which address goes where?
+
+These example endpoints match the installation walkthrough. Replace `192.0.2.10` with the private IPv4 address of your controller. Keep the three listeners separate.
+
+| Connection | Server setting | Client setting |
+| --- | --- | --- |
+| Operator to controller | `CELLS_LISTEN=192.0.2.10:7443` | Enrolled CLI profile's `endpoint` file |
+| Worker to controller | `CELLS_GATEWAY=192.0.2.10:7445` | Worker link address set during activation |
+| Launcher or portal to controller | `CELLS_API=192.0.2.10:7446` | `CELLS_API_ADDRESS=192.0.2.10:7446` |
+| Controller to database | Private PostgreSQL listener | `CELLS_PG_HOST=db.example.org` with a matching certificate |
+| HTTPS gateway to portal | Portal `listen` in `portal.json` | `127.0.0.1:7850` in the same-host example |
+
+The worker initiates its connection. A guest has no reason to reach any of these listeners. Publishing the portal does not require exposing the controller or the worker gateway.
+
+## Controller
+
+Use the `pg` build and one active writer. The supplied systemd unit sets the paths below and reads `/etc/bitop-cells/controller.env` for the bind addresses and database host.
+
+| Variable | Value in the example | Check |
+| --- | --- | --- |
+| `CREDENTIALS_DIRECTORY` | `/etc/bitop-cells/identity` | Only the issued controller bundle belongs here. |
+| `CELLS_PG_DIR` | `/etc/bitop-cells/database` | Check the database `ca.crt` and `password` files and their permissions. |
+| `CELLS_SITES` | `/etc/bitop-cells/sites.json` | Every intended host has the enrolled alias, region, zone, pool, architecture and trust level. |
+| `STATE_DIRECTORY` | `/var/lib/bitop-cells-controller` | systemd creates it for the service account. Preserve it through upgrades. |
+| `CELLS_TASK_GRANTS` | Unset for interactive compute | Enable only for [approved task plans](/docs/operators/deployment#approve-one-plan). |
+
+## Operator and runner
+
+<Tabs items={['Operator CLI', 'Agent launcher', 'Task executor']}>
+<Tab value="Operator CLI">
+The [operator profile](/docs/operators/hosts#verify-the-host) lives under `$HOME/.config/bitop-cells/link`. Copy the operator bundle there. Set `endpoint`, `enabled` and `v2` as shown in that guide. The `enabled` marker selects the controller. The `v2` marker enables keyed operations and controller placement previews.
+
+Check `cells-ctl --json hosts` and confirm the expected worker identity before [issuing a command](/docs/reference/cli).
+</Tab>
+
+<Tab value="Agent launcher">
+Build `cells-mcp` with `sandbox` and run it as an MCP stdio server with no arguments. Set all four values in the trusted launcher environment.
+
+| Variable | Purpose |
+| --- | --- |
+| `CELLS_API_ADDRESS` | Private API address, including port |
+| `CELLS_RUNNER_PRINCIPAL` | Exact service runner principal, such as `dev-agent` |
+| `CELLS_RUNNER_DIR` | Absolute private directory holding that runner's credential bundle |
+| `CELLS_COMPUTE_DIR` | Separate, persistent, owner-only `0700` journal directory |
+
+See a [complete client configuration](/docs/operators/hosts#connect-your-agent). The standard compute launcher offers `list_cells`. If your client only discovers task tools, check which executable and environment the client actually started.
+</Tab>
+
+<Tab value="Task executor">
+Build with `workspace`. The operator runs `cells-mcp task-worker` under a dedicated service identity. Keep the approved bundle read-only and the work directory private and persistent. Run `cells-mcp task-ready` with the same settings to check readiness. Follow the [executor setup](/docs/operators/deployment#start-the-executor) and use a [separate submitter](/docs/agents/mcp).
+</Tab>
+</Tabs>
+
+## Choosing a feature
+
+| Goal | What you need |
+| --- | --- |
+| Run commands and move files | A dedicated compute runner with available quota, the `sandbox` launcher and a compatible worker |
+| Keep a service running between chats | [Managed processes](/docs/agents/apps) on a running Cell with time left on its lease |
+| Link two private services | [Project networking](/docs/networking), approved runner, compatible workers, project-mode launches and a directed rule |
+| View personal activity | [Portal mapping](/docs/operators/identity#map-a-member) for the member and explicit ownership on the runner |
+| Run the same reviewed check repeatedly | [Approved tasks](/docs/quickstart) with a fresh task ID for each submission |
+
+<Callout type="info" title="Lab features">
+A guide marked as a disposable experiment describes an additional build and policy for an isolated installation. The standard commands above leave those features disabled. Check the launcher's tool list and the controller's current authorization before depending on an optional capability.
+</Callout>

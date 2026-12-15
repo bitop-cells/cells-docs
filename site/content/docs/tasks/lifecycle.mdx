@@ -5,36 +5,76 @@ description: Track a one-shot task from the queue through execution and cleanup.
 
 This page describes [one-shot approved tasks](/docs/quickstart). For a Cell your agent launched itself, see [stop, start and generations](/docs/agents/compute#stop-start-and-generations) and [delete when finished](/docs/agents/compute#delete-when-finished).
 
-A task ID follows the work across chat sessions. A Cell ID identifies the temporary machine used for one run. Your agent saves the task ID before it submits anything, so you can look up work even if the controller's reply never reaches the chat.
+A task ID follows the work across chat sessions, while a Cell ID identifies the temporary machine used for one run. Your agent saves the task ID before submitting so you can look up the run even when the controller reply never reaches the chat.
 
 ## Queue and claim
 
-The controller checks the agent's grant, the plan digest and the requested resources. It stores accepted work as `queued`. Only the submitting agent can cancel queued work. A task still in the queue when its grant expires becomes `cancelled`.
+The controller checks the agent's grant, the plan digest and the requested resources before storing accepted work as `queued` with cleanup `pending`. Only the submitting agent can cancel queued work. A task still in the queue when its grant expires becomes `cancelled` with cleanup `not_needed`.
 
 The controller places each task on a private AMD64 host. The agent cannot choose a host or architecture. See [placement](/docs/reference/limits#placement).
 
-An executor claims one task at a time. The state changes to `running` before a Cell starts. The executor records the launch and delete request IDs locally and waits for the controller to acknowledge them before launch. A missing acknowledgement prevents launch.
+An executor claims one task at a time and moves the state to `running` before a Cell starts. The executor records the launch and delete request IDs locally and waits for the controller to acknowledge that journal before launching. A missing acknowledgement blocks launch.
 
 ## Steps and results
 
 The executor unpacks the source and runs the approved scripts in order. A nonzero or unknown exit code stops the remaining scripts. The executor still tries to collect the declared files after a script fails.
 
-A [service plan](/docs/networking) lets the submitting agent read the task's private service once after a running task announces a step. Check the task state and cleanup separately from that request. A stop request revokes it.
+A [service plan](/docs/networking) lets the submitting agent read the task's private service once after a running task announces a step. Check the task state and cleanup separately from that request. A stop request revokes an unused service fetch.
 
-- **Cancelled** means the controller blocked launch or verified that the executor stopped work and deleted the Cell. A [stop request](/docs/agents/mcp#cancel-work) can arrive too late. Check the final state before acting.
+- **Queued** means the controller accepted the request and the executor has not claimed it yet.
+- **Running** means an executor holds the claim. `cancel_requested` becomes `true` when the submitting agent requests a cooperative stop.
+- **Cancelled** means the controller blocked launch before a journal commit or verified that the executor stopped work and deleted the Cell. A [stop request](/docs/agents/mcp#cancel-work) can arrive after completion, so check the final state before acting.
 - **Succeeded** means every expected step exited with zero and all declared results were collected.
-- **Failed** can mean a script exited with a nonzero code or an artifact could not be collected. Check the missing file reasons even if the steps passed.
-- **Unconfirmed** means the controller lacks a conclusive result. For example, the executor may have lost contact before it could deliver a report. A late matching report from the original executor can resolve a timed-out claim.
+- **Failed** means a script exited with a nonzero code or an artifact could not be collected. Inspect the missing file reasons even when every step passed.
+- **Unconfirmed** means the controller lacks a conclusive result, such as an executor losing contact before reporting or a cancelled report without deletion proof. A late matching report from the original executor can resolve a timed-out claim.
 
 ## Cleanup
 
-Execution and cleanup answer different questions. If a test exits with code 1 and the executor proves deletion, the task is `failed` with `verified` cleanup.
+Execution and cleanup answer separate questions. When a test exits with code `1` and the executor proves deletion against the operation ledger, the task is `failed` with `verified` cleanup.
 
-- `pending` means the cleanup decision is outstanding.
-- `verified` means the controller checked the deletion evidence against the runner's operation record.
-- `not_needed` applies when no Cell needs deleting, such as cancellation in the queue.
-- `unconfirmed` means deletion has not been established. Follow the [recovery steps](/docs/tasks/recovery) before retrying.
+- `pending` means the cleanup decision is still open while the task is queued or running.
+- `verified` means the controller matched deletion evidence against the runner's operation record for that exact Cell ID.
+- `not_needed` applies when no Cell could be launched, such as queue expiry or cancellation before journal commit.
+- `unconfirmed` means deletion has not been proven. Follow the [recovery steps](/docs/tasks/recovery) before retrying.
+
+<Callout type="warn" title="Passing scripts still require verified cleanup">
+A task in state `succeeded` with cleanup `unconfirmed` still holds its allocation and blocks that executor from claiming the next task. In [My work](/docs/my-work#find-a-task), it appears under **Needs attention** until an operator reconciles it.
+</Callout>
+
+## Task state and cleanup matrix
+
+Use this table to read the combined `state` and `cleanup` fields returned by `cell_task_status`.
+
+| `state` | `cleanup` | What happened | Safe next action |
+| --- | --- | --- | --- |
+| `queued` | `pending` | Accepted and waiting for an online executor to claim. No Cell exists yet. | Wait for execution or call `cancel_cell_task` with the saved `task_id`. |
+| `running` | `pending` | Claimed by an executor. Scripts may be setting up, running or collecting outputs. | Poll `cell_task_status`, or request a cooperative stop with `allow_running: true`. |
+| `succeeded` | `verified` | Every script exited `0`, all declared artifacts were collected and deletion matched the ledger. | Read the report and artifacts. Safe to submit a new task with a fresh `task_id`. |
+| `succeeded` | `unconfirmed` | Scripts passed and artifacts were collected, yet deletion was never proven in the ledger. | Pause new submissions and ask an operator to reconcile the allocation. |
+| `failed` | `verified` | A script exited nonzero or an artifact failed collection, and deletion matched the ledger. | Inspect exit codes, logs and `missing` entries, then submit a new run once fixed. |
+| `failed` | `unconfirmed` | The run failed and Cell deletion was never proven in the ledger. | Pause new submissions and ask an operator to reconcile before retrying. |
+| `cancelled` | `not_needed` | Cancelled in the queue, expired before claim or stopped before committing a launch journal. No Cell started. | Safe to submit a new task with a fresh `task_id`. |
+| `cancelled` | `verified` | Cooperative stop completed after launch and deletion matched the ledger. | Safe to submit a new task with a fresh `task_id`. |
+| `unconfirmed` | `not_needed` | The claimed task ended without a report before any launch journal was committed. No Cell launched. | Check executor health with your operator before submitting another run. |
+| `unconfirmed` | `unconfirmed` | The claim timed out (lease plus 180 seconds), lost executor contact after journal commit or returned a cancelled report without deletion proof. | Pause additional runs and ask an operator to reconcile the executor journal and ledger. |
 
 ## History
 
-Task details contain the most recent 32 events in chronological order. The controller hides report contents seven days after completion. The task ID, state, timestamps and timeline remain available to the owner. The executor's local files have a separate retention policy.
+Task details contain the most recent 32 events in chronological order. The controller hides report contents seven days after completion, while the task ID, state, timestamps and timeline remain available to the owner. The executor's local files follow a separate retention policy.
+
+## Where to go next
+
+<Cards>
+  <Card title="Task troubleshooting" href="/docs/tasks/recovery">
+    Follow recovery steps for queued, failed or unconfirmed tasks.
+  </Card>
+  <Card title="Task submitter tools" href="/docs/agents/mcp">
+    Inspect status options, wait bounds and cooperative cancellation.
+  </Card>
+  <Card title="My work" href="/docs/my-work#find-a-task">
+    Review grouped task history, live logs and retained reports in the portal.
+  </Card>
+  <Card title="Usage and limits" href="/docs/reference/limits#queue-and-history">
+    Check queue caps, step time budgets and report retention windows.
+  </Card>
+</Cards>

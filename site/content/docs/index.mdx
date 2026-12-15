@@ -7,19 +7,39 @@ You host Bitop Cells on your own Linux servers. Each **Cell** is a Firecracker m
 
 Close the chat while your application runs. In a new chat, ask the same agent to find the Cell by ID and pick up where you left off. Download the files you want to keep before deleting the Cell or reaching the end of its lease.
 
+See [how Cells work](/docs/how-it-works) for the roles of the launcher, controller and worker, and what happens to your files when a session ends.
+
 ## Start here
 
-1. [Install Bitop Cells](/docs/operators/installation) on your private network. Build from the public source, create your own keys and start one controller.
-2. [Register a worker](/docs/operators/hosts) with KVM. Confirm its capacity and connect your agent through a dedicated runner.
-3. [Launch your first Cell](/docs/first-cell). If someone already set up the runner, start here. You need one free slot and a ten-minute lease.
+Follow these three stages to go from bare servers to your first agent-managed VM. If an operator has already connected your agent to a compute runner, skip straight to step 3.
 
-You can use the agent tools without a web browser. For a personal dashboard, add the [optional portal](/docs/operators/identity#install-the-portal) to your installation.
+<Steps>
+<Step>
+### Install Bitop Cells
 
-Writing a local program? The [Python and TypeScript SDKs](/docs/agents/sdk) walk you through launching a Cell, running a command and checking cleanup.
+[Install Bitop Cells](/docs/operators/installation) on your private network. Build from the pinned public source, prepare PostgreSQL, create your own offline trust keys and start one controller.
+</Step>
+
+<Step>
+### Register a worker
+
+[Register a worker](/docs/operators/hosts) on a dedicated Ubuntu 24.04 AMD64 host with KVM. Confirm its capacity through the operator CLI and connect your coding agent through a dedicated runner.
+</Step>
+
+<Step>
+### Launch your first Cell
+
+[Launch your first Cell](/docs/first-cell) with one free runner slot and a ten-minute lease. Write a file in `/work`, reconnect from a fresh chat by Cell ID and verify full disk and VM cleanup.
+</Step>
+</Steps>
+
+<Callout type="info" title="No browser portal required">
+You can use the MCP agent tools and the [Python and TypeScript SDKs](/docs/agents/sdk) without a browser. When you want a personal dashboard for machines, quota and task history, add the [optional portal](/docs/operators/identity#install-the-portal).
+</Callout>
 
 ## What working in a Cell looks like
 
-You ask in plain language and the agent picks the tools. A session might go like this.
+You ask in plain language and the agent picks the tools through your local `cells-mcp` launcher. The Cell stays running between chats until your agent deletes it or its lease ends. A session might go like this.
 
 > Launch an isolated Ubuntu Cell for 30 minutes. Upload the build archive from this repository, unpack it and start the API on port 8080. Tell me when the port is open, then run the smoke tests against it from inside the Cell.
 
@@ -33,7 +53,7 @@ You ask in plain language and the agent picks the tools. A session might go like
 | [Resume from another chat](/docs/agents/compute#reconnect-and-recover) | `list_cells`, `sandbox_status` |
 | [Delete the Cell and verify cleanup](/docs/agents/compute#delete-when-finished) | `delete_cell`, `list_cells` |
 
-To check your agent’s machines, quota and private connections yourself, open [My work](/docs/my-work).
+To check your agent's machines, quota and private connections yourself, open [My work](/docs/my-work).
 
 ## What a Cell gives you
 
@@ -47,9 +67,9 @@ Check the [limits](/docs/reference/limits) before loading a large project.
 
 ## Several services, one project
 
-Run an application and its database on one Cell and let them talk over loopback. This works even with an isolated network profile.
+Run an application and its database on one Cell and let them talk over loopback. Follow [Run an app in a Cell](/docs/agents/apps) for that path—it works even with an isolated network profile.
 
-To run services in separate Cells, group them in a **compute project**. For example, name the members `api` and `db` in a project called `store`. With [project networking approval](/docs/agents/compute#connect-project-members), an agent can let `api` reach the database port on `db` for up to five minutes. Grouping alone grants no access.
+To run services in separate Cells, group them in a **compute project**. For example, name the members `api` and `db` in a project called `store`. With [project networking approval](/docs/agents/compute#connect-project-members), an agent can let `api` reach the database port on `db` for up to five minutes. Grouping alone grants no access. For a full three-service walkthrough, see [Deploy a three-Cell application](/docs/agents/project-app).
 
 ## Who controls the machine
 
@@ -61,14 +81,33 @@ An operator can link a runner to a member account. The member sees that runner's
 
 Operators install the control plane on their own hosts, sign members in through an OpenID Connect provider of their choice and decide which runners get which approvals.
 
-| Goal | Where to start |
-| --- | --- |
-| Set up a private cloud and onboard an agent | [Installation](/docs/operators/installation) and [worker registration](/docs/operators/hosts) |
-| Investigate an allocation or maintain a host | [Manage the fleet](/docs/operators/management) |
-| Decide what a Cell may reach | [Networking](/docs/networking) |
+<Cards>
+  <Card title="Install Bitop Cells" href="/docs/operators/installation">
+    Build from source, prepare PostgreSQL, create offline fleet keys and start the controller.
+  </Card>
+  <Card title="Register a worker" href="/docs/operators/hosts">
+    Prepare a Linux KVM host, enroll its key, verify the outbound link and connect your agent.
+  </Card>
+  <Card title="Manage the fleet" href="/docs/operators/management">
+    Check host capacity, drain workers for maintenance and reconcile uncertain operations.
+  </Card>
+  <Card title="Private networking" href="/docs/networking">
+    Review what a Cell can reach, bounded local previews and private project rules.
+  </Card>
+  <Card title="Troubleshoot an installation" href="/docs/operators/troubleshooting">
+    Trace a failed launch or sign-in from the controller to the worker and launcher.
+  </Card>
+  <Card title="Back up and restore" href="/docs/operators/backup">
+    Make an encrypted database backup and verify it in a separate installation.
+  </Card>
+</Cards>
 
 ## One-shot approved tasks
 
 Some work should run the same way every time, such as a reviewed check on a pinned Git revision. For that, an operator can [prepare a task plan](/docs/agents/projects). The [task submitter](/docs/agents/mcp) sends the plan digest and a task ID. A separate executor runs the approved scripts in a fresh Cell, collects the declared results and requests deletion. Return by **task ID** to check the [result and cleanup](/docs/tasks/lifecycle) even after the Cell is gone.
 
 Tasks use a different launcher and a different identity from interactive Cells. [Run a one-shot task](/docs/quickstart) walks through the example.
+
+## Look up a setting or share a guide
+
+Use the [configuration reference](/docs/reference/configuration) to match each address and credential to the right process. To use a guide in a coding assistant, [copy its Markdown or open the documentation index](/docs/reference/agent-docs).

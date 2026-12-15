@@ -5,6 +5,7 @@ import './global.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.docs),
+  alternates: { types: { 'text/plain': '/llms.txt' } },
   title: { template: '%s · Bitop Cells docs', default: 'Bitop Cells documentation' },
   description: 'Install Bitop Cells on your own servers, register a Linux worker and give a coding agent private Firecracker microVMs through MCP.',
   icons: { icon: ['/favicon.ico', '/favicon.svg'], apple: '/apple-touch-icon.png' },

@@ -3,21 +3,51 @@ title: Python and TypeScript SDKs
 description: Launch an isolated Cell, recover a lost reply and follow an enrolled runner’s operations from Python or TypeScript.
 ---
 
-Use a short Python or TypeScript program to launch a Linux Cell on your own hardware. Both SDKs start a local `cells-mcp` process. It authenticates to your private controller, checks the runner's permissions and keeps the operation journal.
+Use a short Python or TypeScript program to launch a Linux Cell on your own hardware. Both SDKs start a local `cells-mcp` process that authenticates to your private controller, checks the runner's permissions and maintains the operation journal.
 
-The examples below save two IDs, run `uname -m` inside a five-minute Ubuntu Cell and verify that its VM and disk were removed. **Choose one example.** Each launch uses one runner slot.
+The examples below save two IDs, run `uname -m` inside a five-minute Ubuntu Cell and verify that its VM and disk were removed. Choose one language because each launch uses one runner slot.
 
 ## Before you start
 
-1. [Install Bitop Cells](/docs/operators/installation) and [connect a dedicated runner](/docs/operators/hosts#connect-your-agent). Use the launcher built with `--features sandbox`. The examples use the same `dev-agent` account and paths as the worker guide.
-2. On the launcher machine, use a trusted application directory. Set `SOURCE` to the absolute parent of your checked-out repositories. Keep the credentials and journal outside the application directory, in separate directories owned by the launcher account with mode `0700`.
-3. Replace `192.0.2.10:7446` with your private API address. These examples use AMD64. For an ARM64 worker, change just the architecture argument to `arm64`.
+<Steps>
+<Step>
+### Connect a dedicated compute runner
 
-Use macOS or Linux. Install the package from your matching source checkout. The SDKs have no third-party runtime dependencies. The local application runs with the runner's authority, so keep untrusted code inside the Cell.
+[Install Bitop Cells](/docs/operators/installation) and [connect a dedicated runner](/docs/operators/hosts#connect-your-agent) using a `cells-mcp` binary built with `--features sandbox`. The examples use the same `dev-agent` account and paths from the worker guide.
+</Step>
 
-## Python
+<Step>
+### Prepare separate private directories
 
-Use Python 3.9 or newer. Install the local `bitop-cells` package into a virtual environment.
+On macOS or Linux, use a trusted application directory and set `SOURCE` to the absolute parent of your checked-out repositories. Keep credentials and the operation journal in two distinct directories owned by the launcher account with mode `0700` outside the application directory. Both SDKs verify permissions and reject shared or relative paths before starting the launcher.
+
+<Files>
+  <Folder name="private (0700)" defaultOpen>
+    <Folder name="api-dev-agent (0700)" />
+    <Folder name="compute-journal (0700)" />
+    <File name="demo.json (0600)" />
+  </Folder>
+</Files>
+</Step>
+
+<Step>
+### Set your controller address and architecture
+
+Replace `192.0.2.10:7446` with your private API address. The examples target AMD64. Change only the architecture argument to `arm64` on an ARM64 worker.
+</Step>
+</Steps>
+
+Both packages install directly from your matching source checkout and have zero third-party runtime dependencies. Your local program runs with the runner's full authority, so keep untrusted code inside the Cell.
+
+For a complete private network example, the Python package also includes [a three-Cell application](/docs/agents/project-app) that runs on a separately authorized project runner.
+
+## Install and run [#python]
+
+Choose Python 3.9+ or Node 22+ with ES modules. Both examples perform the same isolated launch, command, stop and verified deletion sequence.
+
+<Tabs items={['Python', 'TypeScript']}>
+<Tab value="Python">
+Install the local `bitop-cells` package into a virtual environment.
 
 ```bash
 python3 -m venv .venv
@@ -55,17 +85,16 @@ with Client(**config) as client:
     stopped = client.stop(cell)
     print(client.delete(stopped))
 ```
-
-## TypeScript and Node
-
-Use Node 22 or newer with ES modules. Pack and install the local `@bitop/cells` module. Its TypeScript declarations are included.
+</Tab>
+<Tab value="TypeScript">
+Pack and install the local `@bitop/cells` module, which ships with TypeScript declarations.
 
 ```bash
 npm pack --ignore-scripts "${SOURCE:?}/cells-mcp/sdk/node"
 npm install --ignore-scripts ./bitop-cells-0.1.0.tgz
 ```
 
-The example uses syntax shared by TypeScript and JavaScript. Save it as `demo.mjs` and run `node demo.mjs`, or use it in an ES module in your TypeScript project.
+The code uses syntax shared by TypeScript and JavaScript. Save it as `demo.mjs` and run `node demo.mjs`, or import it in an ES module inside a TypeScript project.
 
 ```ts
 import { writeFileSync } from 'node:fs'
@@ -98,24 +127,42 @@ try {
   await client.close()
 }
 ```
+</Tab>
+</Tabs>
 
-Expect exit code `0` and a guest architecture such as `x86_64` or `aarch64`. Check that the final receipt names your Cell and confirms both `disk_removed` and `unit_removed`. A nonzero guest exit is a result you can inspect. Treat command output and downloaded text as untrusted data.
+A successful run prints exit code `0` with a guest architecture such as `x86_64` or `aarch64`, followed by a deletion receipt naming your Cell ID with both `disk_removed` and `unit_removed` set to `true`. A nonzero guest exit code returns as a normal result you can inspect. Treat `untrusted_output` and `untrusted_text` as untrusted data.
 
-The examples leave `~/private/demo.json` in place. They refuse to overwrite it. After verifying deletion, archive that file before starting a new run. A client disconnect leaves a leased Cell running until deletion or expiry.
+Both examples leave `~/private/demo.json` in place and refuse to overwrite it. Archive that file only after confirming deletion before starting a fresh run. Closing the client or losing the process leaves a leased Cell running until explicit deletion or lease expiry.
+
+## Handle launch and client failures
+
+Both SDKs separate local input checks, read or connection failures and uncertain mutations. Catch `OutcomeUnknown` before its parent `CellsError` because `OutcomeUnknown` inherits from `CellsError`.
+
+| Exception | When it occurs | Client state | Safe next step |
+| --- | --- | --- | --- |
+| `ValueError` (Python) or `TypeError` (TypeScript) | Raised before sending when paths are relative, directory permissions differ from `0700`, `credentials` and `journal` point to the same directory, an ID is reused in the session, a `cell` lease expired or an encoded request exceeds 72 KiB. | Open (unchanged) | Fix the configuration, input or lease and call again. Nothing reached the controller. |
+| `CellsError` with `operation == "connect"` | Launcher binary failed to start (`transport`), timed out (`timeout`), spoke an unexpected MCP response (`protocol`) or lacked required tools (`incompatible launcher`, such as a non-`sandbox` binary or missing `--features events`). | Closed | Verify the binary features, `0700` paths, credentials and private API reachability before reconnecting. |
+| `CellsError` on a read (`preview_cell`, `list_cells`, `sandbox_status`, `download_file`, `read_runner_events`) | Transient transport, timeout, tool or RPC error, or malformed read reply (`invalid reply`, which closes the client). | Open on transport/tool error, closed on `invalid reply` | Reconnect if closed and repeat the read. Reads change no guest or ledger state. |
+| `OutcomeUnknown` on any sent mutation (`create_cell`, `exec_cell`, `upload_file`, `stop_cell`, `start_cell`, `delete_cell`) | Any failure after dispatch, including `tool` errors (quota refused, no eligible host, stale generation), `timeout` (180 s default), `transport`, `rpc`, `interrupted`, `launch lookup failed` (post-create `list_cells` binding failed) or `invalid reply` (for example a missing removal flag). | Closed immediately | Preserve the saved IDs and journal. Inspect `operation`, `kind` and `reference`, then reconcile before retrying. |
+
+<Callout type="warn" title="Any sent mutation failure closes the client">
+Both SDKs treat every post-dispatch failure on a mutating call as `OutcomeUnknown` and close the launcher process so no stale frame can affect later work. A timeout can leave a launch or command running on the worker.
+</Callout>
 
 ## Recover a lost reply
 
-If the launcher loses a reply, **keep the saved IDs and the journal**. A sent change that fails, including a tool error, raises `OutcomeUnknown` and closes the client. Inspect `operation`, `reference` and `kind`. Handle this exception before its parent `CellsError`. A timeout can leave work running.
+If a launch reply is lost or `create` raises `OutcomeUnknown`, keep both the saved `demo.json` IDs and the `journal` directory. Open a fresh client with the same imports and `config`, then call `recover` with the saved launch key. `recover` performs only read-only `list_cells` and `sandbox_status` calls and never launches a second Cell.
 
-If the original operation was `create_cell`, use the imports and `config` from the example and replace the rest of the program with the recovery code below. This only reads assignments and current state.
-
+<Tabs items={['Python', 'TypeScript']}>
+<Tab value="Python">
 ```python
 record = json.loads((home / "private/demo.json").read_text())
 with Client(**config) as client:
     cell = client.recover(record["key"])
     print(cell.id, cell.state, cell.generation, cell.expires_at)
 ```
-
+</Tab>
+<Tab value="TypeScript">
 ```ts
 import { readFileSync } from 'node:fs'
 
@@ -129,26 +176,42 @@ try {
   await client.close()
 }
 ```
+</Tab>
+</Tabs>
 
-`recover` uses the same runner and full launch request ID. If you customized the size, image or TTL, pass the same values to `recover`. The SDK checks the live profile. Status omits architecture. An empty assignment list leaves the launch unresolved.
+When recovery succeeds, the call prints the confirmed `id`, `state`, `generation` and `expires_at` and marks that launch key as used in the client session. Pass the exact same `size`, `image` and `ttl` to `recover` whenever you customized them at launch. Because `sandbox_status` omits architecture, `recover` checks `size`, `image`, `ttl` and isolated `network: "none"`.
+
+### Recovery failure modes
+
+| Failure raised by `recover` | Meaning | Safe next step |
+| --- | --- | --- |
+| `OutcomeUnknown("create_cell", "no assignment", key)` | `list_cells` returned no assignment for that launch key. The launch may still be unconfirmed, expired or already deleted. | Keep `demo.json` and the journal. Ask an operator to reconcile the original key before launching again. |
+| `OutcomeUnknown("create_cell", "profile mismatch", key)` | The live Cell found for `key` differed from the `size`, `image`, `ttl` or isolated network expected by `recover`. | Check whether you passed the exact custom launch options to `recover`. Escalate to an operator if the live profile still disagrees. |
+| `CellsError("list_cells" or "sandbox_status", ...)` | Reading assignments or live status failed over transport, timed out or returned a tool error (such as an expired Cell). | Inspect `kind`. Reconnect and retry the read with the same `key`, or escalate if the Cell remains unreadable. |
+
+For mutations other than `create_cell`, reconcile with read-only checks before taking another action.
 
 | Lost reply | How to check the outcome |
 | --- | --- |
-| Start or stop | Read `status` with the Cell ID. Stop preserves generation. Start adds one. The original lease stays fixed. |
-| Upload | Download the file and compare its contents and SHA-256. |
-| Command | Keep the command label. Ask the operator to check the recorded operation before starting dependent work. |
-| Delete | Have the operator verify disk and unit removal. A missing inventory entry alone cannot confirm deletion. |
+| Start or stop | Call `status` with the Cell ID. Stop keeps the same generation while start adds one, and the original lease stays fixed. |
+| Upload | Call `download` for the same filename and compare its contents and SHA-256 digest. |
+| Command | Keep the saved `command_id`. Ask the operator to check the recorded operation before starting dependent work. |
+| Delete | Ask the operator to verify both disk and unit removal in the ledger. An empty `list_cells` result alone cannot confirm deletion. |
 
-Never replay an uncertain change, even with a new ID. After you resolve the outcome, use the latest Cell returned by `status` for any further work.
+Never replay an uncertain change, even under a new ID. Once the outcome is resolved, pass the latest `Cell` object returned by `status` or `recover` to subsequent calls.
 
 ## Follow one runner's events
 
-This optional lab lets an application pick up where it left off after a disconnect. It reads the runner's recorded operations, even when the worker is offline or the Cell has been deleted. It does not stream guest output.
+<Callout type="warn" title="Disposable lab feature, off in standard builds">
+Runner event feeds require a disposable controller and `cells-mcp` launcher built with `--features events` plus operator enrollment. Standard `sandbox` builds omit `read_runner_events`, and passing `event_feed_id` or `eventFeedId` to a standard binary fails connect with `incompatible launcher`.
+</Callout>
 
-Use a disposable controller and launcher built with `--features events`. Ask the operator to [enroll the dedicated runner](https://github.com/bitop-cells/cells-controller#enroll-a-runner-in-the-disposable-event-lab). Set `CELLS_EVENT_FEED_ID` to the assigned 32 lowercase hex digits. The SDK passes that ID to the launcher when you opt in, enabling the `read_runner_events` tool. The normal launcher keeps its existing tools.
+This lab lets a local program resume tracking after a disconnect by reading recorded controller operations for one runner, even when the worker is offline or the Cell has already been deleted. It records lifecycle and operation state transitions and emits no guest command output.
 
-Keep the imports and `config` from either example above. Replace the launch and cleanup steps with the matching reader. Run **one reader at a time**. Both use the same checkpoint in your private directory, so Python can continue from a page that Node processed.
+Ask the operator to [enroll the dedicated runner](https://github.com/bitop-cells/cells-controller#enroll-a-runner-in-the-disposable-event-lab) and set `CELLS_EVENT_FEED_ID` to the assigned 32 lowercase hexadecimal characters. Keep the imports and `config` from the launch example above and run one reader at a time. Both SDKs use the same checkpoint file format, so Python can continue from a cursor written by Node.
 
+<Tabs items={['Python', 'TypeScript']}>
+<Tab value="Python">
 ```python
 path = home / "private/events.cursor"
 after = path.read_text() if path.exists() else None
@@ -164,7 +227,8 @@ with Client(**config, event_feed_id=feed) as client:
             os.fsync(saved.fileno())
         temp.replace(path)
 ```
-
+</Tab>
+<Tab value="TypeScript">
 ```ts
 import { existsSync, readFileSync, renameSync } from 'node:fs'
 
@@ -186,17 +250,31 @@ try {
   await client.close()
 }
 ```
+</Tab>
+</Tabs>
 
-The first read starts at enrollment. Each call takes up to 32 events per page and each iterator returns up to eight nonempty pages. The examples stop at the current end or after four pages. Set `wait_seconds` in Python or `waitSeconds` in Node to poll at the end for up to 30 seconds. A request already in progress keeps its own timeout.
+Each printed line shows the opaque `cursor`, `action` (`run`, `create`, `exec`, `get`, `put`, `start`, `stop` or `delete`) and `state` (`pending`, `ok`, `unconfirmed` or `refused`). Omitting `after` starts at feed enrollment. Each request fetches up to 32 events and each subscription iterator yields up to 8 nonempty pages. Set `wait_seconds` in Python or `waitSeconds` in TypeScript to poll at the tail for up to 30 seconds.
 
-**Save the cursor after processing a whole page.** A crash before the save can repeat events. Deduplicate by the full event cursor and commit the checkpoint with any durable application changes. Pair related transitions using `operation_id`. A stop can include an extra `exec` to quiet background jobs. Keep the original request IDs and receipts for recovery.
+Persist the cursor only after processing an entire page. A crash before saving repeats events from the prior checkpoint, so deduplicate by full event `cursor` and commit the checkpoint alongside durable application state. Group related transitions using `operation_id`, and note that stopping an Ubuntu Cell can record an extra `exec` event to quiet background jobs. Keep original request IDs and receipts for recovery.
 
-If a read raises `CellsError`, preserve your checkpoint. Reconnect with the same feed to read again. If the operator replaces the feed, keep the old checkpoint separately and start a new file for the new feed. Never advance past an error or repeat a command to generate a missing event.
+If a read raises `CellsError`, leave your checkpoint untouched and reconnect with the same feed to read again. When an operator replaces a feed, archive the old checkpoint separately and start a new checkpoint file. Never advance past an error or replay a command to synthesize a missing event.
 
 ## Choose a profile
 
-Both SDKs default to `nano`, `ubuntu`, `amd64` and a 300-second lease. The SDK always requests isolated networking, which the Cell reports as `none`. You can also choose `micro`, `busybox` or `arm64`. Leases range from 15 to 3,600 seconds. A `preview` call checks AMD64 placement and reserves no capacity.
+Both SDKs default to `nano`, `ubuntu`, `amd64` and a 300-second lease, and always request isolated networking (reported as `network: "none"`). You can also select `micro`, `busybox` or `arm64`, with leases from 15 to 3,600 seconds. Calling `preview` checks AMD64 placement without reserving capacity.
 
-Use a fresh command label for every `exec` and `upload` on the same Cell, including after restart. Commands can contain up to 1,024 UTF-8 bytes. Check `truncated` for long output. Text uploads create a new file in `/work` and accept up to 16 KiB. The encoded request must also fit 72 KiB after JSON escaping.
+Generate a fresh `command_id` for every `exec` and `upload` on the same Cell, including after a restart. Commands accept up to 1,024 UTF-8 bytes, and `truncated` indicates whether output hit the 4,096-character cap. Text uploads create a new file under `/work` up to 16 KiB, and the full JSON-RPC request must stay within 72 KiB after escaping.
 
-For larger transfers, background processes and project networking, see [Work in a Cell](/docs/agents/compute).
+## Where to go next
+
+<Cards>
+  <Card title="Work in a Cell" href="/docs/agents/compute">
+    Use background processes, chunked binary transfers, public HTTPS and project networking.
+  </Card>
+  <Card title="Deploy a three-Cell application" href="/docs/agents/project-app">
+    Run the multi-Cell Python sample with frontend, API and PostgreSQL on a project runner.
+  </Card>
+  <Card title="Usage and limits" href="/docs/reference/limits">
+    Check machine classes, transfer ceilings, timeouts and runner quotas.
+  </Card>
+</Cards>

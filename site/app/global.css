@@ -15,7 +15,9 @@
   --color-fd-accent-foreground: #153997;
   --color-fd-muted: #f0f4fb;
   --color-fd-secondary: var(--cells-surface);
+  --color-fd-secondary-foreground: var(--cells-ink);
   --color-fd-card: var(--cells-surface);
+  --color-fd-card-foreground: var(--cells-ink);
 }
 .dark {
   --color-fd-foreground: #e5ecff;
@@ -26,10 +28,12 @@
   --color-fd-border: #293956;
   --color-fd-background: #0b1224;
   --color-fd-card: #111c35;
+  --color-fd-card-foreground: #e5ecff;
   --color-fd-accent: #1e3158;
   --color-fd-accent-foreground: #dce8ff;
   --color-fd-muted: #14203b;
   --color-fd-secondary: #101a31;
+  --color-fd-secondary-foreground: #dce8ff;
   --color-fd-popover: #111c35;
   --color-fd-popover-foreground: #e5ecff;
 }
@@ -40,6 +44,26 @@ body { font-family: 'Inter Variable', sans-serif; }
 .prose :where(pre code) { overflow-wrap: normal; }
 .prose :where(a) { text-underline-offset: 3px; }
 .prose :where(img) { border-radius: .75rem; border: 1px solid var(--color-fd-border); }
+.fd-steps { margin-block: 1.5rem; min-width: 0; }
+.fd-step { min-width: 0; }
+.fd-step + .fd-step { margin-top: 1.75rem; }
+.fd-step > :first-child { margin-top: 0; }
+.fd-step > :last-child { margin-bottom: 0; }
+.fd-step:before {
+  background-color: var(--color-fd-accent);
+  color: var(--color-fd-accent-foreground);
+  border: 1px solid var(--color-fd-border);
+  box-shadow: 0 0 0 3px var(--color-fd-background);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.prose [role='button'][aria-haspopup='dialog'] { margin-block: 1.5rem; }
+.prose [role='button'][aria-haspopup='dialog'] img { margin-block: 0; transition: border-color 150ms ease; }
+.prose [role='button'][aria-haspopup='dialog']:hover img { border-color: var(--color-fd-primary); }
+.prose [role='button'][aria-haspopup='dialog']:focus-visible img { outline: 3px solid var(--color-fd-ring); outline-offset: 3px; }
+dialog[aria-label='Image Viewer'] figure img { border-radius: .5rem; border: 1px solid var(--color-fd-border); }
+dialog[aria-label='Image Viewer'] button:focus-visible { outline: 2px solid var(--color-fd-ring); outline-offset: 2px; }
+.prose a[data-card]:focus-visible { outline: 2px solid var(--color-fd-ring); outline-offset: 2px; }
 .hub { width: min(64rem, 100% - 2.5rem); margin: 0 auto; padding: clamp(2.5rem,8vh,6rem) 0 3rem; }
 .hub header { position: relative; isolation: isolate; display: grid; grid-template-columns: 1.18fr 1fr; align-items: center; gap: clamp(2rem,6vw,5rem); }
 .hub h1 span { display: block; color: var(--color-fd-primary); }

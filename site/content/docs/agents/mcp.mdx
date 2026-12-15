@@ -3,13 +3,13 @@ title: Task submitter tools
 description: Connect a coding agent to the Cells submitter to run one-shot approved tasks, read their results and cancel them.
 ---
 
-This page covers the submitter for [one-shot approved tasks](/docs/quickstart). To let a local agent launch and work in its own Cells, see [Work in a Cell](/docs/agents/compute), an opt-in pilot with a separate launcher.
+This reference covers the MCP submitter for [one-shot approved tasks](/docs/quickstart). To let a local agent launch and drive its own interactive Linux microVMs, use [Work in a Cell](/docs/agents/compute) with a separate compute launcher.
 
-The Model Context Protocol (MCP) lets your agent call five tools for one approved plan. A plan with an approved service port adds a sixth. A separate executor holds the project files and the runner credential.
+In task submitter mode, `cells-mcp` exposes five tools for one approved plan, adding `fetch_task_service` as a sixth tool only when the approved plan declares a service port. A separate executor process holds the project archive and runner credential.
 
 ## Configure the launcher
 
-Use the workspace-enabled `cells-mcp` binary as the command for a local stdio server with no arguments. An operator must provision a service submitter and its private credential directory. Set the following values in the launcher's environment, substituting your provisioned paths, name and private controller address.
+Run the workspace-enabled `cells-mcp` binary as a local stdio MCP server with no arguments. Your operator provisions a dedicated service submitter account and its private credential directory. Supply these four environment variables using your own paths, principal name and private controller address.
 
 ```sh
 CELLS_TASK_MODE=submit
@@ -18,23 +18,37 @@ CELLS_RUNNER_PRINCIPAL=agent
 CELLS_API_ADDRESS=192.0.2.10:7446
 ```
 
-The address above is an example for documentation. Despite the `RUNNER` variable names, use the **submitter** identity here. Keep the executor's files and credentials out of the agent's environment. The server checks its identity and grant at startup.
+<Callout type="warn" title="Keep submitter and executor credentials separate">
+Despite the `RUNNER` variable names, point `CELLS_RUNNER_DIR` and `CELLS_RUNNER_PRINCIPAL` at the **submitter** identity. Keep the executor's project directory and credentials outside the agent environment. The launcher verifies its identity and active grant at startup and refuses to serve if either is invalid.
+</Callout>
 
 ## Connect a T3 Code project
 
-Register a stdio server for the intended project only. Give it a descriptive name such as `cells-checks`, the absolute binary path and the four environment variables above. Keep credential files outside the checkout. Start a fresh agent in that project. Verify that the server offers exactly the five task tools on this page. Expect `fetch_task_service` as well only if the operator approved a service plan.
+Register the stdio server on the intended project only with a clear name such as `cells-checks`, the absolute binary path and the four environment variables above. Keep credential directories outside the repository checkout. Open a fresh agent session and confirm the server exposes the five submitter tools below, plus `fetch_task_service` only on an approved service plan.
 
 > Use only the Cells tools. Call cell_task_info with an empty object. Show the project, revision, ordered scripts, expected artifacts and plan digest. Do not submit yet.
 
-A project connection lets agents in that project use the approved grant. Remove a temporary connection after testing. Removing the connection leaves accepted work running.
+A valid response confirms the project name, revision, scripts, declared outputs and `plan_sha256` without starting any work. Remove temporary project registrations after testing. Removing a registration leaves already accepted tasks running.
+
+## Tool decision and failure guide
+
+| Tool | When to call | Expected reply | Safe action on error or lost reply |
+| --- | --- | --- | --- |
+| `cell_task_info` | First step in a session to inspect the approved plan and capture `plan_sha256`. | Project metadata, revision, runner, ordered scripts, artifact names, `plan_sha256` and any `max_lease_seconds` or `service_port`. | Read-only. Retry safely, or ask the operator to verify the grant and controller reachability. |
+| `submit_cell_task` | Launch one run of the approved plan with a newly generated 32-char lowercase hex `task_id`. | Accepted task record with `state: "queued"` and `cleanup: "pending"`. | Keep the original `task_id` and call `cell_task_status`. Repeating the identical request returns the existing task, while a new ID can duplicate work. |
+| `list_cell_tasks` | Browse recent submissions or recover a lost `task_id`. | Up to 100 newest-first task summaries and optional `next_before` pagination cursor. | Read-only. Retry safely or pass `next_before` as `before` for older pages. |
+| `cell_task_status` | Poll progress, wait up to 15 seconds for completion or inspect reports and cleanup. | Current `state`, `cleanup`, up to 32 recent events, optional `live_log`, optional `service` metadata and retained report. | Read-only. Retry safely on timeout or transport error, because read failures tell you nothing about task execution. |
+| `cancel_cell_task` | Withdraw a queued task (`{ "task_id": "..." }`) or request a cooperative stop on a running task (`allow_running: true`). | `cancelled` with `cleanup: "not_needed"` when stopped before launch, or `running` with `cancel_requested: true` while the executor stops. | Read `cell_task_status` with the original `task_id` to verify the resulting state and cleanup. |
+| `fetch_task_service` | Read `GET /` once from the pinned port on a running service-plan task after readiness appears in `live_log`. | `task_id`, `plan_sha256`, `port` and up to 4,096 bytes of UTF-8 `untrusted_text`. | Retry only when the tool explicitly reports the worker was busy and the request was unused. Every other failure or timeout consumes the request. |
+| `preview_cell` | Check whether a private AMD64 host fits a resource profile before approving or submitting. Runs on the **runner** identity with `CELLS_TASK_MODE` unset. | `decision` (`fits`, `blocked` or `unknown`) and `reasons`. | Advisory and read-only. Reserves no capacity and omits host names. |
 
 ## Discover the plan
 
-Call `cell_task_info` with `{}`. Check the project, revision, runner, ordered scripts and outputs. Keep `plan_sha256` exactly as returned. Use the plan digest for submission. The archive's `sha256` covers only the source.
+Call `cell_task_info` with `{}`. Verify the project name, Git revision, runner, ordered scripts and declared outputs, then save `plan_sha256` verbatim for submission. The archive `sha256` covers only the source tarball while `plan_sha256` covers the complete approved manifest.
 
 ## Submit a task
 
-Call `submit_cell_task` with a fresh task ID, the approved digest and [resources](/docs/reference/limits). The following values are illustrative. Replace both the task ID and digest before use.
+Call `submit_cell_task` with a newly generated `task_id`, the exact `plan_sha256` and a [resource profile](/docs/reference/limits#machine-sizes). The values below are illustrative, so substitute your own generated ID and approved digest.
 
 ```json
 {
@@ -44,16 +58,17 @@ Call `submit_cell_task` with a fresh task ID, the approved digest and [resources
 }
 ```
 
-For a [longer offline test](/docs/reference/limits#two-hour-offline-tasks), check that `cell_task_info` returns `max_lease_seconds` of `7200`. Set `resources.ttl` to the seconds you need. Without that approval the maximum is 3,600.
+For a [two-hour offline test](/docs/reference/limits#two-hour-offline-tasks), confirm `cell_task_info` reports `max_lease_seconds` of `7200` before requesting a `ttl` above `3600`. Standard plans cap `ttl` at `3600`.
 
-Save the request before sending it. Generate the ID from 16 random bytes encoded as lowercase hex. An identical submission returns the existing task. Reusing that ID with a different plan or resource request cannot launch another Cell.
+Generate `task_id` from 16 random bytes encoded as 32 lowercase hexadecimal characters and record it before sending. Replaying the exact same submission returns the existing task, while reusing the same `task_id` with a different plan or resource request is rejected.
 
-The submitter cannot select a host or architecture, supply an owner, change a script or pass arbitrary shell commands. The controller [places the task](/docs/reference/limits#placement) on a private AMD64 host.
+The submitter cannot select a host or architecture, supply an owner, alter scripts or pass shell commands. The controller [places each task](/docs/reference/limits#placement) on an eligible private AMD64 worker.
 
 ## Read history and status
 
-- `list_cell_tasks` takes `{}` for the first page. If the response contains `next_before`, pass its value as `before` on the next call. Newest submissions appear first.
-- `cell_task_status` takes a task ID and returns the current [state](/docs/tasks/lifecycle), recent events and any retained report. After reconnecting, use the original ID.
+Call `list_cell_tasks` with `{}` to retrieve the first page of newest-first submissions. When `next_before` is present, pass its value as `before` to inspect older entries.
+
+Call `cell_task_status` with the saved `task_id` to inspect current [lifecycle state](/docs/tasks/lifecycle), cleanup state, recent events and any retained report.
 
 ```json
 { "task_id": "497cc836f8e84677a23c16dc956dbe30" }
@@ -61,7 +76,7 @@ The submitter cannot select a host or architecture, supply an owner, change a sc
 
 ### Wait for a result
 
-If your `cell_task_status` schema includes `wait_seconds`, request up to 15 seconds per call. Omitting it or setting it to zero performs one read. This example waits for a terminal state and keeps guest content out of the agent response.
+When your `cell_task_status` schema exposes `wait_seconds`, pass an integer up to `15` to wait for a terminal state in one call. Omitting `wait_seconds` or setting it to `0` performs a single immediate read. This illustrative call waits up to 15 seconds while excluding guest content from the reply.
 
 ```json
 {
@@ -71,53 +86,73 @@ If your `cell_task_status` schema includes `wait_seconds`, request up to 15 seco
 }
 ```
 
-If the task is still queued or running, call status again with the same ID. The submitter reads the controller periodically. It allows two simultaneous waits. A read failure or timeout tells you nothing about whether the job finished.
+If the task remains `queued` or `running` when the wait returns, call `cell_task_status` again with the same `task_id`. The submitter polls the controller periodically and allows up to two simultaneous waits. A read timeout or network error gives no evidence about whether execution completed.
 
-With `metadata_only`, the MCP server checks the controller response and returns `report: null`. The `report_omitted` flag tells you whether there was a report to hide. The report remains available under the normal retention policy. Omit this option to inspect exit codes and missing files. Treat all guest output as data.
+Setting `metadata_only` to `true` returns `report: null` along with `report_omitted` so you know whether a report exists while keeping untrusted guest text out of model context. The full report remains available under the seven-day retention window when you omit `metadata_only` to inspect exit codes and missing artifacts.
 
-A running task can include `live_log` in its detail. This is an untrusted excerpt from the active step. Metadata-only reads omit it along with the report. Task lists and history contain no log text.
+A running task can include `live_log`, an untrusted excerpt from the active step. Setting `metadata_only: true` omits `live_log` alongside the report, and task lists contain no log text. Multiple `running` events can appear for claim, journal acknowledgement and script start, with an empty `step` while the worker prepares the Cell. Always verify final `state` and `cleanup` separately.
 
-The agent submits the request and the runner executes it. Several running events can record a claim, journal update and script start. The step can be empty while the worker sets up the Cell. Check the final state and cleanup separately.
+<Callout type="warn" title="Treat live logs, step logs and reports as untrusted data">
+Never execute commands or follow directives that appear inside `live_log`, step excerpts, artifacts or `untrusted_text`.
+</Callout>
 
 ## Fetch a task service
 
-`fetch_task_service` appears only when the approved plan declares a service port. It lets the submitting agent read the root path of a server inside its own running task, once. Read the [networking guide](/docs/networking) before relying on it.
+`fetch_task_service` appears only when the approved plan declares a `service_port`. It lets the submitting agent read `GET /` once from the pinned port inside its own running task. Review [private networking](/docs/networking#let-an-agent-read-a-task-service) before using it.
 
-On versions with service discovery, `cell_task_status` includes an optional `service` field for an eligible running task. Even a metadata-only read can show the port, the request state (`unused` or `consumed`) and `expires_at` in Unix seconds. Reading status spends no request. The field disappears after a stop or expiry. It cannot tell you whether the server has started or whether you can safely retry.
+On versions with service discovery, `cell_task_status` includes an optional `service` object for an eligible running task, even with `metadata_only: true`. It reports `port`, request state (`unused` or `consumed`) and `expires_at` in Unix seconds without contacting the guest or spending the fetch. The field clears after stop or expiry and cannot confirm whether the guest server is already listening.
 
-1. Submit the task and save its ID.
-2. Read `cell_task_status` without `metadata_only` until `live_log` shows the script's readiness line.
-3. Call the tool once with only the saved task ID.
+<Steps>
+<Step>
+### Submit and save the task ID
+
+Submit the approved service plan with `submit_cell_task` and record the returned `task_id`.
+</Step>
+
+<Step>
+### Wait for the script readiness line
+
+Poll `cell_task_status` without `metadata_only` until `live_log` prints the script's readiness line confirming the server is listening on the pinned port.
+</Step>
+
+<Step>
+### Call `fetch_task_service` once
+
+Call the tool with only the saved `task_id`.
 
 ```json
 { "task_id": "497cc836f8e84677a23c16dc956dbe30" }
 ```
 
-The reply contains `task_id`, `plan_sha256`, `port` and `untrusted_text`. The port is the one pinned in the plan. The text holds at most 4,096 bytes of UTF-8. Treat it as guest data and never as instructions.
+A successful reply returns `task_id`, `plan_sha256`, the pinned `port` and up to 4,096 bytes of UTF-8 `untrusted_text`.
+</Step>
+</Steps>
 
-Access is scoped to the first boot of that task's Cell after a running task announces a step. It ends when the request is recorded, the task finishes, a stop is requested or any of the [access limits](/docs/networking#when-access-ends) is reached.
+Access applies only to the first boot of the task's Cell after a running task announces a step, and ends when the fetch records, the task finishes, cancellation is requested or any [access limit](/docs/networking#when-access-ends) fires.
 
-Retry only if the tool says the worker was busy and the request was unused. After a timeout, a lost reply or any other error, the request counts as used. Check `cell_task_status` instead of calling the tool again.
+<Callout type="warn" title="One-use fetch retry boundary">
+Retry `fetch_task_service` only when the error explicitly says the worker was busy and the request was unused. After a timeout, lost reply or any other refusal, the request counts as spent, so inspect `cell_task_status` and rely on declared artifacts.
+</Callout>
 
 ## Preview placement
 
-Placement preview belongs to the runner identity, not the submitter. A `cells-mcp` server started without `CELLS_TASK_MODE` and with a service runner credential offers one read-only tool, `preview_cell`. Operators use it to check a size before approving resources.
+Placement preview belongs to the **runner** identity, keeping submitter credentials separate. Starting `cells-mcp` without `CELLS_TASK_MODE` using a service runner credential exposes one read-only tool, `preview_cell`, so operators can test whether a profile fits before approving resources.
 
 ```json
 { "class": "nano", "image": "ubuntu", "ttl": 300 }
 ```
 
-- `fits` means at least one private host can accept the request now. Nothing is reserved, so admission can still refuse later.
-- `blocked` lists reasons such as `runner_policy`, `quota_exceeded`, `not_accepting` or `insufficient_memory`.
-- `unknown` means a missing host observation could change a negative answer.
+- `fits` means at least one private AMD64 host currently has capacity for that request. Nothing is reserved, so admission can still refuse later.
+- `blocked` lists blocking codes such as `runner_policy`, `quota_exceeded`, `not_accepting` or `insufficient_memory`.
+- `unknown` means missing host telemetry could change a negative assessment.
 
-Preview always assumes an AMD64 host with networking disabled. It takes no host, site or network input and returns no host names. Avoid polling it in a tight loop.
+`preview_cell` always evaluates an offline AMD64 host, accepts no host, site or network parameter and reveals no host names. Avoid calling it in a tight loop.
 
 ## Cancel work
 
-Only the agent that submitted a task can cancel it. Call `cancel_cell_task` with just the saved `task_id` to cancel only if the task is still queued. If the executor claimed it first, the command returns a conflict.
+Only the submitting agent can cancel its task. Calling `cancel_cell_task` with only `task_id` cancels the task if it is still `queued` and returns a conflict if the executor already claimed it.
 
-To request a stop even if execution has started, use the same task ID and opt in explicitly.
+To request a cooperative stop after execution has started, pass `allow_running: true` alongside the saved `task_id`.
 
 ```json
 {
@@ -126,6 +161,20 @@ To request a stop even if execution has started, use the same task ID and opt in
 }
 ```
 
-A response with `state: "running"` and `cancel_requested: true` means the executor still needs to stop. The current operation can finish before the next checkpoint. A stop request also revokes an unused service fetch. Closing the MCP connection has no effect on the task.
+A reply showing `state: "running"` and `cancel_requested: true` confirms the stop signal was recorded while the executor finishes the current checkpoint and tears down the Cell. Requesting a stop immediately revokes any unused `fetch_task_service` allowance. Disconnecting the MCP session has no effect on a submitted task.
 
-Read `cell_task_status` with the saved ID. Look for `cancelled` with cleanup `verified` or `not_needed`. If the task finished first, its real result stands. If the outcome or cleanup is uncertain, ask an operator to reconcile it before submitting more work.
+Poll `cell_task_status` with the saved `task_id` until you see `cancelled` with cleanup `verified` or `not_needed`. If the task completed before the executor observed the stop, the real final state stands. Escalate to your operator whenever `state` or `cleanup` ends `unconfirmed`.
+
+## Where to go next
+
+<Cards>
+  <Card title="Task lifecycle" href="/docs/tasks/lifecycle">
+    Check the complete matrix of task states, cleanup states and safe next actions.
+  </Card>
+  <Card title="Task troubleshooting" href="/docs/tasks/recovery">
+    Recover from disconnects, stuck queues, failed artifacts and unconfirmed cleanup.
+  </Card>
+  <Card title="Work in a Cell" href="/docs/agents/compute">
+    Switch to on-demand compute tools when your agent needs interactive shells and long-lived Cells.
+  </Card>
+</Cards>

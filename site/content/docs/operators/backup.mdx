@@ -1,0 +1,134 @@
+---
+title: Back up and restore the ledger
+description: Capture a private PostgreSQL backup, restore it in isolation and decide when it is safe to reopen a fleet.
+---
+
+A restored ledger can tell you which runner had a Cell and which operations the controller recorded. The Cell's files live on its worker. Copy any files you need before the lease ends. A database restore cannot bring back an expired disk.
+
+Use this exercise before your first upgrade and repeat it after changing how you store backups. The examples use PostgreSQL 18 tools, Bash, `age` and `sha256sum`. They assume a dedicated `cells` database owned by the `cells` role, as in [installation](/docs/operators/installation#prepare-postgresql).
+
+## Decide what to protect
+
+| Material | What you need when recovering |
+| --- | --- |
+| PostgreSQL database | Assignments, ownership, operation IDs, project revisions, task results and cleanup records |
+| Controller configuration and state | Compatible release, site inventory, identity files, approvals and the original account mappings |
+| Offline signing and enrollment material | A separately protected copy, independent verification keys and a record of approved identities |
+| Launcher and executor state | Original private journals, runner identities, approved task bundles and plan digests |
+| Workloads | Separately saved application data and artifacts, plus current inventory from each worker |
+
+<Callout type="warn" title="Protect the whole recovery path">
+A backup may include private reports and project metadata. Restrict access to it, store a second encrypted copy outside the failing system and keep decryption keys separately. Never put a private key, a database dump or a runner journal in the public docs or a support ticket.
+</Callout>
+
+## Make a checkpoint
+
+<Steps>
+<Step>
+### Choose a quiet interval
+
+Pause submissions and automatic work. Check [active work](/docs/operators/management#check-capacity-before-placing-work), resolve pending cleanup and save the current release versions and worker inventory. Keep the controller and workers on their existing credentials. For this comparison, avoid changes to the ledger until both the summary and the dump have finished.
+
+Use a trusted account on the database host with access to the local PostgreSQL socket. Set `PGHOST` to the socket directory and `PGUSER` to the authorized database user. Verify the intended primary before proceeding. Use the existing database authentication policy.
+
+```bash
+set -euo pipefail
+umask 077
+export PGDATABASE=cells
+psql -X -v ON_ERROR_STOP=1 -c \
+  'SELECT current_database(), current_user, pg_is_in_recovery();'
+```
+
+Check the database and user. The last column must be `f` on the primary.
+</Step>
+
+<Step>
+### Record a comparison from the live database
+
+Choose a new private directory on protected storage. Run the remaining backup commands in the same shell. This summary omits commands, output, request IDs and member names.
+
+```bash
+mkdir -m 700 cells-checkpoint
+cd cells-checkpoint
+cat > ledger-summary.sql <<'SQL'
+SELECT
+  (SELECT count(*) FROM assignments) AS assignments,
+  (SELECT count(*) FROM ownership WHERE released_at IS NULL) AS reserved,
+  (SELECT count(*) FROM operations) AS operations,
+  (SELECT count(*) FROM activity) AS transitions,
+  (SELECT coalesce(max(cursor), 0) FROM activity) AS last_cursor,
+  (SELECT count(*) FROM projects WHERE retired_at IS NULL) AS projects,
+  (SELECT count(*) FROM tasks) AS tasks,
+  (SELECT count(*) FROM tasks WHERE cleanup IN ('pending', 'unconfirmed')) AS unsettled;
+SQL
+psql -XAt -v ON_ERROR_STOP=1 -f ledger-summary.sql > before.txt
+cat before.txt
+```
+
+The eight values appear in query order. A nonzero reservation count needs an identified owner and worker. Investigate an unexplained difference between reservations and assignments before an upgrade.
+</Step>
+
+<Step>
+### Encrypt the dump and verify the transfer
+
+Set `RECIPIENT` to the independently verified public recipient of your recovery key. Test access to the corresponding private identity on the recovery host before relying on it.
+
+```bash
+pg_dump --format=custom --no-privileges --dbname=cells \
+  | age -r "$RECIPIENT" -o cells.dump.age
+psql -XAt -v ON_ERROR_STOP=1 -f ledger-summary.sql > after.txt
+cmp before.txt after.txt
+sha256sum cells.dump.age before.txt > SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+Both files must pass. If the comparison changes, investigate the writes and take a fresh checkpoint in a new directory. Matching totals alone cannot prove that all rows agree. Keep the checksum manifest in a trusted location independent of the transferred files. The database role and PostgreSQL server configuration need their own recovery procedure.
+</Step>
+</Steps>
+
+## Run an isolated restore drill
+
+<Steps>
+<Step>
+### Prepare a disposable database
+
+On a separate recovery machine, use an isolated PostgreSQL 18 cluster with no route to any worker or controller. Create the `cells` role there if necessary. Have the database administrator create an empty database, owned by that role, from `template0`.
+
+```bash
+createdb --template=template0 --owner=cells cells_drill
+```
+
+If the name is taken, stop and prepare a fresh isolated cluster. Keep the original database and the last working backup intact.
+</Step>
+
+<Step>
+### Restore the verified copy
+
+Work in the directory containing the recovered files and the trusted checksum manifest. Recreate `ledger-summary.sql` from the reviewed query above. Set `IDENTITY` to the private key file on the recovery machine. Check the local socket destination again before restoring. Run the restore as the owner of the empty database.
+
+```bash
+set -euo pipefail
+umask 077
+export PGDATABASE=cells_drill
+sha256sum -c SHA256SUMS
+psql -X -v ON_ERROR_STOP=1 -c 'SELECT current_database(), current_user;'
+age -d -i "$IDENTITY" cells.dump.age \
+  | pg_restore --dbname=cells_drill --exit-on-error --single-transaction \
+      --no-owner --no-privileges
+psql -XAt -v ON_ERROR_STOP=1 -f ledger-summary.sql > restored.txt
+cmp before.txt restored.txt
+```
+
+A successful `cmp` prints nothing. Check several known operation IDs, an assignment and its owner, a project revision, and a task result and its cleanup state when present. Compare with records saved independently at the checkpoint. Record the backup date, restore duration and verdict. Remove the disposable copy according to your retention policy.
+</Step>
+</Steps>
+
+## Before returning a restored fleet to service
+
+1. Confirm that the original controller cannot write. Start only one controller against the chosen primary using a compatible release and the intended roster.
+2. Restore the original private journals before reconnecting the corresponding runners. Keep task submissions paused.
+3. Reconcile every worker's current inventory with the restored assignments and reservations. Investigate Cells created, restarted or deleted after the checkpoint. Treat unavailable workers as unknown.
+4. [Reconcile uncertain operations](/docs/operators/management#reconcile-an-uncertain-operation) by their saved IDs. Check both removal flags before treating a deletion as verified. A missing row after a restore provides no evidence of execution.
+5. Verify one permitted read and a denied read under a separate identity. Reopen submissions only after resolving the differences and checking capacity.
+
+For archive options and ownership behavior, see the PostgreSQL 18 references for [pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html) and [pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html).

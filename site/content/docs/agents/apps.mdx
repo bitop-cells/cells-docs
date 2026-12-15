@@ -3,55 +3,135 @@ title: Run an app in a Cell
 description: Run a web server, an API and a database together in one Ubuntu Cell, connect them over loopback, test the responses and recover the logs.
 ---
 
-A Cell is a full Linux machine, so the simplest way to connect a web front end, an API and a database is to run all three on it. Each service listens on `127.0.0.1` with its own port, and they reach each other over loopback even when the Cell is isolated. For example, a front end on port 3000 can call an API on 8080 that queries PostgreSQL on 5432.
+A Cell is a full Linux machine, so the simplest way to connect a web front end, an API and a database is to run all three inside one guest. Each service listens on `127.0.0.1` with its own port, reaching the others over loopback even when the Cell is isolated. For example, a front end on port 3000 can call an API on 8080 that queries PostgreSQL on 5432.
 
-The developer's laptop has its own loopback address, and a Cell has no public URL. Run the browser check or API client **inside the guest** through the agent.
+<Callout type="info" title="No public URL is created">
+Your laptop has its own loopback address, and a Cell never exposes a public URL or inbound port. Run browser checks and API clients inside the guest through the agent. When an operator needs to inspect a reviewed document locally, see [operator local previews](/docs/networking#preview-from-an-operator-machine).
+</Callout>
+
+To isolate each service in its own microVM, follow [Deploy a three-Cell application](/docs/agents/project-app). That walkthrough requires an approved project runner and a larger worker.
 
 ## Prepare the guest
 
-Follow [Launch your first Cell](/docs/first-cell) through step 2. Choose `micro` for more disk and memory. Check the remaining lease with `sandbox_status`. Keep the current Cell ID and generation for every call below.
+Follow [Launch your first Cell](/docs/first-cell) through step 2, choosing `micro` (`1,024 MiB` memory, `4 GiB` scratch disk) when running an app and a database together. Confirm the remaining lease with `sandbox_status` and keep the Cell ID and current `generation` for every call below.
 
-This example uses Python 3 and curl. Check for them in the guest with `exec_cell` before starting.
+This walkthrough uses Python 3 and `curl`. Verify both binaries inside the guest with `exec_cell` before starting.
 
 ```sh
 command -v python3 && command -v curl
 ```
 
-If either is missing, supply compatible dependencies through [file transfers](/docs/agents/compute#transfer-larger-files) or use an approved Ubuntu Cell with [public HTTPS access](/docs/agents/compute#public-https-access). The image does not guarantee your application dependencies. Changing network mode requires another launch.
+The command exits with `0` and prints the resolved paths such as `/usr/bin/python3` and `/usr/bin/curl`.
+
+If either binary is missing, bring compatible dependencies in through [file transfers](/docs/agents/compute#transfer-larger-files) or launch a fresh Ubuntu Cell with [public HTTPS access](/docs/agents/compute#public-https-access) on an approved runner. The base image omits application dependencies, and switching network modes requires a new launch.
 
 ## Start and test a service
 
-1. Use `exec_cell` with a fresh command ID to run `mkdir demo && printf 'ready\n' > demo/index.html` in a fresh workspace.
-2. Give `start_process` a fresh process ID such as `web-demo` and this command. Run the server in the foreground so the supervisor can track it.
+<Steps>
+<Step>
+### Create a sample workspace
+
+Use `exec_cell` with a fresh `command_id` to create a directory and a response file in `/work`.
+
+```sh
+mkdir demo && printf 'ready\n' > demo/index.html
+```
+
+The command exits with `0` and empty output.
+</Step>
+
+<Step>
+### Start the server in the foreground
+
+Call `start_process` with a fresh `process_id` such as `web-demo` and the command below. Using `exec` keeps the HTTP server as the tracked foreground process so `stop_process` terminates it cleanly.
 
 ```sh
 exec python3 -m http.server 3000 --bind 127.0.0.1 --directory /work/demo
 ```
 
-3. Call `check_port` with port `3000`. When it opens, use `exec_cell` with another command ID to test the response.
+`start_process` returns `accepted: true` with `process_id: "web-demo"`. Save that `process_id` so you can read output and stop the server cleanly later.
+</Step>
+
+<Step>
+### Check the port and test the response
+
+Call `check_port` with port `3000`. Once it reports the port is accepting connections, run this check inside the guest with `exec_cell` and another fresh `command_id`.
 
 ```sh
 curl --noproxy '*' --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/
 ```
 
-Expect exit code 0 and `ready`. If the port stays closed, call `read_process` for `web-demo` and inspect stderr. If the port opens but the response is wrong, check the directory and request path. This test creates no public URL.
+The command exits with `0` and returns `ready` in `untrusted_output`. This check stays entirely inside guest loopback and creates no public URL.
+</Step>
+</Steps>
+
+### If the service check fails
+
+| Symptom | Recovery step |
+| --- | --- |
+| `check_port` stays closed | Call `read_process` for `web-demo` and inspect `untrusted_stderr` for a missing binary, port conflict or early exit. |
+| Port opens yet response is wrong or 404 | Verify `--directory /work/demo`, file permissions and the request path. |
+| `exec_cell` times out after 10 seconds | Move long builds or slow commands to `start_process` and poll progress with `read_process`. |
+| Lost reply to `start_process` or `exec_cell` | Check `inspect_cell` or `read_process` with the original `process_id` before acting so you avoid starting a duplicate server on the same port. |
 
 ## Use your own build
 
-Pack a clean Git revision on your machine, [upload and verify the archive](/docs/agents/compute#transfer-larger-files), then extract it into a new directory in the guest. Use `start_process` for a build that needs more than ten seconds. Read the final exit code before starting the server. Give each service a different process ID and port.
+Pack a clean Git revision on your machine, [upload and verify the archive](/docs/agents/compute#transfer-larger-files) and extract it into a new directory inside `/work`. Run any build longer than ten seconds with `start_process`, then verify its final exit code before starting the server. Assign each service its own `process_id` and loopback port.
 
-For an app that uses PostgreSQL, supply the database binaries and initialize a disposable cluster under a non-root account. Start the server as that account on guest loopback. Configure the API with host `127.0.0.1`, port `5432` and a test database role. Keep production data and credentials out of the guest.
+When your app needs PostgreSQL, supply the database binaries and initialize a disposable cluster under a non-root account listening on `127.0.0.1:5432`. Point the API at host `127.0.0.1`, port `5432` and a test role, keeping production data and real credentials out of the guest.
 
-After `check_port` succeeds, use a configured test client to check the database itself. For example, if the database is `demo` and the role is `app`, run this inside the guest with `exec_cell`.
+After `check_port` confirms port `5432` is listening, test a real query with `exec_cell`. For a database named `demo` and role `app`, run the command below.
 
 ```sh
 psql -X -w -h 127.0.0.1 -p 5432 -U app -d demo -Atc 'SELECT 1'
 ```
 
-Expect `1`. If authentication fails, check the test role and its local access rules. Then exercise an API route that reads a known row. A TCP check alone cannot verify a query. Separate VMs need [experimental project networking](/docs/agents/compute#connect-project-members).
+The command exits with `0` and outputs `1`.
+
+When authentication fails, inspect the test role and local access rules in `pg_hba.conf` inside the guest cluster. Exercise an API route that reads a known row because an open TCP port alone cannot verify query handling. Separating the database into its own VM requires [scoped-pilot project networking](/docs/agents/compute#connect-project-members).
 
 ## Return and clean up
 
-Save the Cell ID, generation, process IDs and output offsets. After reconnecting, confirm the same boot with `sandbox_status`, then continue [reading output](/docs/agents/compute#keep-working-between-calls). A reboot ends processes. It keeps the disk and original expiry.
+<Steps>
+<Step>
+### Reconnect and confirm the boot generation
 
-Download the files you need before the lease ends. Shut down the app before the database. Use the database's own shutdown command to let it flush writes. For the sample server, call `stop_process` with process ID `web-demo` and a fresh command ID, then verify the final state with `read_process`. [Delete the Cell](/docs/agents/compute#delete-when-finished) and verify both cleanup fields.
+Save the Cell ID, `generation`, `process_id` labels and stream byte offsets before closing a chat. After reconnecting, confirm the same boot generation with `sandbox_status`, then continue [reading output](/docs/agents/compute#keep-working-between-calls) from the saved `next_stdout_offset` and `next_stderr_offset`.
+</Step>
+
+<Step>
+### Save results before lease expiry
+
+Download any logs, build artifacts or output files you want to keep before stopping services or reaching `expires_at`.
+</Step>
+
+<Step>
+### Stop services cleanly
+
+Shut down the application before the database so the database flushes writes cleanly using its own shutdown command. For the sample server, call `stop_process` with `process_id` `web-demo` and a fresh `command_id`, then confirm it exited with `read_process`.
+</Step>
+
+<Step>
+### Delete the Cell and confirm cleanup
+
+[Delete the Cell](/docs/agents/compute#delete-when-finished) with `delete_cell` using the current `generation`, and confirm both `disk_removed: true` and `unit_removed: true`.
+</Step>
+</Steps>
+
+<Callout type="warn" title="Reboots stop processes without extending the lease">
+Stopping and restarting a Cell advances `generation`, ends all running processes, preserves `/work` and keeps the original expiry. If either deletion flag is missing or uncertain, ask an operator to [reconcile the allocation](/docs/operators/management#reconcile-an-uncertain-operation).
+</Callout>
+
+## Where to go next
+
+<Cards>
+  <Card title="Work in a Cell" href="/docs/agents/compute">
+    Reference all 24 compute tools, background shells, chunked transfers and file sync.
+  </Card>
+  <Card title="Deploy a three-Cell application" href="/docs/agents/project-app">
+    Split a web frontend, API and PostgreSQL across three networked Cells in a project lab.
+  </Card>
+  <Card title="Private networking" href="/docs/networking">
+    Review public HTTPS, project connections and bounded operator previews.
+  </Card>
+</Cards>

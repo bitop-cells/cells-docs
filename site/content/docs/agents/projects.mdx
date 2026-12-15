@@ -3,24 +3,37 @@ title: Prepare a task plan
 description: Package one reviewed Git revision as an offline check with a predictable text result.
 ---
 
-A task plan fixes what a [one-shot task](/docs/quickstart) runs. It names one Git revision, the scripts to run in order and the files to collect. This is separate from a [compute project](/docs/agents/compute#group-cells-by-project), which groups the Cells an agent works in interactively.
+A task plan fixes what a [one-shot task](/docs/quickstart) runs by naming one committed Git revision, the ordered scripts to execute and the output files to collect. It stays separate from a [compute project](/docs/agents/compute#group-cells-by-project), which groups interactive agent Cells.
 
-Preparation runs on a trusted machine with access to the approved repository. These examples use the `cells-mcp` source directory and a separate project repository. Replace the example paths and runner name with your own.
+Preparation runs on a trusted machine with access to the reviewed repository. These examples use the `cells-mcp` checkout and a separate project repository. Replace the example paths and runner name with your own.
 
+<Steps>
+<Step>
 ## Create the fixture
 
-In your example project, put `ready` on a single line in `fixtures/input.txt`. Save this script at the repository root as `check.sh`. Commit both files to Git.
+In your example repository, place `ready` on a single line in `fixtures/input.txt`, save this script at the repository root as `check.sh` and commit both files to Git.
+
+<Files>
+  <Folder name="reviewed-repo" defaultOpen>
+    <Folder name="fixtures" defaultOpen>
+      <File name="input.txt" />
+    </Folder>
+    <File name="check.sh" />
+  </Folder>
+</Files>
 
 ```sh
 test "$(cat fixtures/input.txt)" = ready
 printf '%s\n' 'fixture passed' > ../report.txt
 ```
 
-The executor runs scripts with `sh -e` inside the unpacked `project` directory. Write each declared result one level up. A file saved as `./report.txt` stays inside the source directory and the collector won't find it.
+The executor runs each script with `sh -e` inside the unpacked `project` directory. Write every declared artifact one level up so the collector finds it at `../report.txt`. Any file written to `./report.txt` stays inside `project` and is missed during collection.
+</Step>
 
+<Step>
 ## Build the archive
 
-From the `cells-mcp` checkout, build the workspace tools and prepare a new directory in a private location.
+From the `cells-mcp` checkout, build the workspace binary and generate a new project directory in a private location.
 
 ```sh
 cargo build --locked --features workspace --target-dir target/project
@@ -30,34 +43,59 @@ python3 -B tools/prepare_project.py \
   --include fixtures --step check.sh --artifact report.txt
 ```
 
-The helper reads committed regular files. It rejects symlinks, submodules, hidden paths and common private key filenames. Review the actual contents for secrets, including anything a script could print. Include all dependencies required offline and check the [archive limits](/docs/reference/limits).
+A successful run writes the compressed `source.tar.gz` archive and plan manifest into `/private/new-project`. The helper packages only committed regular files and rejects symlinks, submodules, hidden paths and common private key filenames.
 
+<Callout type="warn" title="Review included files for secrets">
+The packaging helper blocks common key filenames yet cannot detect credentials embedded inside scripts or fixtures. Audit every included file and confirm that scripts print no secrets before approving the plan. Include all dependencies needed offline and stay within the [archive limits](/docs/reference/limits#project-and-output).
+</Callout>
+</Step>
+
+<Step>
 ## Inspect and approve
 
-Print the plan without connecting to the controller.
+Print the plan manifest offline without contacting the controller.
 
 ```sh
 CELLS_PROJECT_DIR=/private/new-project CELLS_RUNNER_PRINCIPAL=builder \
   target/project/debug/cells-mcp task-plan
 ```
 
-Verify the revision, archive hash, runner, steps and output names. Give the plan metadata to the operator for a [time-limited grant](/docs/operators/deployment#approve-one-plan). Keep the project directory private, persistent and writable only by the executor account.
+The command prints the project metadata, committed Git revision, archive hash, `plan_sha256`, runner name, ordered scripts and declared output basenames. Hand that reviewed metadata to your operator for a [time-limited grant](/docs/operators/deployment#approve-one-plan). Keep the prepared project directory private, persistent and writable only by the executor account.
+</Step>
+</Steps>
 
 ## Allow a longer offline test
 
-To prepare a project for a test that takes more than an hour, add `--max-lease-seconds 7200` to the prepare command. This is the only supported override. It changes the plan digest, so print the new plan and have the operator review it before use.
+To prepare a check that needs more than one hour, add `--max-lease-seconds 7200` to `prepare_project.py`. That is the only extended lease override. Adding it changes `plan_sha256`, so print the updated manifest with `task-plan` and have your operator review and approve the new digest before use.
 
-This option requires a dedicated executor with support for longer leases and stop requests. The project must stay offline. You cannot combine this option with a service port or run the plan in local project mode. Check the [time budgets](/docs/reference/limits#two-hour-offline-tasks) before choosing a lease and a step limit.
+This override requires a dedicated executor configured for extended leases and cooperative stop requests. Review the [two-hour time budgets](/docs/reference/limits#two-hour-offline-tasks) before choosing both the task lease and the executor step deadline.
 
 ## Declare a service port
 
-Most plans stay offline and need nothing more. If the agent must read a server that a script starts, add `--service-port` with one integer from 1,024 to 65,535 to the prepare command, for example `--service-port 3000`. A plan holds at most one port.
+Standard plans stay offline. When the submitting agent needs to fetch a single HTTP response from a server started by a script, add `--service-port` with one integer from `1024` through `65535` to `prepare_project.py`, such as `--service-port 3000`. A plan declares at most one port.
 
-- The port becomes part of the plan digest. Review and grant it as a separate plan. A different port needs a new plan.
-- The plan needs a dedicated executor that supports stop requests and a private AMD64 host.
-- Local project mode refuses a plan with a service port. So does a two-hour lease.
-- Serve a short plain-text answer at `/`. Print a line once the server is listening so the agent knows when to fetch.
+- The port is hashed into `plan_sha256`, so changing the port requires preparing and approving a new plan.
+- Service plans require a dedicated executor supporting cooperative stops and a private AMD64 host.
+- Serve a short plain-text body at `/` and print a readiness line once listening so the agent knows when to call `fetch_task_service`.
 
-The agent gets [one request per task](/docs/networking). Keep the declared result files as the record of the run.
+<Callout type="warn" title="Incompatible plan options">
+You cannot combine `--max-lease-seconds 7200` with `--service-port`, and local project mode refuses both extended two-hour leases and service ports.
+</Callout>
 
-A change to a script or input needs a new commit and plan. Drain outstanding tasks before switching the executor to another plan.
+The submitting agent receives [one request per task](/docs/networking#let-an-agent-read-a-task-service). Keep declared artifact files as the durable record of the run.
+
+Every change to a script or fixture requires a fresh commit and a newly prepared plan. Drain active tasks before pointing an executor at a replacement plan.
+
+## Where to go next
+
+<Cards>
+  <Card title="Task submitter tools" href="/docs/agents/mcp">
+    Connect an agent to the approved plan and inspect all submitter tools.
+  </Card>
+  <Card title="Run a one-shot task" href="/docs/quickstart">
+    Walk through plan discovery, single submission and result verification.
+  </Card>
+  <Card title="Usage and limits" href="/docs/reference/limits#project-and-output">
+    Check file counts, 8 MiB archive caps, script rules and artifact naming.
+  </Card>
+</Cards>

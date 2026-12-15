@@ -1,0 +1,83 @@
+---
+title: Troubleshoot an installation
+description: Isolate a failed launch, disconnected host, missing tool or portal sign-in problem without resending work.
+---
+
+Start with the last step that succeeded. A disconnected launcher, a worker that cannot boot and a controller that cannot record a receipt can all look like an interrupted request.
+
+<Callout type="warn" title="If a request may have reached the worker">
+Keep the original request ID, Cell ID, generation and private journals. Use [read-only recovery](/docs/operators/management#reconcile-an-uncertain-operation) first. Repeating a command under a new ID can run it twice.
+</Callout>
+
+## Check the path to a worker
+
+<Steps>
+<Step>
+### Check the controller service and database
+
+On the controller host, use the service name from the [installation guide](/docs/operators/installation#start-the-controller).
+
+```bash
+systemctl is-active bitop-cells-controller
+sudo journalctl -u bitop-cells-controller --since '10 minutes ago' --no-pager
+```
+
+Expect `active`. If the service restarts, look for a missing configuration file, an invalid roster entry, a certificate error or another writer. Verify the primary database connection using the `ready` command in the installation guide. Database readiness alone cannot establish that a worker is online.
+</Step>
+
+<Step>
+### Check the supervisor and link separately
+
+On the enrolled host, run the following as the operator account used in the [worker walkthrough](/docs/operators/hosts#activate-the-link).
+
+```bash
+worker_user=$(id -un)
+systemctl is-active "bitop-cells-agent@$worker_user.service"
+systemctl is-active "bitop-cells-link@$worker_user.service"
+sudo journalctl -u "bitop-cells-link@$worker_user.service" \
+  --since '10 minutes ago' --no-pager
+```
+
+Both services should be active. A link can be running while it tries to reconnect. Check the gateway address, outbound IP rule, clock, certificate calendar and site alias. If the supervisor fails, inspect its journal and repeat the worker's KVM, disk and slice checks before admitting launches.
+</Step>
+
+<Step>
+### Confirm an operator can see the worker
+
+From the enrolled operator workstation, check the fleet.
+
+```bash
+cells-ctl --json hosts
+cells-ctl --json overview
+```
+
+Compare the alias, architecture, trust, capacity and admission state to your inventory. Leave an intentionally drained worker alone until maintenance ends. If the CLI contacts the wrong service, check [the two profile markers](/docs/reference/cli#confirm-which-controller-you-will-reach).
+</Step>
+
+<Step>
+### Test the agent's own view
+
+Ask the agent to list its tools and call `list_cells`. If that succeeds, request a placement preview with a short Ubuntu lease. Compare its result with the [runner limits](/docs/reference/limits). A successful preview can become stale before launch.
+
+An empty assignment list is normal for a new runner. If you expected an existing machine, check the principal and [original launch key](/docs/agents/compute#reconnect-and-recover) before creating another.
+</Step>
+</Steps>
+
+## Match the symptom
+
+| Symptom | Next check |
+| --- | --- |
+| The agent has no `list_cells` tool | Verify the `sandbox` build, absolute executable path and [four launcher variables](/docs/reference/configuration#operator-and-runner). Restart the client after editing its configuration. |
+| A launcher exits during discovery | Verify the runner directory, private key permissions, journal ownership, exact principal and private API port. Check for settings inherited from another mode. |
+| Preview reports `quota_exceeded` | Count stopped allocations and unresolved launches. Check [ownership and cleanup](/docs/operators/management#plan-a-runner-quota-change) before raising a limit. |
+| A command rejects the generation | Refresh status. Confirm the same Cell and lease. Check whether the original command ran before deciding on new work. |
+| A service starts but the port is closed | Read process output, verify the bind address and port, then try [a local probe](/docs/agents/apps). A process ID alone cannot establish readiness. |
+| A project name resolves but traffic fails | Verify the exact member IDs and generations, rule direction, destination port, live service, grant expiry and [network mode](/docs/networking). |
+| A task finished but the next one cannot run | Check its cleanup state, the executor journal and the original deletion receipt. Use [task recovery](/docs/tasks/recovery). |
+| A member cannot sign in or sees no agent | Check [OIDC and the member mapping](/docs/operators/identity#diagnose-sign-in). Compare the member principal with the runner's `compute_owner`. |
+
+## Collect a useful support record
+
+Keep the release revisions, approximate UTC time, last successful step, operation type, reported state and a short description of the expected outcome. In a private operator channel you can also supply the request and Cell identifiers needed for a lookup.
+
+Review logs before sharing. Remove credentials, private addresses, authentication headers, signed links, project contents and guest output. Keep runner and executor journals on the trusted machine.

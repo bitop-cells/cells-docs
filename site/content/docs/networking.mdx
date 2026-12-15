@@ -3,58 +3,58 @@ title: Private networking
 description: What a Cell can reach, the bounded ways to read a service inside it and what stays closed.
 ---
 
-Every Cell starts private. To connect a web server, an API and a database, start with [one Cell and guest loopback](/docs/agents/apps). When a Cell needs to reach something outside itself, choose a network profile at launch. None of these options publishes a URL or opens a port on the developer's machine.
+Every Cell starts private. To connect a web server, an API and a database with zero extra permissions, run them together on [one Cell over guest loopback](/docs/agents/apps). When a Cell must reach outside itself, select a network profile at launch. No profile publishes a public URL or exposes an inbound port on your local machine.
 
-- **Isolated.** Request `isolated` to keep traffic inside the guest. The reply reports `none`.
-- **Public HTTPS.** On approved runners, AMD64 Ubuntu defaults to `internet`. Use the [guest proxy](/docs/agents/compute#how-the-access-works) to reach public IPv4 destinations on port 443.
-- **Project.** On a separately approved runner, request `project` explicitly. Grouping alone gives no connectivity. A project stays on one worker by default. An operator can [enable two-worker connections](#project-members-on-two-workers). In either case, the linked runner can [check open streams](#check-project-streams).
+- **Isolated** (`isolated`, reported as `none`) confines all traffic to guest loopback.
+- **Public HTTPS** (`internet`, default on AMD64 Ubuntu for runners approved for public HTTPS) routes outbound port `443` requests to public IPv4 hostnames through the [guest proxy](/docs/agents/compute#how-the-access-works).
+- **Project** (`project`, explicitly requested on a separately approved runner) enables leased TCP connections between grouped members on one worker, or across two workers under the [RC29 two-worker opt-in](#project-members-on-two-workers). Grouping alone opens no connectivity, and linked runners can [inspect open streams](#check-project-streams).
 
-A runner can have only one network approval. Approved task plans and the operator's local preview commands have separate rules.
+A compute runner holds at most one network approval. Approved task plans and operator local previews follow their own separate rules.
 
 ## What is available
 
-| Connection | Status in the pilot |
+| Connection | Current status |
 | --- | --- |
-| Offline task | Default for every approved plan. |
+| Offline task | Standard default for every approved task plan. |
 | Agent to its own task | One `GET /` on the single port pinned in a separately approved service plan. |
-| Operator text preview | One plain-text read on the operator's own machine. |
-| Operator forward | Up to eight plain-text reads of `/` through a loopback address. |
-| Operator app preview | One reviewed, self-contained document in an offline browser window. |
-| [Member app snapshot](/docs/my-work#can-i-see-the-app-my-agent-built) | Tested in isolation only. One image for the signed-in member linked to the agent. |
-| On-demand agent Cell | Isolated by default. See [agent compute](/docs/agents/compute#networking). |
-| On-demand Cell to public HTTPS | Optional. An approved dedicated compute runner with a valid worker policy can reach public IPv4 hosts on port 443 through a guest proxy. See [public HTTPS access](/docs/agents/compute#public-https-access). |
-| On-demand Cell to a project member | Scoped pilot on a separately approved runner only. Members on one worker can connect for up to 300 seconds at a time. See [connect project members](/docs/agents/compute#connect-project-members). |
-| Project member on a second worker | Opt-in from RC29 for one dedicated runner. Two members on two approved workers share one directed TCP rule and up to three connections at once. The controller relays the traffic and can read it. See [connect members on two workers](/docs/agents/compute#connect-members-on-two-workers). |
-| Task to another Cell | Unavailable. Trials used temporary permissions that were removed. |
-| Task to the internet | Unavailable. Approval for public HTTPS is separate from task plans. |
+| Operator text preview | One plain-text read of `/` on the operator's own machine. |
+| Operator forward | Up to eight plain-text reads of `/` via an ephemeral loopback address. |
+| Operator app preview | One reviewed, self-contained HTML document rendered in an offline Chromium window. |
+| [Member app snapshot](/docs/my-work#can-i-see-the-app-my-agent-built) | Isolated lab experiment, off in standard builds. |
+| On-demand agent Cell | Isolated by default. See [agent compute networking](/docs/agents/compute#networking). |
+| On-demand Cell to public HTTPS | Opt-in per dedicated compute runner with a valid worker policy, reaching public IPv4 hosts on port `443` via guest proxy. See [public HTTPS access](/docs/agents/compute#public-https-access). |
+| On-demand Cell to a project member | Scoped pilot on a separately approved runner, allowing same-worker links for up to 300 seconds. See [connect project members](/docs/agents/compute#connect-project-members). |
+| Project member on a second worker | RC29 opt-in for one dedicated runner, allowing two members on two approved workers to share one directed TCP rule and up to three streams through a controller relay. See [connect members on two workers](/docs/agents/compute#connect-members-on-two-workers). |
+| Task to another Cell | Unavailable. Earlier trials used temporary permissions that were removed. |
+| Task to the internet | Unavailable. Public HTTPS approval belongs solely to on-demand compute runners. |
 | Public or shared preview links | Unavailable. |
 | Arbitrary TCP forwarding | Unavailable. |
 
-The standing pilot plan is offline. Access to a task service requires a separate review, grant and executor. The pilot verified that path with a temporary grant for port 8080, and that grant has been retired.
+Standard task plans remain offline. Enabling a task service port requires a separate plan review, grant and executor configuration.
 
 ## Offline by default
 
-An ordinary task has no network interface beyond loopback. Scripts cannot fetch packages, call an API or reach another Cell. Put dependencies and fixtures in the [project archive](/docs/agents/projects).
+An ordinary task Cell has loopback networking only, so scripts cannot download packages, reach external APIs or contact other Cells. Package all required dependencies and fixtures inside the [project archive](/docs/agents/projects).
 
-A script can still start a server and test it over `127.0.0.1` inside the same Cell. That needs no permission and works on every plan.
+Scripts can still launch local servers and query them on `127.0.0.1` inside the same Cell on every plan with zero extra permissions.
 
 ## Let an agent read a task service
 
-A plan is either offline or declares exactly one `service_port`. The operator chooses an integer from 1,024 to 65,535 when [preparing the project](/docs/agents/projects#declare-a-service-port). The port is part of the plan digest, so an offline plan cannot gain one later and a service plan cannot switch ports.
+A task plan is either completely offline or pins exactly one `service_port` from `1024` through `65535` during [project preparation](/docs/agents/projects#declare-a-service-port). Because `service_port` is hashed into `plan_sha256`, changing or adding a port requires approving a new plan.
 
-During a running task the submitting agent can call [`fetch_task_service`](/docs/agents/mcp#fetch-a-task-service) once. The controller sends `GET /` to the plan's port in that task's Cell and returns up to 4,096 bytes of text.
+While the task is running, the submitting agent may call [`fetch_task_service`](/docs/agents/mcp#fetch-a-task-service) once. The controller sends `GET /` to that pinned port inside the task Cell and returns up to 4,096 bytes of UTF-8 text.
 
-- The agent supplies only the task ID. It cannot choose a URL, path, header, port or Cell.
-- The Cell gets a private link with no general outbound access.
-- The Cell runs on a private AMD64 host. [ARM64 hosts stay offline](/docs/reference/limits#placement).
-- A service plan cannot use the [two-hour lease](/docs/reference/limits#two-hour-offline-tasks).
-- Only the agent that submitted the task can make the request. The owner, other agents and the executor are refused.
+- The agent passes only `task_id` and cannot choose a URL, path, header, port or target Cell.
+- The Cell gains a private controller link with no outbound internet route.
+- Service tasks run exclusively on private AMD64 hosts because [ARM64 hosts stay offline](/docs/reference/limits#placement).
+- Service plans exclude the [two-hour lease override](/docs/reference/limits#two-hour-offline-tasks).
+- Only the submitting agent can call the tool, refusing owners, executors and other agents.
 
-On supported versions, the agent can [check the service window](/docs/agents/mcp#fetch-a-task-service) in task status. That check never contacts the guest. An unused request can still fail if the server is starting.
+On versions supporting service discovery, `cell_task_status` exposes the service window metadata without contacting the guest or consuming the fetch. Even an unused fetch fails if the guest server is still starting.
 
-Write the service so its root path answers with a short plain-text result. Have the script print a line when the server is listening, then keep running long enough for the fetch.
+Configure the guest server so `/` returns a short plain-text payload, print a readiness line once listening and stay alive long enough for the fetch inside the [step time budget](/docs/reference/limits#time-budgets).
 
-This sketch shows a step for a plan that pins port 3000. It uses BusyBox httpd and serves a fixed test response. Keep the whole step inside its [time limit](/docs/reference/limits#time-budgets).
+This illustrative BusyBox step serves a fixed test reply on port `3000`.
 
 ```sh
 mkdir -p /tmp/www
@@ -69,35 +69,33 @@ sleep 5
 
 ## When access ends
 
-Access ends at the earliest of these moments.
+Task service access closes at the earliest of these events.
 
-- The request is recorded. This happens even if the reply is lost.
-- The agent's grant expires.
-- The task finishes, reaches its deadline or loses its lease. A step ending alone does not revoke access during artifact collection.
-- Someone requests a stop. This revokes an unused request.
-- The Cell is deleted or its ownership changes.
+- The fetch request is recorded, even when the reply drops in transit.
+- The submitting agent's grant expires.
+- The task finishes, hits its deadline or loses its lease (completing a step alone leaves access open during artifact collection).
+- Anyone requests a cooperative stop, revoking any unused fetch.
+- The Cell is deleted or changes ownership.
 
-The controller checks access again after the fetch and withholds the result if any condition changed. A later boot of the same Cell is never eligible.
+The controller rechecks authorization after reading the guest reply and withholds the payload if any condition changed. A second boot of the same Cell is never eligible.
 
 ## Retry rules
 
-Only one refusal allows a second attempt. The tool reports that the worker was busy before dispatch and the request was unused. Wait briefly and call it again with the same task ID.
-
-Treat every other outcome as final, including a timeout, a lost reply and an unclear error. The request counts as used. Read `cell_task_status` and let the task finish. To read the service again, submit a new task with a new ID.
+<Callout type="warn" title="Retry fetch_task_service only on an unused busy refusal">
+Only one refusal permits another call, when the tool explicitly reports the worker was busy before dispatch and the request remained unused. Every other error, timeout or lost reply spends the one-use fetch. Inspect `cell_task_status` and let the task complete, then submit a fresh task ID if you need another read.
+</Callout>
 
 ## Preview from an operator machine
 
-The three commands below belong to an operator with a controller link. They read from a running Cell that was started with private networking. None of them is an MCP tool, and an agent cannot start, extend or steer them.
+These three `cells-ctl` commands belong exclusively to an operator with a controller link and read from a running Cell launched with private networking. None of them is an MCP tool, and agents cannot invoke, extend or redirect them.
 
 | Command | What the operator gets |
 | --- | --- |
-| `cells-ctl preview CELL_ID PORT` | One response shown as plain text in a browser. |
-| `cells-ctl forward CELL_ID PORT COUNT` | Up to eight text responses for a local tool such as `curl`. |
-| `cells-ctl preview-app CELL_ID PORT` | One reviewed document rendered in an offline Chromium window. |
+| `cells-ctl preview CELL_ID PORT` | One `/` response rendered as plain text in a browser. |
+| `cells-ctl forward CELL_ID PORT COUNT` | Up to eight `/` plain-text responses for a local CLI tool such as `curl`. |
+| `cells-ctl preview-app CELL_ID PORT` | One reviewed, self-contained HTML page rendered in an offline Chromium window. |
 
-Each command takes the full Cell ID and a port from 1,024 to 65,535. Each lasts 60 seconds or the remaining lease, whichever is shorter. The controller fetches only `/` from the Cell.
-
-Start the service on the Cell's private interface. A service bound only to the guest's `127.0.0.1` is unreachable from the worker. The operator's listener stays on the operator's own machine.
+Each command accepts the full `CELL_ID` and a port from `1024` through `65535`, stays active for 60 seconds or the remaining Cell lease (whichever ends sooner) and reads `/` only. Bind the guest service to the Cell's private interface because a listener bound strictly to guest `127.0.0.1` is unreachable from the worker. The operator's listener binds solely to loopback on the operator's own machine.
 
 ### Read one response as text
 
@@ -105,107 +103,118 @@ Start the service on the Cell's private interface. A service bound only to the g
 cells-ctl preview CELL_ID 8080
 ```
 
-The command prints a link on a random IPv4 loopback port.
+The command prints a one-use URL on a random IPv4 loopback port.
 
-- One valid GET uses the link, even if the guest fails to answer.
-- The controller fetches only `/` from the Cell.
-- The response appears as plain text up to 64 KiB. HTML, scripts and linked files do not run.
-- Requests with cookies, credentials or a foreign origin are refused.
+- One valid `GET` consumes the URL even if the guest fails to respond.
+- Up to 64 KiB returns as literal plain text with HTML, scripts and external assets disabled.
+- Requests carrying cookies, credentials or a foreign `Origin` header are refused.
 
-Open the link directly in a clean browser profile on the same machine. A cookie set by another local application can cause a refusal. Anyone on that machine who has the link can use it before it expires. Keep it out of logs and chat.
+Open the URL directly in a clean browser profile on the same machine because cookies from unrelated local apps trigger a refusal. Keep the printed link out of logs and chat because any local user who reads it before expiry can consume it.
 
-The pilot verified the complete path in Chromium with a disposable private Cell. A request with a cookie was refused. A clean session displayed the Cell's markup as literal text, and a second visit failed. An isolated test also checked that scripts did not run and images were never requested. That record covers only this text preview.
+This text preview path was verified end to end in Chromium against a disposable private Cell, confirming cookie refusal, literal markup rendering, single-use expiry and zero script execution or asset fetches.
 
 ### Forward a few reads
 
-Use `forward` when a script on the operator's machine needs the same text more than once, for example to watch a counter change.
+Use `forward` when a local operator script needs repeated text reads of `/`, such as polling a counter.
 
 ```sh
 cells-ctl forward CELL_ID 3000 3
 ```
 
-`COUNT` is the number of reads, from 1 to 8. The command listens on an ephemeral loopback port and prints a URL and a random token.
+`COUNT` sets the read allowance from `1` through `8`. The command listens on an ephemeral loopback port and prints both the URL and a random bearer token.
 
-- A request must be exactly `GET /` with the header `Authorization: Bearer` followed by the token. Anything else is refused.
-- Every read goes to the same private, running generation of the Cell. A restarted Cell is never reached.
-- Each response is text of at most 64 KiB.
-- The listener closes when the reads are spent, the time runs out or a guest fetch fails. There is also a limit of 24 incoming connections.
+- Only `GET /` carrying `Authorization: Bearer <token>` succeeds, rejecting all other methods, paths and headers.
+- All reads target the original running boot generation and refuse a restarted Cell.
+- Each reply caps at 64 KiB of text.
+- The listener closes once the read count exhausts, time runs out, a guest fetch fails or 24 incoming connections occur.
 
-With `--json`, the command prints `url`, `token`, `cell`, `port`, `requests` and `seconds`. A wrapper can pass them to a client without printing the token.
+Pass `--json` to print `url`, `token`, `cell`, `port`, `requests` and `seconds` for a wrapper script without exposing the token interactively.
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$TOKEN" | curl --disable --noproxy '*' --silent --header @- "$URL"
 ```
 
-The CLI forwards only the root request. It discards local headers and never opens a TCP tunnel. Treat the token like the preview link and keep it out of logs and chat.
-
-If the VM stops while a read is in progress, the CLI checks the generation and withholds the response. After a restart, run the command again to get a fresh address and token. In an isolated Firecracker test, the old listener refused the new generation and the new listener returned a full 64 KiB response.
+The CLI strips extra local headers and creates no raw TCP tunnel. Treat the bearer token like the preview URL and keep it out of logs and chat. If the VM stops mid-read, the CLI checks boot generation and withholds the reply, requiring a fresh `forward` invocation after restart.
 
 ### Preview a reviewed app
 
-The text preview never renders a page. To look at a small interface, use `preview-app` with a document you have already reviewed.
+To render a small interface whose source you have already audited, run `preview-app`.
 
 ```sh
 cells-ctl preview-app CELL_ID 3000
 ```
 
-The command needs Python 3 with Playwright 1.48 or later and Chrome on macOS or sandboxed Chromium on Linux on the operator's machine. It fetches `/` once, accepts at most 64 KiB and opens the result in a fresh Chromium context that is offline.
+The operator machine needs Python 3, Playwright 1.48+ and Chrome on macOS or sandboxed Chromium on Linux. The command reads `/` once (at most 64 KiB) and opens it inside a fresh offline Chromium context for up to 60 seconds or the remaining lease.
 
-- The response must be one self-contained HTML document. Styles and scripts must be inline.
-- Linked stylesheets, scripts, images, fonts and API calls do not load. The viewer blocks outbound page requests.
-- The command never prints a raw URL for the app, so there is nothing to paste into another browser.
-- The window closes after 60 seconds or when the lease ends, whichever comes first.
+- Serve one self-contained HTML document with inline styles and scripts.
+- External stylesheets, scripts, images, fonts and API calls are blocked offline.
+- No raw URL is printed, preventing reuse in another browser profile.
 
-Inline scripts do run in that window. Open only a document whose source you have read. Never enter credentials. Use the text preview for anything unreviewed.
+<Callout type="warn" title="Inline scripts execute inside preview-app">
+Audit the HTML source before launching `preview-app`, never enter credentials into the window and use `cells-ctl preview` whenever inspecting unreviewed output.
+</Callout>
 
 ## Project members on two workers
 
-A project connection normally stays inside one worker. With the RC29 opt-in, the controller can join two members that run on two approved workers. The agent uses the same `connect_project` call and gets no say in placement.
+<Callout type="warn" title="RC29 opt-in with controller-relayed bytes">
+Project networking stays on one worker by default. With the RC29 opt-in enabled on the controller and both workers for one dedicated runner, `connect_project` can link two members on separate workers. The controller terminates TLS on each worker leg and can inspect relayed bytes, so use application TLS for sensitive traffic.
+</Callout>
 
-- The link covers exactly two members and one directed TCP rule for up to 300 seconds.
-- Up to three connections can be open at once.
-- The controller ends TLS on each worker's leg and can read the application bytes. Encrypt sensitive traffic with TLS inside your application.
-- Each worker checks its own member and the rule. If either worker loses its control link to the controller, open connections close and access ends.
-- Nothing stays open afterwards. Each new connection period needs a new request.
+- Covers exactly two project members and one directed TCP rule for up to 300 seconds.
+- Allows up to three concurrent open TCP streams.
+- Both workers verify their local member and rule, closing active streams immediately if either worker drops its controller link.
+- Leaves zero standing rules afterwards, requiring a fresh `connect_project` call for later access.
 
-Read [the usage steps](/docs/agents/compute#connect-members-on-two-workers), [the limits](/docs/reference/limits#two-worker-projects) and [the operator rollout](/docs/operators/deployment#enable-two-worker-project-connections) before relying on it.
+Review [two-worker usage steps](/docs/agents/compute#connect-members-on-two-workers), [two-worker limits](/docs/reference/limits#two-worker-projects) and [operator rollout](/docs/operators/deployment#enable-two-worker-project-connections) before enabling it.
 
 ## Check project streams
 
-To see how many TCP streams are open under each rule, call [`list_project_streams({})`](/docs/agents/compute#check-open-project-streams) on the linked runner. It shows only that runner's unexpired grants that have not been closed. Reading the counts never opens a service, creates a grant or extends access. Quotas and routes stay the same.
+Call [`list_project_streams({})`](/docs/agents/compute#check-open-project-streams) on a linked compute runner to inspect open TCP connection counts per rule across its active grants. Reading counts changes no grants, leases or quotas.
 
-For example, a DNS lookup for `db.store.cells.internal` from `api` leaves the count unchanged. A connection to port 5432 counts only after the guest handshake completes. A short query can finish between readings. To observe the connection, keep the database session open while you check. The count alone cannot tell you whether the query succeeded.
+A DNS lookup such as `db.store.cells.internal` leaves the stream count at `0`, while an established TCP session counts once its guest handshake completes. Short queries can finish between readings, so hold a session open when observing counts and check application output separately for query success.
 
-- `open` is `0` when the rule was idle at the time of the reading. The grant can still allow new connections.
-- `open` is `null` for every rule in a project when the count is unavailable. On two workers, both sides must agree and each stream counts once. See [how to investigate an unknown count](/docs/operators/management#diagnose-project-stream-counts).
-- An empty `projects` list means the runner has no outstanding grants.
+- `0` indicates no established streams at sample time while the grant can still accept connections.
+- `null` across a project means counts are unavailable or two workers disagreed. See [diagnosing project stream counts](/docs/operators/management#diagnose-project-stream-counts).
+- `projects: []` indicates no outstanding grants for this runner.
 
-Use [`list_project_connections({})`](/docs/agents/compute#recover-connection-grants) for grant receipts and `disconnect_project` to withdraw access.
-
-The linked member can follow a read-only total for each project in [My work](/docs/my-work#check-project-connections).
+Use [`list_project_connections({})`](/docs/agents/compute#recover-connection-grants) to inspect grant receipts and `disconnect_project` to withdraw access. Linked members see a read-only total per project in [My work](/docs/my-work#check-project-connections).
 
 ## See what is authorized
 
-Administrators can open **Services** in the Administration workspace. Each row shows a Cell with an active service grant, including grants whose request has already been used. The page shows the Cell, host, the port configured in the plan, access state and time left. It has no port controls. Opening it never contacts a service and never spends a request. See [Review Services](/docs/operators/deployment#review-services).
+Administrators can inspect **Services** in the Administration workspace to view every active task service grant (including already consumed grants), showing the Cell, host, pinned port, access state and remaining time without contacting guests or consuming requests. See [Review Services](/docs/operators/deployment#review-services).
 
-**Recent requests** separates agent GETs and operator fetches in the latest 20 fleet operations. An unconfirmed request may have reached the guest. The panel hides counts and rows when either data source goes stale. It cannot show all traffic or measure bandwidth.
+**Recent requests** separates agent `GET` calls and operator fetches across the latest 20 fleet operations, hiding figures whenever either source becomes stale. An unconfirmed request may still have reached the guest, and this view tracks no full packet history or bandwidth.
 
-Members see task results in [My work](/docs/my-work). Service responses go only to the requesting agent.
+Members inspect task reports in [My work](/docs/my-work#find-a-task), while one-use service payloads go strictly to the requesting agent.
 
 ## Not available yet
 
-- Standing Cell-to-Cell permissions and project connections for tasks.
-- Project connections across workers without the two-worker opt-in, across three or more workers, or with more than one rule between workers.
-- End-to-end secrecy from the platform on a two-worker link. The controller can read relayed bytes.
-- Public routes to a Cell.
-- Previews of applications that load several files, call an API or use other paths.
-- Forwarding of arbitrary TCP, other methods or custom headers.
-- More than one service port in a plan.
-- A service plan with a two-hour lease.
-- Standing network policies that a project or agent can configure.
-- Internet access for tasks, service plans, placement preview or ARM64 Cells.
-- Plain HTTP, other ports or IPv6 from an on-demand Cell.
-- Full traffic history and bandwidth monitoring.
-- Container Cells. They are [planned as an opt-in](/docs/agents/compute#isolation). The aim is for private project connections to work the same way between any pair of members, including a container and a microVM in either direction. Today every member is a microVM.
+- Standing Cell-to-Cell permissions or project networking for one-shot tasks.
+- Cross-worker project links without the RC29 opt-in, across three or more workers or with more than one cross-worker rule.
+- End-to-end platform secrecy on two-worker relays without application TLS.
+- Public inbound URLs or routes to a Cell.
+- Multi-asset or multi-path browser previews.
+- Arbitrary TCP forwarding, non-`GET` methods or custom forwarded headers.
+- Multiple service ports per task plan or combining a service port with a two-hour lease.
+- Self-service standing network policies.
+- Outbound internet access for tasks, service plans, placement previews or ARM64 Cells.
+- Plain HTTP, non-443 ports or IPv6 from on-demand Cells.
+- Full traffic logs or bandwidth metering.
+- Container Cells, which remain [planned as an opt-in](/docs/agents/compute#isolation) aiming for identical private project networking across microVMs and containers. Today every Cell is a Firecracker microVM.
 
-For a check that needs several local services, [run them together in one Cell](/docs/agents/apps).
+## Where to go next
+
+<Cards>
+  <Card title="Run an app in a Cell" href="/docs/agents/apps">
+    Connect a frontend, API and database over guest loopback in one isolated Cell.
+  </Card>
+  <Card title="Deploy a three-Cell application" href="/docs/agents/project-app">
+    Walk through a three-Cell project networking lab with frontend, API and PostgreSQL.
+  </Card>
+  <Card title="Work in a Cell" href="/docs/agents/compute#public-https-access">
+    Review public HTTPS proxy usage, project grouping and stream recovery.
+  </Card>
+  <Card title="Usage and limits" href="/docs/reference/limits#project-connections">
+    Verify byte caps, concurrency limits and timeout thresholds.
+  </Card>
+</Cards>

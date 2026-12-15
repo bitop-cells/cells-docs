@@ -6,6 +6,15 @@ const docs = defineDocs({
   dir: 'content/docs',
   docs: {
     schema: pageSchema,
+    postprocess: {
+      includeProcessedMarkdown: {
+        headingIds: false,
+        mdxAsPlaceholder: [
+          'Steps', 'Step', 'Callout', 'Cards', 'Card', 'img', 'ImageZoom',
+          'Tabs', 'Tab', 'Accordion', 'Accordions', 'Files', 'Folder', 'File',
+        ],
+      },
+    },
   },
   meta: {
     schema: metaSchema,

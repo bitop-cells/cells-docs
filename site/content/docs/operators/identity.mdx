@@ -15,10 +15,31 @@ The portal uses one issuer at a time. If you switch providers, review each subje
 
 ## Map a member
 
-1. Register the portal as a confidential client with your OpenID Connect (OIDC) provider. Set the exact HTTPS portal origin plus `/auth/callback` as its redirect URI. Use the authorization code flow, S256 PKCE, client secret basic authentication and RS256 signatures.
-2. Return a stable `sub` and a signed `groups` array in the ID token for `openid profile`. Grant `cells-users` to members. Membership in an operator or administrator group alone does not grant personal access.
-3. Map that subject explicitly to a unique controller principal of kind `user`, role `member` and quota zero. Use a dedicated certificate and trusted controller pins for each member. Keep credentials and client secrets outside the web distribution.
-4. Verify the user sees their own history. Try a saved task link under a second test account and confirm the report stays private.
+<Steps>
+<Step>
+### Register the portal
+
+Register the portal as a confidential client with your OpenID Connect (OIDC) provider. Set the exact HTTPS portal origin plus `/auth/callback` as its redirect URI. Use the authorization code flow, S256 PKCE, client secret basic authentication and RS256 signatures.
+</Step>
+
+<Step>
+### Include member claims
+
+Return a stable `sub` and a signed `groups` array in the ID token for `openid profile`. Grant `cells-users` to members. Membership in an operator or administrator group alone does not grant personal access.
+</Step>
+
+<Step>
+### Bind a subject to a member
+
+Map that subject explicitly to a unique controller principal of kind `user`, role `member` and quota zero. Use a dedicated certificate and trusted controller pins for each member. Keep credentials and client secrets outside the web distribution.
+</Step>
+
+<Step>
+### Check access as two people
+
+Verify the user sees their own history. Try a saved task link under a second test account and confirm the report stays private.
+</Step>
+</Steps>
 
 A member owns historical reports even after a grant expires. Never reassign a member principal to a different person. Link a [dedicated compute runner](/docs/operators/deployment#connect-a-compute-runner) to show its assignments and usage. This mapping gives the member read access only. A task submitter needs an active [grant](/docs/operators/deployment#approve-one-plan) to see work scoped to its owner and plan.
 
@@ -67,6 +88,25 @@ CELLS_API_ADDRESS=192.0.2.10:7446 \
 ```
 
 The server checks each mapping with the controller before listening. From the portal host, check `curl --fail http://127.0.0.1:7850/readyz`. [Route the portal](#route-the-portal) through HTTPS, then visit `/work` at your own origin. Sign in and verify that **Agents** lists `dev-agent` with one slot. This example grants no fleet access. Keep the separate workstation console on loopback.
+
+### Diagnose sign-in
+
+For an explicit readiness check on the portal host, run the following.
+
+```bash
+curl --silent --show-error --output /dev/null --write-out '%{http_code}\n' \
+  http://127.0.0.1:7850/readyz
+```
+
+Expect `204` with an empty body. A `503` points to provider availability or the first configured member's controller check. The portal caches that member check for up to 15 seconds. Also test the intended member in a browser.
+
+| Symptom | What to check |
+| --- | --- |
+| Startup refuses the identity provider | Check the exact HTTPS issuer, same-origin discovery endpoints and any HTTP redirects. |
+| The provider rejects the callback | Match the registered redirect to the public portal origin plus `/auth/callback`, including the port when nonstandard. |
+| A member signs in but cannot open their workspace | Check `cells-users` in the signed groups array, the subject mapping and the matching member credential. |
+| A linked runner is missing | Compare its explicit `compute_owner` with the mapped controller principal. The browser's display name has no role in this lookup. |
+| Sign-in changes after a provider switch | Recheck each subject against the new issuer and terminate old sessions before reopening access. |
 
 ## Grant administration
 

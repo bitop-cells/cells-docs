@@ -1,0 +1,58 @@
+---
+title: Give these guides to an agent
+description: Copy one page as Markdown, share an index of the guides or download the full manual for offline use.
+---
+
+For a specific job, give your agent just the guide it needs. A newly installed runner may only need [First Cell](/docs/first-cell). Someone diagnosing a failed launch might need [Troubleshooting](/docs/operators/troubleshooting) and the [configuration reference](/docs/reference/configuration).
+
+## Choose an export
+
+| You want | Use |
+| --- | --- |
+| A single page | **Copy Markdown** near the page title, or **View Markdown** to open the plain file |
+| Titles, descriptions and links to every guide | [llms.txt](/llms.txt) |
+| Every guide and its code examples in one file | [llms-full.txt](/llms-full.txt) |
+| A client that looks for the singular filename | [llm.txt](/llm.txt) and [llm-full.txt](/llm-full.txt) contain the same index and manual |
+
+The exports contain the public documentation for this build. They include examples of optional features. They cannot show the agent which tools, workers or permissions are available in your installation.
+
+## Save a working copy
+
+<Steps>
+<Step>
+### Download the index
+
+Set `DOCS_ORIGIN` to the HTTPS origin of the documentation site you use, without a trailing slash. Use a new local directory.
+
+```bash
+set -euo pipefail
+mkdir cells-guides
+cd cells-guides
+curl --fail --silent --show-error "$DOCS_ORIGIN/llms.txt" -o llms.txt
+head -n 12 llms.txt
+```
+
+Look for the Bitop Cells heading and links to individual Markdown pages.
+</Step>
+
+<Step>
+### Fetch just the relevant pages
+
+```bash
+curl --fail --silent --show-error "$DOCS_ORIGIN/markdown/first-cell.md" -o first-cell.md
+curl --fail --silent --show-error "$DOCS_ORIGIN/markdown/agents/compute.md" -o compute.md
+```
+
+When the agent has no network access, add the downloaded Markdown files as context. Leave private configuration and credential directories out.
+</Step>
+
+<Step>
+### Tell the agent what it may do
+
+For a read-only check, use a prompt like this.
+
+> Read the attached guides. List the compute tools available to you. If you can, list my assigned Cells and explain how I could reconnect to one. Do not launch, stop or delete anything.
+
+To refresh your copy after an upgrade, download the same files from the site for the new release. For a complete offline copy, save `/llms-full.txt` as Markdown.
+</Step>
+</Steps>
