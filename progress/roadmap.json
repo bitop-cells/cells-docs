@@ -205,8 +205,8 @@
     },
     {
       "release": "RC88",
-      "title": "Full developer base images & controller-to-worker image catalog sync",
-      "summary": "Ship a full-featured ubuntu-dev:24.04 image with Python, git, curl, wget, nc and build tools, sync pinned catalog images onto workers automatically, and unify built-in worker images with cp_images.",
+      "title": "Ready-to-deploy MicroVM & container image catalog with worker sync",
+      "summary": "Build and maintain a curated catalog of ready-to-deploy Firecracker microVM rootfs images (minimal + ubuntu-dev:24.04 + GPU dev) and pinned containerd OCI images (Postgres, Redis, Python, Node, Caddy, etc.), synced automatically from controller to workers.",
       "repos": [
         "cells-core",
         "cells-runtime",
@@ -217,7 +217,11 @@
       "steps": [
         [
           "pending",
-          "Build and sign an ubuntu-dev:24.04 base image with python3, curl, wget, git, nc, jq and build tools"
+          "Build and sign curated microVM images (ubuntu-dev:24.04 with python3, curl, wget, git, nc, jq and build tools)"
+        ],
+        [
+          "pending",
+          "Seed curated pinned containerd OCI images and single-Cell starter templates ready for one-click deploy"
         ],
         [
           "pending",
@@ -225,15 +229,11 @@
         ],
         [
           "pending",
-          "Unify Admin Create Cell built-in images with the PostgreSQL cp_images catalog"
+          "Unify Admin Create Cell built-in images with cp_images and report amd64/arm64 availability per pool"
         ],
         [
           "pending",
-          "Report architecture-matched (amd64 and arm64) image availability per host and pool"
-        ],
-        [
-          "pending",
-          "Verify offline agent dev workflows and custom catalog image launches on live workers"
+          "Verify offline agent dev workflows and one-click catalog microVM/container launches on live workers"
         ]
       ]
     },
@@ -437,8 +437,8 @@
     },
     {
       "release": "RC95",
-      "title": "Cells CNI: per-host Cell IPAM, routed WireGuard L3 overlay & default-deny nftables",
-      "summary": "Replace per-port TCP user-space relays with a unified zero-trust L3 Cell overlay over wg-cells: per-host Cell CIDRs (10.96.<host>.0/24), shared TAP (Firecracker) and veth (containerd) plumbing, native TCP+UDP routing, and default-deny nftables/eBPF isolation.",
+      "title": "User & project Software-Defined Networks (Cells CNI over WireGuard)",
+      "summary": "Enable users and agents to create isolated multi-host Software-Defined Networks (SDNs) spanning Firecracker microVMs and containerd Cells over wg-cells, with per-host Cell IPAM, native TCP/UDP routing, zero-trust directed or opt-in private-LAN mode, and default-deny nftables firewalls.",
       "repos": [
         "cells-core",
         "cells-runtime",
@@ -446,6 +446,10 @@
         "cells-docs"
       ],
       "steps": [
+        [
+          "pending",
+          "Allow members and agents to create, manage and delete their own isolated SDNs bounded by policy quota"
+        ],
         [
           "pending",
           "Allocate deterministic per-host Cell CIDRs (e.g. 10.96.<n>.0/24) and advertise them in wg-cells AllowedIPs"
@@ -456,15 +460,11 @@
         ],
         [
           "pending",
-          "Enforce default-deny per-Cell nftables/eBPF rules blocking host LAN, RFC1918, IMDS and cross-tenant CIDRs"
+          "Enforce default-deny nftables/eBPF rules supporting zero-trust directed rules, opt-in private-LAN mode, egress and VPN routing while blocking host LAN/IMDS/cross-tenant traffic"
         ],
         [
           "pending",
-          "Compile cp_project_meshes directed TCP/UDP rules and VPN gateway policy routing directly into worker firewall rules"
-        ],
-        [
-          "pending",
-          "Verify native TCP and UDP traffic between a microVM and containerd Cell across two hosts over wg-cells"
+          "Verify user-created SDN with native TCP and UDP traffic between a microVM and containerd Cell across two hosts"
         ]
       ]
     },
@@ -638,8 +638,8 @@
     },
     {
       "release": "RC101",
-      "title": "Declarative cells.yaml stacks, Git webhook deploys & PR previews",
-      "summary": "Enable Coolify/Dokploy-style Git-push deployments and Compose-like declarative multi-service cells.yaml blueprints, including ephemeral per-PR preview environments with automatic teardown.",
+      "title": "Curated Stack Catalog, declarative cells.yaml deploys & PR previews",
+      "summary": "Provide a ready-to-deploy catalog of multi-service stack blueprints alongside Coolify/Dokploy-style cells.yaml Git-push deployments and ephemeral per-PR preview environments with automatic teardown.",
       "repos": [
         "cells-core",
         "cells-cli",
@@ -650,7 +650,11 @@
       "steps": [
         [
           "pending",
-          "Define declarative cells.yaml / Compose-compatible stack manifest (services, RWX volumes, meshes, ingress, secrets)"
+          "Define declarative cells.yaml / Compose-compatible stack manifest (SDNs, services, RWX volumes, ingress, secrets)"
+        ],
+        [
+          "pending",
+          "Ship a curated catalog of one-click multi-service stack blueprints usable by both humans in /work and AI agents via MCP"
         ],
         [
           "pending",
@@ -658,15 +662,11 @@
         ],
         [
           "pending",
-          "Add signed GitHub/Gitea/Forgejo webhook listener triggering builds and deploys on branch push or PR"
+          "Add signed GitHub/Gitea/Forgejo webhook listener with ephemeral per-PR preview stacks and auto-teardown"
         ],
         [
           "pending",
-          "Support ephemeral per-PR preview stacks with unique OIDC-protected URLs and automatic delete on PR close"
-        ],
-        [
-          "pending",
-          "Verify Git-push deploy, rolling update and PR preview teardown end-to-end"
+          "Verify one-click catalog stack deploy, Git-push rolling update and PR preview teardown end-to-end"
         ]
       ]
     },
@@ -2861,7 +2861,7 @@
         ],
         [
           "pending",
-          "Ship full ubuntu-dev:24.04 base images and controller-to-worker image catalog sync",
+          "Ship ready-to-deploy microVM & container image catalog with worker sync",
           "RC88"
         ],
         [
@@ -2923,7 +2923,7 @@
       [
         [
           "pending",
-          "Implement per-host Cell IPAM, routed wg-cells L3 overlay and default-deny nftables firewall",
+          "Enable user & project Software-Defined Networks (Cells CNI, IPAM & default-deny nftables)",
           "RC95"
         ],
         [
@@ -2971,7 +2971,7 @@
       [
         [
           "pending",
-          "Add declarative cells.yaml stacks, Git webhook deploys and ephemeral PR previews",
+          "Ship curated one-click Stack Catalog, cells.yaml Git deploys and PR previews",
           "RC101"
         ],
         [

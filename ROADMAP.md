@@ -650,12 +650,13 @@ permissions and disposable Cells. Their test routes have been removed.
     and unified dynamic Identity/Policy auth with downloadable self-service AI
     agent mTLS certificate bundles (`RC86`).
 13. **Fleet, runtimes and hardware (RC87–RC90).** Enable production `containerd`
-    Cells (`isolation: container`) on live workers (`RC87`); ship full
-    `ubuntu-dev:24.04` base images (`python3`, `curl`, `wget`, `git`, `nc`, build
-    tools) with controller-to-worker image catalog sync (`RC88`); wire automated
-    host join approvals, enroll `bitop-spark` into `wg-cells` and report live
-    WireGuard RTT (`RC89`); and enable live GPU/iGPU discovery and exclusive
-    passthrough on `bitop-spark` (`RC90`).
+    Cells (`isolation: container`) on live workers (`RC87`); ship a ready-to-deploy
+    catalog of Firecracker microVM rootfs images (`ubuntu-dev:24.04` with
+    `python3`, `curl`, `wget`, `git`, `nc`, build tools) and pinned `containerd`
+    OCI images/starter templates with controller-to-worker image sync (`RC88`);
+    wire automated host join approvals, enroll `bitop-spark` into `wg-cells`
+    and report live WireGuard RTT (`RC89`); and enable live GPU/iGPU discovery
+    and exclusive passthrough on `bitop-spark` (`RC90`).
 14. **Human + Admin console parity (RC91–RC93).** Enable policy-checked direct
     browser Cell launch, terminal, files, lease renewal (`RC56`) and suspend/wake
     (`RC57`) for members in `/work` (`RC91`); add remaining Cloud CRUD views
@@ -669,12 +670,14 @@ permissions and disposable Cells. Their test routes have been removed.
     add optional human-friendly `name` on `create_cell`, report termination
     reasons on `stop_process`, and add bounded per-Cell queueing or retry
     guidance instead of raw `Sandbox busy`.
-16. **Cells CNI & L3 overlay networking (RC95–RC96).** Evolve from per-port
-    user-space TCP relays into a zero-trust L3 Cell overlay over `wg-cells`
-    with per-host Cell IPAM CIDRs (`10.96.<n>.0/24`), unified Firecracker TAP
-    and containerd veth plumbing, native TCP/UDP default-deny `nftables`/eBPF
-    firewalls (`RC95`), and per-host `*.cells.internal` DNS with stable service
-    routing across restarts and host migrations (`RC96`).
+16. **Cells CNI & L3 overlay networking (RC95–RC96).** Enable users and agents
+    to create isolated multi-host Software-Defined Networks (SDNs) over
+    `wg-cells` with per-host Cell IPAM CIDRs (`10.96.<n>.0/24`), unified
+    Firecracker TAP and containerd veth plumbing, zero-trust directed or opt-in
+    private-LAN mode, and default-deny `nftables`/eBPF firewalls blocking host
+    LAN, IMDS and cross-tenant traffic (`RC95`); plus per-host
+    `*.cells.internal` DNS with stable service routing across restarts and host
+    migrations (`RC96`).
 17. **Instant fork, IDE access and agent security (RC97–RC100).** Add
     Firecracker RAM checkpoint/fork, warm standby pools and HTTP-triggered
     auto-wake (`RC97`); infrastructure-enforced Human-in-the-Loop (HITL)
@@ -682,15 +685,15 @@ permissions and disposable Cells. Their test routes have been removed.
     credential brokering, outbound DLP scanning and replayable agent session
     flight recording (`RC99`); and `cells-ctl ssh` / `port-forward` tunnels for
     VS Code Remote-SSH, Cursor and Zed (`RC100`).
-18. **App deploys, integrations and control-plane HA (RC101–RC104).** Add
-    declarative `cells.yaml` / Compose-style stacks, Git webhook deploys and
-    ephemeral PR previews (`RC101`); integrate VictoriaLogs/Loki centralized
-    logs, OTLP telemetry, alert webhooks and per-tenant usage metering
-    (`RC102`); integrate external secrets managers (Infisical/OpenBao) plus a
-    private OCI registry (Zot/Harbor) and sandboxed BuildKit image builder
-    (`RC103`); and deliver PostgreSQL-backed portal sessions, HA leader-elected
-    controllers, rolling host maintenance and automated weekly DR restore drills
-    (`RC104`).
+18. **App deploys, integrations and control-plane HA (RC101–RC104).** Ship a
+    curated one-click multi-service Stack Catalog alongside declarative
+    `cells.yaml` / Compose-style stacks, Git webhook deploys and ephemeral PR
+    previews (`RC101`); integrate VictoriaLogs/Loki centralized logs, OTLP
+    telemetry, alert webhooks and per-tenant usage metering (`RC102`); integrate
+    external secrets managers (Infisical/OpenBao) plus a private OCI registry
+    (Zot/Harbor) and sandboxed BuildKit image builder (`RC103`); and deliver
+    PostgreSQL-backed portal sessions, HA leader-elected controllers, rolling
+    host maintenance and automated weekly DR restore drills (`RC104`).
 
 For each release, review the affected backend and UI, address findings,
 record the [verification](VERIFICATION.md) evidence and distinguish offline
