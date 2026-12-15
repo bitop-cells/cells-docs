@@ -90,6 +90,8 @@ In the isolated **App snapshots** experiment, an agent offered one short-lived s
 
 ## Self-service cloud workspace
 
+<DocsWalkthrough id="user-portal-workspace" />
+
 When the controller exposes `/v1/workspace/*` cloud-plane endpoints, **My work** expands into a complete human + agent workspace across seven top-level tabs: **Overview**, **Cells**, **Projects**, **Storage**, **Templates**, **Agents**, and **Tasks**. Every mutation flows through the portal's CSRF- and session-bound `/api/workspace/cloud/*` proxy, scoped strictly to your signed-in member identity.
 
 ### Launch a Cell from the browser

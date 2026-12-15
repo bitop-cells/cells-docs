@@ -7,6 +7,8 @@ Short-lived leased Cells are ideal for coding agents, CI jobs, and ephemeral san
 
 ## Indefinite long-running services
 
+<DocsWalkthrough id="long-running-stack" />
+
 Standard Cells expire at a fixed deadline. A `LongRunningService` runs with an **indefinite lease** under explicit policy approval and reconciles continuously toward its desired state:
 
 - **Restart policies:** `always`, `on_failure`, or `never`.

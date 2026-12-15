@@ -10,7 +10,7 @@ const docs = defineDocs({
       includeProcessedMarkdown: {
         headingIds: false,
         mdxAsPlaceholder: [
-          'Steps', 'Step', 'Callout', 'Cards', 'Card', 'img', 'ImageZoom',
+          'Steps', 'Step', 'Callout', 'Cards', 'Card', 'img', 'ImageZoom', 'DocsWalkthrough',
           'Tabs', 'Tab', 'Accordion', 'Accordions', 'Files', 'Folder', 'File',
         ],
       },

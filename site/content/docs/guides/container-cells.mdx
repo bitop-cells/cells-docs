@@ -7,6 +7,8 @@ Bitop Cells supports both **Firecracker microVMs** (`isolation: "microvm"`) and 
 
 ## Container Cells on containerd (no Docker)
 
+<DocsWalkthrough id="container-suspend-gpu" />
+
 Enabling `--features containers` adds first-class OCI Container Cells backed directly by **`containerd` and `runc`** via `cells-containerd` — with zero Docker daemon dependency.
 
 | Property | MicroVM Cell (`microvm`) | Container Cell (`container`) |

@@ -2,6 +2,7 @@ import { renderPlaceholder, type PlaceholderData } from 'fumadocs-core/mdx-plugi
 import { llms, type InferPageType } from 'fumadocs-core/source';
 import { site } from './site';
 import { source } from './source';
+import { diagramToMarkdown } from './diagrams';
 
 type Page = InferPageType<typeof source>;
 type Item = ReturnType<typeof source.getPageTree>['children'][number];
@@ -73,6 +74,7 @@ export const manual = llms(source, {
     const body = await renderPlaceholder(await page.data.getText('processed'), {
       img: image, ImageZoom: image, Card: titled, Accordion: titled, Tab: titled,
       Folder: titled, File: titled,
+      DocsWalkthrough: ({ attributes: a }) => diagramToMarkdown(String(a.id || '')),
       Callout: block => titled({ ...block, attributes: {
         title: block.attributes.title || block.attributes.type || 'Note',
       } }),
